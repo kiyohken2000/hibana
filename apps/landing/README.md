@@ -1,6 +1,15 @@
 # apps/landing
 
-Hibana のランディングページ（予定）。
+Hibana のランディングページ（仮）。Vite（React）で作り、Cloudflare Pages（プロジェクト `hibana`）に置く。
 
-- 置き場所: Cloudflare Pages（`pages.dev`）。独自ドメインは取らない。
-- 中身はまだ決めていない。結果ページとランキングの受け付けは Cloudflare Workers と D1 に置く予定（docs/PROPOSAL.md「次の一手と未確定事項」）。
+- `functions/`: Pages Functions。`/api/health` は D1 につながるかを返す。
+- `public/models.json`: アプリがダウンロードできるモデルの一覧。`apps/mobile` で `node scripts/build-model-catalog.mjs` を実行すると作り直される。手で直さない。
+- D1: Ember の `ember-stats` に相乗りしている。Hibana の表は名前を `hibana_` で始める（`schema.sql`）。
+
+```sh
+yarn install
+yarn dev                 # Vite の開発サーバー（Functions は動かない）
+yarn db:schema:local     # 手元の D1 に schema.sql を流す
+yarn build && yarn preview   # Functions と手元の D1 込みで動かす（http://localhost:8788）
+yarn deploy              # Cloudflare Pages に出す
+```

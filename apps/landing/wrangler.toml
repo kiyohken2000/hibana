@@ -1,0 +1,12 @@
+name = "hibana"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "./dist"
+
+# D1 は Ember（kiyohken2000/5ch-browser-template）の ember-stats に相乗りしている。
+# Hibana の表は名前を hibana_ で始め、Ember の表（update_checks）には触らない。
+# 結果が増えて 500MB（無料プランの 1 データベースの上限）に近づいたら、
+# wrangler d1 export で書き出して Hibana 専用のデータベースに移す。
+[[d1_databases]]
+binding = "DB"
+database_name = "ember-stats"
+database_id = "ac2b50ac-b7b8-4ef2-8944-108a700e08ee"

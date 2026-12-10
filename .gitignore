@@ -21,3 +21,6 @@ dist
 *.apk
 *.aab
 build-*.tar.gz
+
+# Cloudflare wrangler のキャッシュ
+.wrangler/

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// catalog.sources.json から catalog.json を作る。
+// catalog.sources.json から catalog.json を作る（apps/landing/public/models.json にも同じものを書く）。
 // 各リポジトリの今のリビジョン（コミットハッシュ）と、各ファイルのサイズと sha256（LFS の oid）を
 // Hugging Face の公開 API から引いて固定する。URL はリビジョン付きにする。
 //
@@ -17,6 +17,8 @@ const here = dirname(fileURLToPath(import.meta.url))
 const DIR = join(here, '..', 'src', 'ai', 'llama')
 const SOURCES = join(DIR, 'catalog.sources.json')
 const OUT = join(DIR, 'catalog.json')
+// 同じものを Cloudflare Pages（apps/landing）からも配る。アプリは同梱の catalog.json を予備にする。
+const PUBLIC_OUT = join(here, '..', '..', 'landing', 'public', 'models.json')
 const HF = 'https://huggingface.co'
 const keep = process.argv.includes('--keep')
 
@@ -69,5 +71,8 @@ for (const src of sources.models) {
   console.log(`ok: ${src.id} (${(files.reduce((s, f) => s + f.bytes, 0) / 1e9).toFixed(2)} GB, ${info.license})`)
 }
 
-await writeFile(OUT, `${JSON.stringify({ version: 1, generatedAt: new Date().toISOString(), models }, null, 2)}\n`)
+const json = `${JSON.stringify({ version: 1, generatedAt: new Date().toISOString(), models }, null, 2)}\n`
+await writeFile(OUT, json)
+await writeFile(PUBLIC_OUT, json)
 console.log(`wrote ${OUT}`)
+console.log(`wrote ${PUBLIC_OUT}`)
