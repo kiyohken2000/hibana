@@ -1,0 +1,174 @@
+// ランキング: 機種とモデルの組ごとの中央値。種類（標準ベンチ / 決定モデル）と、モデルや機種で絞り込める。
+// URL の ?kind=decision&model=...&device=... をそのまま使うので、絞り込んだ表を共有できる。
+import { useEffect, useMemo, useState } from 'react'
+import { t } from '../i18n'
+import { fmtBytes, fmtMs, fmtPct, fmtRate } from '../format'
+
+const COLUMNS = {
+  standard: [
+    ['tgShort', 'tg_short', fmtRate],
+    ['ppLong', 'pp_long', fmtRate],
+    ['ttft', 'ttft_ms', fmtMs],
+    ['sustained', 'sustained_avg', fmtRate],
+    ['peak', 'peak_memory', fmtBytes],
+  ],
+  decision: [
+    ['itemsPerSec', 'items_per_sec', fmtRate],
+    ['accuracy', 'accuracy', fmtPct],
+    ['load', 'load_ms', fmtMs],
+    ['peak', 'peak_memory', fmtBytes],
+  ],
+}
+
+function readQuery() {
+  const q = new URLSearchParams(location.search)
+  return {
+    kind: q.get('kind') === 'decision' ? 'decision' : 'standard',
+    model: q.get('model') ?? '',
+    device: q.get('device') ?? '',
+    sim: q.get('sim') === '1',
+  }
+}
+
+export default function Rankings() {
+  const [query, setQuery] = useState(readQuery)
+  const [data, setData] = useState(null)
+  const [error, setError] = useState(null)
+
+  // 絞り込みを URL に残す
+  useEffect(() => {
+    const q = new URLSearchParams()
+    if (query.kind !== 'standard') q.set('kind', query.kind)
+    if (query.model) q.set('model', query.model)
+    if (query.device) q.set('device', query.device)
+    if (query.sim) q.set('sim', '1')
+    const s = q.toString()
+    history.replaceState(null, '', `/rankings${s ? `?${s}` : ''}`)
+  }, [query])
+
+  // モデルと機種の選択肢を作るため、取ってくるのは種類ごとの全件。絞り込みは手元でする
+  useEffect(() => {
+    setData(null)
+    setError(null)
+    fetch(`/api/rankings?kind=${query.kind}${query.sim ? '&sim=1' : ''}`)
+      .then((r) => r.json())
+      .then((body) => (body.ok ? setData(body) : setError(body.error)))
+      .catch((e) => setError(String(e)))
+  }, [query.kind, query.sim])
+
+  const options = useMemo(() => {
+    const models = new Map()
+    const devices = new Map()
+    for (const r of data?.rows ?? []) {
+      models.set(r.modelId, `${r.modelName ?? r.modelId}${r.quant ? ` · ${r.quant}` : ''}`)
+      devices.set(r.deviceId, r.device ?? r.deviceId)
+    }
+    const sorted = (m) => [...m.entries()].sort((a, b) => a[1].localeCompare(b[1]))
+    return { models: sorted(models), devices: sorted(devices) }
+  }, [data])
+
+  const rows = (data?.rows ?? []).filter(
+    (r) => (!query.model || r.modelId === query.model) && (!query.device || r.deviceId === query.device),
+  )
+  const cols = COLUMNS[query.kind]
+  const set = (patch) => setQuery((q) => ({ ...q, ...patch }))
+
+  return (
+    <main className="page wide">
+      <nav className="crumbs">
+        <a href="/">{t('home')}</a>
+      </nav>
+      <h1 className="title">{t('rankings')}</h1>
+      <p className="lead">{t('rankingsLead')}</p>
+
+      <div className="tabs" role="tablist">
+        {['standard', 'decision'].map((k) => (
+          <button
+            key={k}
+            role="tab"
+            aria-selected={query.kind === k}
+            className={query.kind === k ? 'tab on' : 'tab'}
+            onClick={() => set({ kind: k, model: '' })}
+          >
+            {t(k)}
+          </button>
+        ))}
+      </div>
+
+      <div className="filters">
+        <select value={query.model} onChange={(e) => set({ model: e.target.value })} aria-label={t('model')}>
+          <option value="">{t('allModels')}</option>
+          {options.models.map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+        <select value={query.device} onChange={(e) => set({ device: e.target.value })} aria-label={t('device')}>
+          <option value="">{t('allDevices')}</option>
+          {options.devices.map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+        {data?.benchVersion != null && <span className="muted">{t('benchVersion', { v: data.benchVersion })}</span>}
+      </div>
+
+      {error ? (
+        <p className="muted">{t('failed', { e: error })}</p>
+      ) : !data ? (
+        <p className="muted">{t('loading')}</p>
+      ) : rows.length === 0 ? (
+        <p className="muted">{t('empty')}</p>
+      ) : (
+        <div className="tableWrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>{t('device')}</th>
+                <th>{t('model')}</th>
+                {cols.map(([label]) => (
+                  <th key={label} className="num">
+                    {t(label)}
+                  </th>
+                ))}
+                <th className="num">{t('count')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={`${r.modelId}-${r.deviceId}-${r.isDevice}`}>
+                  <td className="muted">{i + 1}</td>
+                  <td>
+                    <button className="linkish" onClick={() => set({ device: r.deviceId })}>
+                      {r.device ?? r.deviceId}
+                    </button>
+                    {!r.isDevice && <span className="tag">sim</span>}
+                    <div className="sub">
+                      {r.deviceId}
+                      {r.ramBytes ? ` · ${fmtBytes(r.ramBytes)}` : ''}
+                    </div>
+                  </td>
+                  <td>
+                    <button className="linkish" onClick={() => set({ model: r.modelId })}>
+                      {r.modelName ?? r.modelId}
+                    </button>
+                    <div className="sub">{[r.quant, r.runtime].filter(Boolean).join(' · ')}</div>
+                  </td>
+                  {cols.map(([label, key, fmt]) => (
+                    <td key={label} className="num">
+                      {fmt(r[key])}
+                    </td>
+                  ))}
+                  <td className="num">{r.count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </main>
+  )
+}

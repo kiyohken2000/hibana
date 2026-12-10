@@ -1,32 +1,89 @@
-import React from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+// モデルのタブ。ジャンルごとの一覧、ダウンロード、削除、使っている容量。
+import React, { useCallback, useMemo, useState } from 'react'
+import { SectionList, StyleSheet, Text, View } from 'react-native'
+import { useFocusEffect } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
+import * as FileSystem from 'expo-file-system/legacy'
 import ScreenTemplate from '../../components/ScreenTemplate'
+import ModelRow from '../../components/ai/ModelRow'
 import { colors, fontSize } from '../../theme'
+import { APP_MODELS, GENRE_ORDER, fmtBytes, modelsOfGenre } from '../../ai/catalogView'
+import { useModelStatuses } from '../../ai/modelManager'
 
 export default function Models() {
   const { t } = useTranslation()
+  const statuses = useModelStatuses(APP_MODELS)
+  const [freeBytes, setFreeBytes] = useState(null)
+
+  useFocusEffect(
+    useCallback(() => {
+      FileSystem.getFreeDiskStorageAsync()
+        .then(setFreeBytes)
+        .catch(() => setFreeBytes(null))
+    }, []),
+  )
+
+  const sections = useMemo(
+    () =>
+      GENRE_ORDER.map((genre) => ({
+        genre,
+        title: t(`models.genres.${genre}`),
+        data: modelsOfGenre(genre),
+      })).filter((s) => s.data.length > 0),
+    [t],
+  )
+
+  const used = APP_MODELS.reduce((sum, m) => {
+    const s = statuses[m.id]
+    if (!s || s.state === 'none' || s.state === 'unknown') return sum
+    return sum + (s.downloadedBytes ?? 0)
+  }, 0)
+  const downloadedCount = APP_MODELS.filter(
+    (m) => statuses[m.id]?.state === 'downloaded',
+  ).length
+
   return (
     <ScreenTemplate>
-      <View style={styles.root}>
-        <Text style={styles.title}>{t('screens.models.title')}</Text>
-        <Text style={styles.note}>{t('common.comingSoon')}</Text>
-      </View>
+      <SectionList
+        testID="models-list"
+        sections={sections}
+        keyExtractor={(m) => m.id}
+        stickySectionHeadersEnabled
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <Text style={styles.title}>{t('screens.models.title')}</Text>
+            <Text style={styles.summary}>
+              {t('models.summary', {
+                count: downloadedCount,
+                used: fmtBytes(used),
+                free: fmtBytes(freeBytes),
+              })}
+            </Text>
+          </View>
+        }
+        renderSectionHeader={({ section }) => (
+          <Text style={styles.sectionTitle}>{section.title}</Text>
+        )}
+        renderItem={({ item }) => (
+          <ModelRow model={item} status={statuses[item.id]} />
+        )}
+        contentContainerStyle={styles.content}
+      />
     </ScreenTemplate>
   )
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    fontSize: fontSize.xxxLarge,
-    marginBottom: 8,
-  },
-  note: {
-    color: colors.gray,
+  content: { paddingBottom: 32 },
+  header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
+  title: { fontSize: fontSize.xxxLarge, fontWeight: '700' },
+  summary: { fontSize: 13, color: colors.grayPrimary, marginTop: 4 },
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.grayPrimary,
+    backgroundColor: colors.graySixth,
+    paddingHorizontal: 20,
+    paddingVertical: 6,
   },
 })

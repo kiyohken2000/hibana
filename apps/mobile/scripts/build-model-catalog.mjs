@@ -14,6 +14,8 @@
 //   files[].path: '/' で終わるとフォルダの中身を全部入れる。exclude に書いた接頭辞のものは除く
 //   licenseOverride: モデルカードにライセンスがない、または 'other' で中身が別に書いてあるとき
 //   name: llama.rn はファイル名だけ。ほかのエンジンはフォルダ構成を保つためリポジトリの中のパスにする
+//   files[].repo / files[].revision: 別のリポジトリのファイルを 1 つ混ぜるとき（Whisper に要る VAD など）。
+//     revision はタグで書き、そのコミットに固定する。name はそのリポジトリの中のパスの前に repo の名前を付ける
 
 import { readFile, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -78,7 +80,22 @@ for (const src of sources.models) {
       sha256: entry.lfs?.oid ?? null,
     }
   }
-  const files = src.files.flatMap((f) => {
+  const files = []
+  for (const f of src.files) {
+    if (!f.repo) continue
+    const rev = await resolveRevision(f.repo, f.revision ?? 'main')
+    const other = await filesAt(f.repo, rev)
+    const entry = other.get(f.path)
+    if (!entry || entry.type !== 'file') throw new Error(`${src.id}: ${f.path} not found in ${f.repo}@${rev}`)
+    files.push({
+      role: f.role,
+      name: `${f.repo.split('/').pop()}/${f.path}`,
+      url: `${HF}/${f.repo}/resolve/${rev}/${f.path}`,
+      bytes: entry.size,
+      sha256: entry.lfs?.oid ?? null,
+    })
+  }
+  files.unshift(...src.files.filter((f) => !f.repo).flatMap((f) => {
     if (!f.path.endsWith('/')) return [toFile(f.role, f.path)]
     const paths = [...tree.values()]
       .filter((e) => e.type === 'file' && e.path.startsWith(f.path) && !excluded(e.path))
@@ -86,7 +103,7 @@ for (const src of sources.models) {
       .sort()
     if (paths.length === 0) throw new Error(`${src.id}: nothing under ${f.path}`)
     return paths.map((path) => toFile(f.role, path))
-  })
+  }))
   if (prev && prev.revision !== revision) {
     console.log(`changed: ${src.id} ${prev.revision} -> ${revision}`)
   }

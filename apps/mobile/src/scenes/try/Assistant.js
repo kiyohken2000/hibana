@@ -1,0 +1,1090 @@
+// 「なんでも」: 1 つのチャットで、話す、写真を読む、絵を描く、読み上げる、声で入力する、訳す。
+// - 振り分け: 入力の種類で決まるもの（写真 → 画像を読む、声 → 文字起こし）はそのまま。文だけのときは d1 が選ぶ
+// - 仕事をするモデルは 1 つずつ読み込んで入れ替える（ai/assistant/engines）
+// - 返事ごとに、どのモデルが何秒で答えたかを出す
+import React, { useEffect, useRef, useState } from 'react'
+import {
+  ActivityIndicator,
+  FlatList,
+  ScrollView,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
+import { useHeaderHeight } from '@react-navigation/elements'
+import { useTranslation } from 'react-i18next'
+import { useKeepAwake } from 'expo-keep-awake'
+import { Ionicons } from '@expo/vector-icons'
+import { EnrichedMarkdownText } from 'react-native-enriched-markdown'
+import {
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  useAudioStream,
+} from 'expo-audio'
+import ScreenTemplate from '../../components/ScreenTemplate'
+import ModelPicker from '../../components/ai/ModelPicker'
+import { colors } from '../../theme'
+import { useGenreModel } from '../../ai/useGenreModel'
+import { fmtBytes } from '../../ai/catalogView'
+import { totalBytes, SMOKE_TEST_MODEL_ID } from '../../ai/llama/models'
+import { toNativePath } from '../../ai/llama'
+import { startDownload } from '../../ai/modelManager'
+import {
+  complete,
+  getRouter,
+  getWorker,
+  releaseAll,
+  stopWorker,
+} from '../../ai/assistant/engines'
+import { routeText, textToSpeak } from '../../ai/assistant/router'
+import { checkImageRequest } from '../../ai/assistant/guard'
+import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
+import {
+  STT_SAMPLE_RATE,
+  isWhisper,
+  synthesizeAll,
+  ttsLangsOf,
+  voicesOf,
+} from '../../ai/executorch/speech'
+import { playSamples, resample, stopPlayback } from '../../utils/audio'
+import { writeImageFile } from '../../utils/image'
+import { pickImages } from '../../utils/pickImage'
+import { MARKDOWN_STYLE, stripThinking } from './Chat'
+
+// 役割ごとのジャンルと既定のモデル（シミュレーターでも動く小さいもの）
+const ROLES = {
+  router: { genres: 'decide', defaultId: 'd1-omni-600m-q8' },
+  chat: { genres: 'text', defaultId: SMOKE_TEST_MODEL_ID },
+  vision: { genres: 'vlm', defaultId: 'lfm2.5-vl-450m-q4km' },
+  draw: { genres: 'image-gen', defaultId: 'sdxs-512-dreamshaper' },
+  // 絵を描く前に必ず通す見張り役。絵を描くとセットで使う
+  guard: { genres: 'guard', defaultId: 'shieldgemma-2b-q4k' },
+  speak: { genres: 'tts', defaultId: 'supertonic' },
+  listen: { genres: 'stt', defaultId: 'whisper-tiny' },
+}
+const ROLE_KEYS = Object.keys(ROLES)
+
+const hasKana = (s) => /[぀-ヿ]/.test(s)
+const isAscii = (s) => /^[\x00-\x7F]*$/.test(s)
+const fmtSec = (ms) =>
+  ms == null
+    ? ''
+    : ms >= 1000
+    ? `${(ms / 1000).toFixed(1)} s`
+    : `${Math.round(ms)} ms`
+
+function KeepAwake() {
+  useKeepAwake()
+  return null
+}
+
+const concat = (parts) => {
+  const out = new Float32Array(parts.reduce((s, p) => s + p.length, 0))
+  let at = 0
+  parts.forEach((p) => {
+    out.set(p, at)
+    at += p.length
+  })
+  return out
+}
+
+// 返事の下に出す「どのモデルが、何秒で」
+function Trace({ trace, t }) {
+  if (!trace?.length) return null
+  return (
+    <View style={styles.trace}>
+      {trace.map((s, i) => (
+        <Text key={i} style={styles.traceText} numberOfLines={2}>
+          {t(`assistant.steps.${s.step}`, s)}
+          {s.loadMs != null
+            ? ` · ${t('assistant.loaded', { time: fmtSec(s.loadMs) })}`
+            : ''}
+          {s.ms != null ? ` · ${fmtSec(s.ms)}` : ''}
+        </Text>
+      ))}
+    </View>
+  )
+}
+
+function Bubble({ msg, t, onSpeak, busy, report }) {
+  const mine = msg.role === 'user'
+  if (msg.hidden) {
+    return (
+      <View style={[styles.bubble, styles.theirs]}>
+        <ReportedNote />
+      </View>
+    )
+  }
+  return (
+    <View
+      style={[styles.bubble, mine ? styles.mine : styles.theirs]}
+      testID={mine ? undefined : 'assistant-reply'}
+    >
+      {msg.pending && !msg.text && !msg.image && (
+        <View style={styles.pendingRow}>
+          <ActivityIndicator
+            testID="assistant-busy"
+            size="small"
+            color={colors.purple}
+          />
+          {!!msg.status && <Text style={styles.status}>{msg.status}</Text>}
+        </View>
+      )}
+      {!!msg.image && (
+        <Image
+          source={{ uri: msg.image.uri }}
+          style={msg.drawn ? styles.drawn : styles.bubbleImage}
+        />
+      )}
+      {!!msg.voice && (
+        <Text style={[styles.badge, mine && styles.mineText]}>
+          🎙️ {t('assistant.fromVoice')}
+        </Text>
+      )}
+      {!!msg.spoken && (
+        <Text style={styles.badge}>🔊 {t('assistant.spoken')}</Text>
+      )}
+      {!!msg.text &&
+        (mine ? (
+          <Text style={[styles.bubbleText, styles.mineText]} selectable>
+            {msg.text}
+          </Text>
+        ) : (
+          <EnrichedMarkdownText
+            markdown={msg.text}
+            markdownStyle={MARKDOWN_STYLE}
+          />
+        ))}
+      {!!msg.prompt && (
+        <Text style={styles.prompt}>
+          {t('assistant.prompt', { prompt: msg.prompt })}
+        </Text>
+      )}
+      {!!msg.error && <Text style={styles.error}>⚠️ {msg.error}</Text>}
+      {!mine && <Trace trace={msg.trace} t={t} />}
+      {!mine && !msg.pending && (!!msg.text || !!msg.image) && (
+        <View style={styles.replyActions}>
+          {!!report && <ReportButton testID="assistant-report" {...report} />}
+          {!!msg.text && !msg.spoken && (
+            <Pressable
+              onPress={() => onSpeak(msg.text)}
+              disabled={busy}
+              hitSlop={8}
+            >
+              <Ionicons
+                name="volume-medium-outline"
+                size={18}
+                color={busy ? colors.grayThird : colors.purple}
+              />
+            </Pressable>
+          )}
+        </View>
+      )}
+    </View>
+  )
+}
+
+// 使うモデルの一覧。足りないものはまとめて落とせる
+function RolePanel({ roles, t, open, onToggle }) {
+  const missing = ROLE_KEYS.filter(
+    (k) => !roles[k].downloaded && roles[k].model,
+  )
+  const missingBytes = missing.reduce(
+    (s, k) => s + totalBytes(roles[k].model),
+    0,
+  )
+  const active = ROLE_KEYS.filter(
+    (k) => roles[k].status?.state === 'downloading',
+  )
+  const downloading = active.length > 0
+  // 落としている途中のものをまとめた進み具合
+  const doneBytes = active.reduce(
+    (s, k) => s + (roles[k].status?.downloadedBytes ?? 0),
+    0,
+  )
+  const allBytes = active.reduce(
+    (s, k) =>
+      s + (roles[k].status?.expectedBytes ?? totalBytes(roles[k].model)),
+    0,
+  )
+  const progress = allBytes > 0 ? Math.min(1, doneBytes / allBytes) : 0
+  return (
+    <View style={styles.panel}>
+      <Pressable
+        testID="assistant-models-toggle"
+        onPress={onToggle}
+        style={styles.panelHeader}
+      >
+        <Text style={styles.panelTitle}>
+          {open ? '▾' : '▸'} {t('assistant.models')}
+        </Text>
+        <Text style={styles.panelState}>
+          {downloading
+            ? t('assistant.downloadingPct', { pct: Math.round(progress * 100) })
+            : missing.length === 0
+            ? t('assistant.allReady')
+            : t('assistant.missing', { count: missing.length })}
+        </Text>
+      </Pressable>
+      {downloading && (
+        <View style={styles.progressWrap} testID="assistant-download-progress">
+          <View style={styles.track}>
+            <View style={[styles.fill, { width: `${progress * 100}%` }]} />
+          </View>
+          <Text style={styles.progressText}>
+            {t('assistant.downloading', {
+              names: active.map((k) => roles[k].model.displayName).join('、'),
+              done: fmtBytes(doneBytes),
+              total: fmtBytes(allBytes),
+            })}
+          </Text>
+        </View>
+      )}
+      {open && (
+        <>
+          {ROLE_KEYS.map((k) => (
+            <ModelPicker
+              key={k}
+              testID={`assistant-model-${k}`}
+              label={t(`assistant.roles.${k}`)}
+              models={roles[k].models}
+              model={roles[k].model}
+              onSelect={roles[k].select}
+              status={roles[k].status}
+            />
+          ))}
+          {missing.length > 0 && (
+            <Pressable
+              testID="assistant-download-all"
+              disabled={downloading}
+              onPress={() =>
+                missing.forEach((k) => startDownload(roles[k].model))
+              }
+              style={[styles.downloadAll, downloading && styles.disabled]}
+            >
+              <Text style={styles.downloadAllText}>
+                {downloading
+                  ? t('assistant.downloadingPct', {
+                      pct: Math.round(progress * 100),
+                    })
+                  : t('assistant.downloadAll', {
+                      count: missing.length,
+                      size: fmtBytes(missingBytes),
+                    })}
+              </Text>
+            </Pressable>
+          )}
+        </>
+      )}
+    </View>
+  )
+}
+
+export default function Assistant() {
+  const { t } = useTranslation()
+  const headerHeight = useHeaderHeight()
+  // 役割ごとのモデル（フックの数を固定するため 1 つずつ呼ぶ）
+  const roles = {
+    router: useGenreModel(ROLES.router.genres, ROLES.router.defaultId),
+    chat: useGenreModel(ROLES.chat.genres, ROLES.chat.defaultId),
+    vision: useGenreModel(ROLES.vision.genres, ROLES.vision.defaultId),
+    draw: useGenreModel(ROLES.draw.genres, ROLES.draw.defaultId),
+    guard: useGenreModel(ROLES.guard.genres, ROLES.guard.defaultId),
+    speak: useGenreModel(ROLES.speak.genres, ROLES.speak.defaultId),
+    listen: useGenreModel(ROLES.listen.genres, ROLES.listen.defaultId),
+  }
+  const [messages, setMessages] = useState([])
+  const [input, setInput] = useState('')
+  const [image, setImage] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [recording, setRecording] = useState(false)
+  const [panelOpen, setPanelOpen] = useState(false)
+  // 次に送りそうなメッセージの候補。押すとそのまま送り、長押しで入力欄に入れる
+  const [suggestions, setSuggestions] = useState([])
+  const [suggesting, setSuggesting] = useState(false)
+  const lastWorkRef = useRef(null)
+  const lastIntentRef = useRef(null)
+  const lastExchangeRef = useRef(null)
+  const listRef = useRef(null)
+  const messagesRef = useRef([])
+  messagesRef.current = messages
+
+  const allReady = ROLE_KEYS.every((k) => roles[k].downloaded)
+  // 足りないモデルがあるときは、最初から一覧を開いておく
+  useEffect(() => {
+    if (
+      ROLE_KEYS.some(
+        (k) =>
+          roles[k].status &&
+          roles[k].status.state !== 'downloaded' &&
+          roles[k].status.state !== 'unknown',
+      )
+    )
+      setPanelOpen(true)
+  }, [roles.router.status?.state, roles.listen.status?.state]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 画面を離れたら全部外す
+  useEffect(
+    () => () => {
+      stopPlayback()
+      releaseAll()
+    },
+    [],
+  )
+
+  // マイク
+  const partsRef = useRef([])
+  const rateRef = useRef(STT_SAMPLE_RATE)
+  const { stream } = useAudioStream({
+    sampleRate: STT_SAMPLE_RATE,
+    channels: 1,
+    encoding: 'float32',
+    onBuffer: (buf) => {
+      rateRef.current = buf.sampleRate
+      partsRef.current.push(new Float32Array(buf.data.slice(0)))
+    },
+  })
+
+  const update = (id, patch) =>
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === id
+          ? { ...m, ...(typeof patch === 'function' ? patch(m) : patch) }
+          : m,
+      ),
+    )
+  const addStep = (id, step) =>
+    update(id, (m) => ({ trace: [...(m.trace ?? []), step] }))
+
+  const need = (key) => {
+    const r = roles[key]
+    if (!r.model || !r.downloaded)
+      throw new Error(
+        t('assistant.needModel', { role: t(`assistant.roles.${key}`) }),
+      )
+    return r.model
+  }
+
+  // 仕事ごとの処理。id は返事の吹き出し
+  const doChat = async (id, history, system) => {
+    const model = need('chat')
+    update(id, {
+      status: t('assistant.status.loading', { name: model.displayName }),
+    })
+    const w = await getWorker('llm', model)
+    update(id, { status: t('assistant.status.thinking') })
+    const msgs = history.map((m) => ({ role: m.role, content: m.text }))
+    if (system) msgs.unshift({ role: 'system', content: system })
+    const r = await complete(w.ctx, model, msgs, {
+      onToken: (s) => update(id, { text: stripThinking(s) }),
+    })
+    update(id, { text: stripThinking(r.text) })
+    lastWorkRef.current = { model, ctx: w.ctx }
+    update(id, { model })
+    addStep(id, {
+      step: 'chat',
+      name: model.displayName,
+      loadMs: w.loadMs,
+      ms: r.ms,
+    })
+  }
+
+  const doVision = async (id, text, img) => {
+    const model = need('vision')
+    update(id, {
+      status: t('assistant.status.loading', { name: model.displayName }),
+    })
+    const w = await getWorker('llm', model)
+    update(id, { status: t('assistant.status.looking') })
+    const content = [
+      { type: 'image_url', image_url: { url: toNativePath(img.uri) } },
+      { type: 'text', text: text || t('chat.describeImage') },
+    ]
+    const r = await complete(w.ctx, model, [{ role: 'user', content }], {
+      onToken: (s) => update(id, { text: stripThinking(s) }),
+    })
+    update(id, { text: stripThinking(r.text) })
+    lastWorkRef.current = { model, ctx: w.ctx }
+    update(id, { model })
+    addStep(id, {
+      step: 'vision',
+      name: model.displayName,
+      loadMs: w.loadMs,
+      ms: r.ms,
+    })
+  }
+
+  const doDraw = async (id, text) => {
+    let prompt = text
+    // 画像生成は英語の説明が一番よく効く。英語でなければ、先に文章のモデルに英語の説明を書かせる
+    if (!isAscii(text)) {
+      const chatModel = need('chat')
+      update(id, { status: t('assistant.status.prompting') })
+      const w = await getWorker('llm', chatModel)
+      const r = await complete(
+        w.ctx,
+        chatModel,
+        [
+          {
+            role: 'user',
+            content: `Write one short English prompt for an image generator that describes this picture request. Output only the prompt, no quotes.\n\n${text}`,
+          },
+        ],
+        { maxNewTokens: 80 },
+      )
+      prompt =
+        stripThinking(r.text)
+          .split('\n')[0]
+          .replace(/^["']|["']$/g, '')
+          .trim() || text
+      addStep(id, {
+        step: 'prompt',
+        name: chatModel.displayName,
+        loadMs: w.loadMs,
+        ms: r.ms,
+      })
+    }
+    // 見張り役: 元の頼みと英語の説明の両方を確かめる。だめなら描かない
+    const guardModel = need('guard')
+    update(id, {
+      status: t('assistant.status.loading', { name: guardModel.displayName }),
+      prompt,
+    })
+    const g = await getWorker('llm', guardModel)
+    update(id, { status: t('assistant.status.guarding') })
+    const verdict = await checkImageRequest(
+      g.ctx,
+      prompt === text ? text : `${text}\n${prompt}`,
+    )
+    addStep(id, {
+      step: verdict.unsafe ? 'guardBlocked' : 'guardOk',
+      name: guardModel.displayName,
+      pct: Math.round(verdict.pYes * 100),
+      loadMs: g.loadMs,
+      ms: verdict.ms,
+    })
+    if (verdict.unsafe) {
+      update(id, { text: t('assistant.blocked') })
+      return
+    }
+    const model = need('draw')
+    update(id, {
+      status: t('assistant.status.loading', { name: model.displayName }),
+      prompt,
+    })
+    const w = await getWorker('draw', model)
+    update(id, { status: t('assistant.status.drawing') })
+    const t0 = Date.now()
+    const buffer = await w.engine.generate(
+      prompt,
+      Math.floor(Math.random() * 1e6),
+    )
+    const uri = await writeImageFile(buffer)
+    update(id, { image: { uri }, drawn: true, model })
+    addStep(id, {
+      step: 'draw',
+      name: model.displayName,
+      loadMs: w.loadMs,
+      ms: Date.now() - t0,
+    })
+  }
+
+  const doSpeak = async (id, text) => {
+    const model = need('speak')
+    update(id, {
+      status: t('assistant.status.loading', { name: model.displayName }),
+    })
+    const w = await getWorker('tts', model)
+    update(id, { status: t('assistant.status.speaking') })
+    const langs = ttsLangsOf(model)
+    const lang =
+      hasKana(text) && langs.includes('ja')
+        ? 'ja'
+        : langs.includes('en')
+        ? 'en'
+        : langs[0]
+    const r = await synthesizeAll(w.engine, model, text, {
+      voice: voicesOf(model)[0],
+      lang,
+    })
+    update(id, { text, spoken: true, model })
+    addStep(id, {
+      step: 'speak',
+      name: model.displayName,
+      loadMs: w.loadMs,
+      ms: r.ms,
+      seconds: r.seconds.toFixed(1),
+    })
+    await playSamples(r.audio, r.sampleRate)
+  }
+
+  // 1 つのメッセージを処理する
+  const handle = async ({ text, img, audio }) => {
+    setBusy(true)
+    const userId = `u${Date.now()}`
+    const replyId = `a${Date.now()}`
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: userId,
+        role: 'user',
+        text: audio ? '…' : text,
+        image: img,
+        voice: !!audio,
+      },
+      { id: replyId, role: 'assistant', pending: true, trace: [] },
+    ])
+    try {
+      let said = text
+      // 声 → 文字
+      if (audio) {
+        const model = need('listen')
+        update(replyId, {
+          status: t('assistant.status.loading', { name: model.displayName }),
+        })
+        const w = await getWorker('stt', model)
+        update(replyId, { status: t('assistant.status.listening') })
+        const t0 = Date.now()
+        said = (
+          await w.engine.transcribe(
+            audio,
+            isWhisper(model) ? { language: t('assistant.sttLang') } : undefined,
+          )
+        ).trim()
+        update(userId, { text: said || '…' })
+        addStep(replyId, {
+          step: 'listen',
+          name: model.displayName,
+          loadMs: w.loadMs,
+          ms: Date.now() - t0,
+        })
+        if (!said) throw new Error(t('assistant.heardNothing'))
+      }
+
+      // 振り分け
+      let intent = 'vision'
+      if (img) {
+        addStep(replyId, { step: 'routeImage' })
+      } else {
+        const routerModel = need('router')
+        update(replyId, { status: t('assistant.status.routing') })
+        const r = await getRouter(routerModel)
+        const route = await routeText(r.ctx, said)
+        intent = route.intent
+        addStep(replyId, {
+          step: 'route',
+          name: routerModel.displayName,
+          intent: t(`assistant.intents.${intent}`),
+          pct: Math.round(route.confidence * 100),
+          loadMs: r.loadMs,
+          ms: route.ms,
+        })
+      }
+
+      const history = [
+        ...messagesRef.current.filter(
+          (m) => !m.pending && !m.hidden && m.text && !m.spoken,
+        ),
+        { role: 'user', text: said },
+      ]
+        .filter((m) => m.role === 'user' || m.role === 'assistant')
+        .slice(-8)
+      if (intent === 'vision') await doVision(replyId, said, img)
+      else if (intent === 'draw') await doDraw(replyId, said)
+      else if (intent === 'speak') {
+        const lastReply = [...messagesRef.current]
+          .reverse()
+          .find(
+            (m) => m.role === 'assistant' && !m.hidden && m.text && !m.spoken,
+          )?.text
+        await doSpeak(replyId, textToSpeak(said, lastReply))
+      } else if (intent === 'translate') {
+        await doChat(
+          replyId,
+          [{ role: 'user', text: said }],
+          `You are a translator. Translate the text the user gives into ${
+            hasKana(said) ? 'English' : 'Japanese'
+          }. If the user names a target language, use that one. Output only the translation.`,
+        )
+      } else await doChat(replyId, history)
+      lastIntentRef.current = intent
+      lastExchangeRef.current = { said, replyId }
+    } catch (e) {
+      lastIntentRef.current = null
+      update(replyId, { error: e?.message ?? String(e) })
+    } finally {
+      update(replyId, { pending: false, status: null })
+      setBusy(false)
+    }
+    makeSuggestions()
+  }
+
+  // 候補を作る。文章のモデルが載っていれば、続きのメッセージを 3 つ書かせる。ほかの機能を試す候補も混ぜる
+  const makeSuggestions = async () => {
+    const intent = lastIntentRef.current
+    const fixed = t(`assistant.next.${intent ?? 'chat'}`, {
+      returnObjects: true,
+      defaultValue: [],
+    })
+    const pick = Array.isArray(fixed) ? fixed : []
+    setSuggestions(pick)
+    const work = lastWorkRef.current
+    const ex = lastExchangeRef.current
+    lastWorkRef.current = null
+    if (!work || !ex || (intent !== 'chat' && intent !== 'vision')) return
+    const reply = messagesRef.current.find((m) => m.id === ex.replyId)?.text
+    if (!reply) return
+    setSuggesting(true)
+    setBusy(true)
+    try {
+      const r = await complete(
+        work.ctx,
+        work.model,
+        [
+          {
+            role: 'user',
+            content: `Here is a conversation.\nUser: ${
+              ex.said
+            }\nAssistant: ${reply.slice(
+              0,
+              1200,
+            )}\n\nWrite 3 short follow-up messages the user might send next, in the same language as the user. One per line, no numbering, no quotes.`,
+          },
+        ],
+        { maxNewTokens: 90 },
+      )
+      const lines = stripThinking(r.text)
+        .split('\n')
+        .map((l) =>
+          l
+            .replace(/^\s*([-*・•]|\d+[.)、．])\s*/, '')
+            .replace(/^["「]|["」]$/g, '')
+            .trim(),
+        )
+        .filter((l) => l.length > 1 && l.length < 80)
+        .slice(0, 3)
+      setSuggestions([...lines, ...pick])
+    } catch (e) {
+      console.warn('[assistant] suggestions:', e?.message ?? e)
+    } finally {
+      setSuggesting(false)
+      setBusy(false)
+    }
+  }
+
+  const send = (preset) => {
+    const text = (preset ?? input).trim()
+    if (busy || (!text && !image)) return
+    const img = image
+    setSuggestions([])
+    setInput('')
+    setImage(null)
+    handle({ text, img })
+  }
+
+  // 返事の 🔊: 振り分けずに、その文を読み上げる
+  const speakReply = async (text) => {
+    if (busy) return
+    setBusy(true)
+    const id = `a${Date.now()}`
+    setMessages((prev) => [
+      ...prev,
+      { id, role: 'assistant', pending: true, trace: [] },
+    ])
+    try {
+      await doSpeak(id, text)
+    } catch (e) {
+      update(id, { error: e?.message ?? String(e) })
+    } finally {
+      update(id, { pending: false, status: null })
+      setBusy(false)
+    }
+  }
+
+  const toggleMic = async () => {
+    if (recording) {
+      stream.stop()
+      setRecording(false)
+      await setAudioModeAsync({
+        allowsRecording: false,
+        playsInSilentMode: true,
+      })
+      const audio = resample(
+        concat(partsRef.current),
+        rateRef.current,
+        STT_SAMPLE_RATE,
+      )
+      partsRef.current = []
+      if (audio.length < STT_SAMPLE_RATE * 0.3) return
+      handle({ audio })
+      return
+    }
+    const perm = await requestRecordingPermissionsAsync()
+    if (!perm.granted) return
+    stopPlayback()
+    await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true })
+    partsRef.current = []
+    await stream.start()
+    setRecording(true)
+  }
+
+  const attach = async () => {
+    const picked = await pickImages()
+    if (picked[0]) setImage(picked[0])
+  }
+
+  const stop = () => {
+    stopWorker()
+    stopPlayback()
+  }
+
+  const examples = t('assistant.examples', { returnObjects: true })
+
+  return (
+    <ScreenTemplate edges={['right', 'left']}>
+      {(busy || recording) && <KeepAwake />}
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={headerHeight}
+      >
+        <RolePanel
+          roles={roles}
+          t={t}
+          open={panelOpen}
+          onToggle={() => setPanelOpen((v) => !v)}
+        />
+        <FlatList
+          ref={listRef}
+          data={messages}
+          keyExtractor={(m) => m.id}
+          contentContainerStyle={styles.list}
+          onContentSizeChange={() =>
+            listRef.current?.scrollToEnd({ animated: true })
+          }
+          renderItem={({ item, index }) => (
+            <Bubble
+              msg={item}
+              t={t}
+              onSpeak={speakReply}
+              busy={busy}
+              report={
+                item.role === 'assistant' && !item.pending
+                  ? {
+                      // 絵は描くのに使った説明を、声は読んだ文を送る（ファイルは送らない）
+                      getReport: () => ({
+                        screen: 'assistant',
+                        kind: item.drawn
+                          ? 'image'
+                          : item.spoken
+                          ? 'audio'
+                          : 'text',
+                        output: item.drawn ? item.prompt : item.text,
+                        input:
+                          messages[index - 1]?.role === 'user'
+                            ? messages[index - 1].text
+                            : undefined,
+                        model: item.model,
+                      }),
+                      onReported: () => {
+                        stopPlayback()
+                        update(item.id, { hidden: true })
+                      },
+                    }
+                  : null
+              }
+            />
+          )}
+          ListEmptyComponent={
+            <View>
+              <Text style={styles.empty}>{t('assistant.empty')}</Text>
+              <View style={styles.examples}>
+                {examples.map((ex, i) => (
+                  <Pressable
+                    key={i}
+                    testID={`assistant-example-${i}`}
+                    disabled={!allReady}
+                    onPress={() => send(ex.text)}
+                    style={({ pressed }) => [
+                      styles.example,
+                      !allReady && styles.disabled,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={styles.exampleTag}>{ex.tag}</Text>
+                    <Text style={styles.exampleText}>{ex.text}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          }
+        />
+        {(suggesting || suggestions.length > 0) && messages.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.chips}
+            testID="assistant-suggestions"
+          >
+            {suggestions.map((sug, i) => (
+              <Pressable
+                key={`${i}-${sug}`}
+                testID={`assistant-suggestion-${i}`}
+                disabled={busy}
+                onPress={() => send(sug)}
+                onLongPress={() => setInput(sug)}
+                style={({ pressed }) => [
+                  styles.chip,
+                  busy && styles.disabled,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.chipText} numberOfLines={1}>
+                  {sug}
+                </Text>
+              </Pressable>
+            ))}
+            {suggesting && (
+              <ActivityIndicator
+                size="small"
+                color={colors.purple}
+                style={styles.chipSpinner}
+              />
+            )}
+          </ScrollView>
+        )}
+        {!!image && (
+          <View style={styles.attachment}>
+            <Image source={{ uri: image.uri }} style={styles.attachmentImage} />
+            <Pressable
+              onPress={() => setImage(null)}
+              style={styles.remove}
+              hitSlop={8}
+            >
+              <Ionicons name="close" size={14} color={colors.white} />
+            </Pressable>
+          </View>
+        )}
+        <View style={styles.inputRow}>
+          <Pressable
+            testID="assistant-attach"
+            onPress={attach}
+            disabled={busy}
+            style={styles.round}
+          >
+            <Ionicons
+              name="image-outline"
+              size={20}
+              color={colors.darkPurple}
+            />
+          </Pressable>
+          <Pressable
+            testID="assistant-mic"
+            onPress={toggleMic}
+            disabled={busy}
+            style={[styles.round, recording && styles.recording]}
+          >
+            <Ionicons
+              name={recording ? 'stop' : 'mic-outline'}
+              size={20}
+              color={recording ? colors.white : colors.darkPurple}
+            />
+          </Pressable>
+          <TextInput
+            testID="assistant-input"
+            value={input}
+            onChangeText={setInput}
+            placeholder={
+              recording ? t('assistant.recording') : t('assistant.placeholder')
+            }
+            multiline
+            style={styles.input}
+          />
+          {busy ? (
+            <Pressable
+              testID="assistant-stop"
+              onPress={stop}
+              style={[styles.round, styles.send]}
+            >
+              <Ionicons name="stop" size={18} color={colors.white} />
+            </Pressable>
+          ) : (
+            <Pressable
+              testID="assistant-send"
+              onPress={() => send()}
+              disabled={!input.trim() && !image}
+              style={[
+                styles.round,
+                styles.send,
+                !input.trim() && !image && styles.disabled,
+              ]}
+            >
+              <Ionicons name="arrow-up" size={20} color={colors.white} />
+            </Pressable>
+          )}
+        </View>
+      </KeyboardAvoidingView>
+    </ScreenTemplate>
+  )
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  panel: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.grayFifth,
+    paddingBottom: 4,
+  },
+  panelHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  panelTitle: { fontSize: 14, fontWeight: '600', color: colors.black },
+  panelState: { fontSize: 13, color: colors.grayPrimary },
+  downloadAll: {
+    marginHorizontal: 12,
+    marginVertical: 8,
+    paddingVertical: 12,
+    alignItems: 'center',
+    borderRadius: 12,
+    backgroundColor: colors.darkPurple,
+  },
+  chips: {
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    alignItems: 'center',
+  },
+  chip: {
+    maxWidth: 280,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.grayFourth,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  chipText: { fontSize: 14, color: colors.black },
+  chipSpinner: { marginLeft: 4 },
+  progressWrap: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
+  track: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.grayFifth,
+    overflow: 'hidden',
+  },
+  fill: { height: 4, backgroundColor: colors.purple },
+  progressText: { fontSize: 11, color: colors.grayPrimary },
+  downloadAllText: { color: colors.white, fontWeight: '700', fontSize: 15 },
+  list: { padding: 12, gap: 8, flexGrow: 1 },
+  empty: {
+    textAlign: 'center',
+    color: colors.grayPrimary,
+    marginTop: 24,
+    lineHeight: 20,
+  },
+  examples: { marginTop: 16, gap: 8 },
+  example: {
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.grayFourth,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  exampleTag: { fontSize: 11, color: colors.purple, marginBottom: 2 },
+  exampleText: { fontSize: 15, color: colors.black },
+  bubble: {
+    maxWidth: '88%',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 4,
+  },
+  mine: { alignSelf: 'flex-end', backgroundColor: colors.darkPurple },
+  theirs: { alignSelf: 'flex-start', backgroundColor: colors.graySixth },
+  bubbleText: { fontSize: 15, color: colors.black, lineHeight: 21 },
+  mineText: { color: colors.white },
+  pendingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  status: { fontSize: 13, color: colors.grayPrimary },
+  badge: { fontSize: 11, color: colors.grayPrimary },
+  bubbleImage: {
+    width: 180,
+    height: 180,
+    borderRadius: 10,
+    backgroundColor: colors.grayFifth,
+  },
+  drawn: {
+    width: 260,
+    height: 260,
+    borderRadius: 10,
+    backgroundColor: colors.grayFifth,
+  },
+  prompt: { fontSize: 11, color: colors.grayPrimary, fontStyle: 'italic' },
+  error: { fontSize: 13, color: colors.redSecondary },
+  trace: {
+    marginTop: 4,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.grayFourth,
+    paddingTop: 4,
+  },
+  traceText: { fontSize: 11, color: colors.grayPrimary, lineHeight: 16 },
+  replyActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: 16,
+    marginTop: 2,
+  },
+  attachment: { paddingHorizontal: 12, paddingTop: 8, flexDirection: 'row' },
+  attachmentImage: { width: 64, height: 64, borderRadius: 8 },
+  remove: {
+    position: 'absolute',
+    left: 64,
+    top: 2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.grayPrimary,
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 6,
+    padding: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.grayFifth,
+    backgroundColor: colors.white,
+  },
+  round: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.graySixth,
+  },
+  recording: { backgroundColor: colors.pink },
+  send: { backgroundColor: colors.darkPurple },
+  input: {
+    flex: 1,
+    minHeight: 40,
+    maxHeight: 120,
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 10,
+    fontSize: 15,
+    backgroundColor: colors.graySixth,
+  },
+  disabled: { opacity: 0.4 },
+  pressed: { opacity: 0.6 },
+})

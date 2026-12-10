@@ -4,7 +4,7 @@ import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { colors } from '../../theme'
 import { APP_VERSION } from '../../utils/appVersion'
-import { LANDING_PAGE_URL, SOURCE_CODE_URL } from '../../utils/links'
+import { LANDING_PAGE_URL } from '../../utils/links'
 
 const ICON = require('../../../assets/images/icon/hibana-icon-ios-1024.png')
 
@@ -52,7 +52,6 @@ export default function AboutSection() {
           </View>
         </View>
         <LinkRow label={t('settings.about.website')} url={LANDING_PAGE_URL} />
-        <LinkRow label={t('settings.about.sourceCode')} url={SOURCE_CODE_URL} />
       </View>
     </View>
   )

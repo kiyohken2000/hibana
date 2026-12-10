@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-10T13:26:05.986Z",
+  "generatedAt": "2026-12-10T17:52:38.759Z",
   "models": [
     {
       "id": "qwen3-0.6b-q4km",
@@ -238,6 +238,10 @@
       "displayName": "Gemma 4 E2B",
       "repo": "unsloth/gemma-4-E2B-it-GGUF",
       "genre": "vlm",
+      "genres": [
+        "vlm",
+        "text"
+      ],
       "minRamGB": 8,
       "sampling": {
         "temperature": 1,
@@ -274,6 +278,10 @@
       "displayName": "Gemma 4 E4B",
       "repo": "unsloth/gemma-4-E4B-it-GGUF",
       "genre": "vlm",
+      "genres": [
+        "vlm",
+        "text"
+      ],
       "minRamGB": 12,
       "sampling": {
         "temperature": 1,
@@ -1124,6 +1132,13 @@
           "url": "https://huggingface.co/software-mansion/whisper-tiny-ExecuTorch/resolve/7b2df8b1ec0c549c50d749eaf692fec1dd6e63b8/tokenizer.json",
           "bytes": 2480466,
           "sha256": null
+        },
+        {
+          "role": "vad",
+          "name": "fsmn-vad-ExecuTorch/xnnpack/fsmn_vad_xnnpack_fp32.pte",
+          "url": "https://huggingface.co/software-mansion/fsmn-vad-ExecuTorch/resolve/5c31b30fe998c798adde26e8cb8ce0a28fa839e3/xnnpack/fsmn_vad_xnnpack_fp32.pte",
+          "bytes": 1827808,
+          "sha256": "9158ab9c3e4986cd213983cae8124e4493d2db54771dec37511a8105251fe2c8"
         }
       ]
     },
@@ -1157,6 +1172,13 @@
           "url": "https://huggingface.co/software-mansion/whisper-base-ExecuTorch/resolve/e369d3ea069a76bb8b13088061e2d7cf87f85467/tokenizer.json",
           "bytes": 2480466,
           "sha256": null
+        },
+        {
+          "role": "vad",
+          "name": "fsmn-vad-ExecuTorch/xnnpack/fsmn_vad_xnnpack_fp32.pte",
+          "url": "https://huggingface.co/software-mansion/fsmn-vad-ExecuTorch/resolve/5c31b30fe998c798adde26e8cb8ce0a28fa839e3/xnnpack/fsmn_vad_xnnpack_fp32.pte",
+          "bytes": 1827808,
+          "sha256": "9158ab9c3e4986cd213983cae8124e4493d2db54771dec37511a8105251fe2c8"
         }
       ]
     },
@@ -1190,6 +1212,13 @@
           "url": "https://huggingface.co/software-mansion/whisper-small-ExecuTorch/resolve/690c281799f20d65691138f936905c4f87be3d3f/tokenizer.json",
           "bytes": 2480466,
           "sha256": null
+        },
+        {
+          "role": "vad",
+          "name": "fsmn-vad-ExecuTorch/xnnpack/fsmn_vad_xnnpack_fp32.pte",
+          "url": "https://huggingface.co/software-mansion/fsmn-vad-ExecuTorch/resolve/5c31b30fe998c798adde26e8cb8ce0a28fa839e3/xnnpack/fsmn_vad_xnnpack_fp32.pte",
+          "bytes": 1827808,
+          "sha256": "9158ab9c3e4986cd213983cae8124e4493d2db54771dec37511a8105251fe2c8"
         }
       ]
     },
@@ -1223,6 +1252,13 @@
           "url": "https://huggingface.co/software-mansion/Qwen3-ASR-ExecuTorch/resolve/77ae4f1d71e7c7a07ff34d9f87705aa68de904a4/0_6b/tokenizer.json",
           "bytes": 11429653,
           "sha256": "fe1fad59be22a41ee293363fcf95fdedbc7c93f3b49270b1d2e18bd1399a7a05"
+        },
+        {
+          "role": "vad",
+          "name": "fsmn-vad-ExecuTorch/xnnpack/fsmn_vad_xnnpack_fp32.pte",
+          "url": "https://huggingface.co/software-mansion/fsmn-vad-ExecuTorch/resolve/5c31b30fe998c798adde26e8cb8ce0a28fa839e3/xnnpack/fsmn_vad_xnnpack_fp32.pte",
+          "bytes": 1827808,
+          "sha256": "9158ab9c3e4986cd213983cae8124e4493d2db54771dec37511a8105251fe2c8"
         }
       ]
     },

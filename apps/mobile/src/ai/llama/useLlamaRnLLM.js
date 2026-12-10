@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { initLlama } from 'llama.rn'
+import * as Device from 'expo-device'
 import {
   downloadModel,
   getModelStatus,
@@ -21,13 +22,16 @@ const DEFAULT_N_CTX = 4096
 const DEFAULT_MAX_NEW_TOKENS = 2048
 // 直前に使っていたエンジンが Metal のメモリを返すのを待つ
 const SETTLE_MS = 400
-const STOP_WORDS = [
+export const STOP_WORDS = [
   '</s>',
   '<|endoftext|>',
   '<|im_end|>',
   '<end_of_turn>',
   '<|eos|>',
 ]
+
+// シミュレーターの Metal では mmproj を GPU に載せると落ちる（MTLSimDevice の newBuffer で止まる）。CPU で読む。
+export const MMPROJ_USE_GPU = Device.isDevice !== false
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -76,6 +80,8 @@ export function useLlamaRnLLM({
   const generationRef = useRef(null)
   const genConfigRef = useRef({})
   const lastTimingsRef = useRef(null)
+  // 直前の生成の数値（最初のトークンまでの時間、速さ）
+  const [lastStats, setLastStats] = useState(null)
   const loadKey = JSON.stringify(loadOptions ?? {})
 
   useEffect(() => {
@@ -116,7 +122,7 @@ export function useLlamaRnLLM({
         if (useMultimodal && mmprojPath) {
           await ctx.initMultimodal({
             path: toNativePath(mmprojPath),
-            use_gpu: true,
+            use_gpu: MMPROJ_USE_GPU,
           })
           const support = await ctx.getMultimodalSupport()
           if (!unloaded) setMultimodal(support)
@@ -149,7 +155,7 @@ export function useLlamaRnLLM({
       // 生成の途中で解放すると、使っている最中のモデルを消してしまう。先に止める。
       const inFlight = generationRef.current
       if (inFlight) {
-        ctx.stopCompletion().catch(() => {})
+        Promise.resolve().then(() => ctx.stopCompletion()).catch(() => {})
         inFlight.finally(release)
       } else {
         release()
@@ -170,6 +176,8 @@ export function useLlamaRnLLM({
       setResponse('')
       setIsGenerating(true)
       lastTimingsRef.current = null
+      const startedAt = Date.now()
+      let firstTokenAt = null
       const run = (async () => {
         const res = await ctx.completion(
           {
@@ -178,10 +186,21 @@ export function useLlamaRnLLM({
             stop: STOP_WORDS,
           },
           (data) => {
-            if (data?.token) setResponse((prev) => prev + data.token)
+            if (!data?.token) return
+            if (firstTokenAt == null) firstTokenAt = Date.now()
+            setResponse((prev) => prev + data.token)
           },
         )
-        lastTimingsRef.current = res?.timings ?? null
+        const timings = res?.timings ?? null
+        lastTimingsRef.current = timings
+        setLastStats({
+          ttftMs: firstTokenAt != null ? firstTokenAt - startedAt : null,
+          promptTokens: timings?.prompt_n ?? null,
+          promptPerSec: timings?.prompt_per_second ?? null,
+          predictedTokens: timings?.predicted_n ?? null,
+          predictedPerSec: timings?.predicted_per_second ?? null,
+          totalMs: Date.now() - startedAt,
+        })
         return (res?.text ?? res?.content ?? '').toString()
       })()
       generationRef.current = run
@@ -198,7 +217,7 @@ export function useLlamaRnLLM({
   )
 
   const interrupt = useCallback(() => {
-    ctxRef.current?.stopCompletion().catch(() => {})
+    Promise.resolve().then(() => ctxRef.current?.stopCompletion()).catch(() => {})
   }, [])
 
   // 直前の生成の timings（prompt_n、prompt_per_second、predicted_n、predicted_per_second など）
@@ -222,6 +241,7 @@ export function useLlamaRnLLM({
     downloadProgress,
     multimodal,
     loadMs,
+    lastStats,
     configure,
     generate,
     interrupt,

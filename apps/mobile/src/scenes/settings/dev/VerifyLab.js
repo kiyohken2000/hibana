@@ -43,7 +43,7 @@ import {
   runShort,
   runSustained,
   runVlm,
-} from '../../../dev/lab/runner'
+} from '../../../bench/runner'
 import {
   addLabResult,
   clearLabResults,
@@ -315,7 +315,7 @@ export default function VerifyLab() {
 
   const onStop = () => {
     stopRef.current = true
-    loaded?.ctx.stopCompletion().catch(() => {})
+    Promise.resolve().then(() => loaded?.ctx.stopCompletion()).catch(() => {})
   }
 
   // ---- 画像 ----

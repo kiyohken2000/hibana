@@ -1,0 +1,67 @@
+// 画面に出すためのモデル一覧の見せ方（ジャンルの並び、名前、量子化、サイズ）。
+import { ALL_MODELS, totalBytes } from './llama/models'
+
+// executorch でいま画面につないでいるジャンル（ほかは後で）
+const EXECUTORCH_GENRES = ['stt', 'tts', 'image-gen']
+
+// アプリの画面で選べるモデル。
+// - llama.rn のものと、executorch の文字起こしと読み上げ（ONNX Runtime の irodori-TTS は後で）
+// - llama.cpp のパッチが要るもの（Unlimited-SVG）と、使う前に手続きが要るもの（PLaMo の登録）は出さない
+export const APP_MODELS = ALL_MODELS.filter(
+  (m) =>
+    (m.engine === 'llama.rn' ||
+      (m.engine === 'executorch' && EXECUTORCH_GENRES.includes(m.genre))) &&
+    !m.requiresPatch &&
+    !m.licenseAction,
+)
+
+// モデルのタブでの並び。辞書のキーは models.genres.<genre>
+export const GENRE_ORDER = [
+  'text',
+  'vlm',
+  'translate',
+  'stt',
+  'tts',
+  'image-gen',
+  'decide',
+  'ocr',
+  'embed',
+  'classify',
+  'guard',
+  'function',
+]
+
+// genre は主なジャンル（モデルのタブで並べる場所、検証ラボの分け方）。
+// genres があれば、ほかのジャンルの画面でも選べる（Gemma 4 は画像も文章もこなす）。
+export const genresOf = (model) => model.genres ?? [model.genre]
+
+export const modelsOfGenre = (genre) =>
+  APP_MODELS.filter((m) => genresOf(m).includes(genre))
+
+// ファイル名から量子化の種類（Q4_K_M、Q8_0、F16 など）を拾う
+export function quantOf(model) {
+  const name = model.files.find((f) => f.role === 'model')?.name ?? ''
+  const m = name.match(/(UD-)?(IQ\d\w*|Q\d(?:_[A-Z0-9]+)*|BF16|F16|f16|F32)/)
+  if (m) return m[0].toUpperCase()
+  // executorch の .pte（whisper_tiny_xnnpack_int8.pte など）
+  const pte = model.files
+    .map((f) => f.name.match(/_(int8|8da4w|fp16|fp32)\.pte$/)?.[1])
+    .find(Boolean)
+  return pte ? pte.toUpperCase() : ''
+}
+
+export function fmtBytes(bytes) {
+  if (bytes == null) return '—'
+  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`
+  return `${Math.round(bytes / 1024 ** 2)} MB`
+}
+
+export const modelSize = (model) => fmtBytes(totalBytes(model))
+
+// 端末の言語に合わせたメモ（catalog の note は { en, ja }）
+export function noteOf(model, language) {
+  const note = model.note
+  if (!note) return ''
+  if (typeof note === 'string') return note
+  return note[language] ?? note.en ?? ''
+}

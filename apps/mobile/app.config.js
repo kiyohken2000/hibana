@@ -1,7 +1,15 @@
 // Hibana の Expo 設定。
 // 秘密（API キーなど）はここに書かない。EAS の環境変数か Cloudflare の secrets に置く。
 
+const { withEntitlementsPlist } = require('expo/config-plugins')
 const en = require('./locales/en.json')
+
+// expo-notifications は入れただけで aps-environment を足す。使うまでは外す。
+const withoutPushEntitlement = (config) =>
+  withEntitlementsPlist(config, (c) => {
+    delete c.modResults['aps-environment']
+    return c
+  })
 
 const BUNDLE_ID = 'net.votepurchase.hibana'
 const BACKGROUND = '#000624'
@@ -30,6 +38,7 @@ module.exports = ({ config }) => ({
   },
   ios: {
     bundleIdentifier: BUNDLE_ID,
+    appleTeamId: 'Z3ZDKS38QH',
     supportsTablet: false,
     icon: {
       light: './assets/images/icon/hibana-icon-ios-1024.png',
@@ -118,6 +127,7 @@ module.exports = ({ config }) => ({
     // entitlement は自動で足させない（足すときは ios.entitlements に明示する）。
     ['llama.rn', { enableEntitlements: false }],
     '@kesha-antonov/react-native-background-downloader',
+    withoutPushEntitlement,
     // 外しているもの:
     // - onnxruntime-react-native（検証 3）: 2026-12-10 時点で download.onnxruntime.ai が別ドメインの証明書を返し、pod を取れない
     // 入れてあるが、使うときに足すもの:

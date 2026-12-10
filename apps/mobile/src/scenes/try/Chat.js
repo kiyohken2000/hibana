@@ -1,0 +1,424 @@
+// 「話す」: ふつうのチャット。画面の上でモデルを選び、下に計測バーを出す。
+// 画像を読めるモデル（VLM）を選ぶと、写真を添えて話せる。
+import React, { useEffect, useRef, useState } from 'react'
+import {
+  FlatList,
+  Image,
+  KeyboardAvoidingView,
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
+import { useHeaderHeight } from '@react-navigation/elements'
+import { useTranslation } from 'react-i18next'
+import { useIsFocused } from '@react-navigation/native'
+import { useKeepAwake } from 'expo-keep-awake'
+import { Ionicons } from '@expo/vector-icons'
+import { EnrichedMarkdownText } from 'react-native-enriched-markdown'
+import ScreenTemplate from '../../components/ScreenTemplate'
+import ModelPicker from '../../components/ai/ModelPicker'
+import ModelGate from '../../components/ai/ModelGate'
+import MetricsBar from '../../components/ai/MetricsBar'
+import { colors } from '../../theme'
+import { useGenreModel } from '../../ai/useGenreModel'
+import { toNativePath, useLlamaRnLLM } from '../../ai/llama'
+import { pickImages } from '../../utils/pickImage'
+import { SMOKE_TEST_MODEL_ID } from '../../ai/llama/models'
+import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
+
+// 思考の部分（<think>…</think>）は見せない。閉じていない途中のものも隠す。
+export const stripThinking = (text) =>
+  text.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trimStart()
+
+// 送るときの content。画像があれば image_url の部品を先に置く
+const toContent = (text, image) =>
+  image
+    ? [
+        { type: 'image_url', image_url: { url: toNativePath(image.uri) } },
+        { type: 'text', text },
+      ]
+    : text
+
+export const MARKDOWN_STYLE = {
+  paragraph: {
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.black,
+    marginTop: 0,
+    marginBottom: 4,
+  },
+  list: { fontSize: 15, lineHeight: 21, color: colors.black, marginBottom: 4 },
+  h1: { fontSize: 19, fontWeight: '700', color: colors.black, marginBottom: 4 },
+  h2: { fontSize: 17, fontWeight: '700', color: colors.black, marginBottom: 4 },
+  h3: { fontSize: 16, fontWeight: '700', color: colors.black, marginBottom: 4 },
+  code: { color: colors.darkPurple, backgroundColor: colors.grayFifth },
+  codeBlock: {
+    fontSize: 13,
+    backgroundColor: colors.grayFifth,
+    borderRadius: 8,
+  },
+  link: { color: colors.bluePrimary },
+}
+
+// report: { getReport, onReported }。AI の返事に ⚑ を出す。hidden なら中身の代わりに一行だけ出す
+function Bubble({ role, text, image, thinking, hidden, report }) {
+  const mine = role === 'user'
+  if (hidden) {
+    return (
+      <View style={[styles.bubble, styles.theirs]}>
+        <ReportedNote />
+      </View>
+    )
+  }
+  return (
+    <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
+      {thinking && (
+        <ActivityIndicator
+          testID="chat-thinking"
+          size="small"
+          color={colors.purple}
+        />
+      )}
+      {!!image && (
+        <Image source={{ uri: image.uri }} style={styles.bubbleImage} />
+      )}
+      {!!text &&
+        (mine ? (
+          <Text style={[styles.bubbleText, styles.mineText]} selectable>
+            {text}
+          </Text>
+        ) : (
+          // モデルの答えは Markdown（太字、箇条書き、コード）で返ってくることが多い
+          <EnrichedMarkdownText
+            markdown={text}
+            markdownStyle={MARKDOWN_STYLE}
+          />
+        ))}
+      {!!report && (
+        <ReportButton
+          testID="chat-report"
+          style={styles.reportFlag}
+          {...report}
+        />
+      )}
+    </View>
+  )
+}
+
+export default function Chat() {
+  useKeepAwake()
+  const { t } = useTranslation()
+  const headerHeight = useHeaderHeight()
+  const { models, model, select, status, downloaded } = useGenreModel(
+    ['text', 'vlm'],
+    SMOKE_TEST_MODEL_ID,
+  )
+  // 別の画面に移ったら解放する（タブの画面は残り続けるので、メモリを空けておく）
+  const isFocused = useIsFocused()
+  const llm = useLlamaRnLLM({ model, preventLoad: !downloaded || !isFocused })
+  const [messages, setMessages] = useState([])
+  const [input, setInput] = useState('')
+  const [image, setImage] = useState(null)
+  const listRef = useRef(null)
+
+  useEffect(() => {
+    llm.configure({
+      generationConfig: { enableThinking: false, maxNewTokens: 1024 },
+    })
+  }, [llm.configure]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // モデルを替えたら会話は最初から
+  useEffect(() => {
+    setMessages([])
+    setImage(null)
+  }, [model?.id])
+
+  const canSeeImages = llm.isReady && !!llm.multimodal?.vision
+
+  const attach = async () => {
+    try {
+      const [picked] = await pickImages()
+      if (picked) setImage(picked)
+    } catch (e) {
+      console.warn('[chat] pick image failed:', e?.message ?? e)
+    }
+  }
+
+  // messages は画面に出す形（text と image）。モデルに渡すときに content へ直す
+  const send = async (preset) => {
+    const text = (typeof preset === 'string' ? preset : input).trim()
+    if ((!text && !image) || !llm.isReady || llm.isGenerating) return
+    const next = [
+      ...messages,
+      {
+        role: 'user',
+        text: text || (image ? t('chat.describeImage') : ''),
+        image,
+      },
+    ]
+    setMessages(next)
+    setInput('')
+    setImage(null)
+    try {
+      // 通報して隠した返事は、続きの会話に入れない
+      const reply = await llm.generate(
+        next
+          .filter((m) => !m.hidden)
+          .map((m) => ({ role: m.role, content: toContent(m.text, m.image) })),
+      )
+      setMessages([...next, { role: 'assistant', text: stripThinking(reply) }])
+    } catch (e) {
+      setMessages([
+        ...next,
+        { role: 'assistant', text: `⚠️ ${e?.message ?? e}` },
+      ])
+    }
+  }
+
+  const shown = llm.isGenerating
+    ? [
+        ...messages,
+        {
+          role: 'assistant',
+          text: stripThinking(llm.response),
+          thinking: !stripThinking(llm.response),
+        },
+      ]
+    : messages
+  const canSend = llm.isReady && (!!input.trim() || !!image)
+
+  return (
+    <ScreenTemplate edges={['right', 'left']}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={headerHeight}
+      >
+        <ModelPicker
+          models={models}
+          model={model}
+          onSelect={select}
+          status={status}
+        />
+        <ModelGate model={model} status={status} llm={llm} />
+        <FlatList
+          ref={listRef}
+          style={styles.flex}
+          data={shown}
+          keyExtractor={(_, i) => String(i)}
+          renderItem={({ item, index }) => (
+            <Bubble
+              role={item.role}
+              text={item.text}
+              image={item.image}
+              thinking={item.thinking}
+              hidden={item.hidden}
+              report={
+                item.role === 'assistant' &&
+                !item.thinking &&
+                !llm.isGenerating &&
+                item.text
+                  ? {
+                      getReport: () => ({
+                        screen: 'chat',
+                        kind: 'text',
+                        output: item.text,
+                        input: shown[index - 1]?.text,
+                        model,
+                      }),
+                      onReported: () =>
+                        setMessages((prev) =>
+                          prev.map((m, i) =>
+                            i === index ? { ...m, hidden: true } : m,
+                          ),
+                        ),
+                    }
+                  : null
+              }
+            />
+          )}
+          contentContainerStyle={styles.list}
+          onContentSizeChange={() =>
+            listRef.current?.scrollToEnd({ animated: false })
+          }
+          ListEmptyComponent={
+            llm.isReady ? (
+              <View>
+                <Text style={styles.empty}>{t('chat.empty')}</Text>
+                {/* 打たずに試せるように、例をタップで送る */}
+                <View style={styles.suggestions}>
+                  {t('chat.suggestions', { returnObjects: true }).map(
+                    (q, i) => (
+                      <Pressable
+                        key={q}
+                        testID={`chat-suggestion-${i}`}
+                        style={styles.suggestion}
+                        onPress={() => send(q)}
+                      >
+                        <Text style={styles.suggestionText}>{q}</Text>
+                      </Pressable>
+                    ),
+                  )}
+                </View>
+              </View>
+            ) : null
+          }
+          keyboardDismissMode="interactive"
+        />
+        <MetricsBar loadMs={llm.loadMs} stats={llm.lastStats} />
+        {!!image && (
+          <View style={styles.attachment}>
+            <Image source={{ uri: image.uri }} style={styles.attachmentImage} />
+            <Pressable
+              testID="chat-remove-image"
+              accessibilityRole="button"
+              accessibilityLabel={t('chat.removeImage')}
+              onPress={() => setImage(null)}
+              hitSlop={8}
+              style={styles.remove}
+            >
+              <Ionicons name="close" size={14} color={colors.white} />
+            </Pressable>
+          </View>
+        )}
+        <View style={styles.inputRow}>
+          {canSeeImages && (
+            <Pressable
+              testID="chat-attach"
+              accessibilityRole="button"
+              accessibilityLabel={t('chat.attachImage')}
+              onPress={attach}
+              disabled={llm.isGenerating}
+              style={[styles.attach, llm.isGenerating && styles.disabled]}
+            >
+              <Ionicons
+                name="image-outline"
+                size={22}
+                color={colors.darkPurple}
+              />
+            </Pressable>
+          )}
+          <TextInput
+            testID="chat-input"
+            style={styles.input}
+            value={input}
+            onChangeText={setInput}
+            placeholder={t('chat.placeholder')}
+            placeholderTextColor={colors.grayThird}
+            multiline
+          />
+          {llm.isGenerating ? (
+            <Pressable
+              testID="chat-stop"
+              accessibilityRole="button"
+              accessibilityLabel={t('common.stop')}
+              onPress={llm.interrupt}
+              style={[styles.send, styles.stop]}
+            >
+              <Ionicons name="stop" size={18} color={colors.white} />
+            </Pressable>
+          ) : (
+            <Pressable
+              testID="chat-send"
+              accessibilityRole="button"
+              accessibilityLabel={t('chat.send')}
+              onPress={send}
+              disabled={!canSend}
+              style={[styles.send, !canSend && styles.disabled]}
+            >
+              <Ionicons name="arrow-up" size={22} color={colors.white} />
+            </Pressable>
+          )}
+        </View>
+      </KeyboardAvoidingView>
+    </ScreenTemplate>
+  )
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  list: { padding: 12, gap: 8, flexGrow: 1 },
+  empty: { textAlign: 'center', color: colors.grayPrimary, marginTop: 40 },
+  suggestions: { marginTop: 20, gap: 10 },
+  suggestion: {
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.grayFourth,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+  },
+  suggestionText: { fontSize: 15, color: colors.black },
+  reportFlag: { alignSelf: 'flex-end', marginTop: 2 },
+  bubble: {
+    maxWidth: '85%',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  mine: { alignSelf: 'flex-end', backgroundColor: colors.darkPurple },
+  theirs: { alignSelf: 'flex-start', backgroundColor: colors.graySixth },
+  bubbleText: { fontSize: 15, color: colors.black, lineHeight: 21 },
+  mineText: { color: colors.white },
+  bubbleImage: {
+    width: 180,
+    height: 180,
+    borderRadius: 10,
+    marginBottom: 6,
+    backgroundColor: colors.grayFifth,
+  },
+  attachment: { paddingHorizontal: 12, paddingTop: 8, flexDirection: 'row' },
+  attachmentImage: { width: 64, height: 64, borderRadius: 8 },
+  remove: {
+    position: 'absolute',
+    left: 64,
+    top: 2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.grayPrimary,
+  },
+  attach: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.graySixth,
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8,
+    padding: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.grayFifth,
+    backgroundColor: colors.white,
+  },
+  input: {
+    flex: 1,
+    minHeight: 40,
+    maxHeight: 120,
+    borderRadius: 20,
+    backgroundColor: colors.graySixth,
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 10,
+    fontSize: 15,
+  },
+  send: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.darkPurple,
+  },
+  stop: { backgroundColor: colors.pink },
+  disabled: { opacity: 0.35 },
+})

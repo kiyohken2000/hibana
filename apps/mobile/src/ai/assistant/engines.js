@@ -1,0 +1,157 @@
+// 「なんでも」画面のエンジン置き場。振り分け役（d1）は読み込んだままにし、
+// 仕事をするモデル（文章、画像を読む、描く、読み上げ、文字起こし）は 1 つだけ載せて入れ替える。
+// スマホのメモリに全部を同時に載せることはできないため。
+import { initLlama } from 'llama.rn'
+import {
+  createQwen3AsrSpeechToText,
+  createSdxsTextToImage,
+  createSupertonicTextToSpeech,
+  createKokoroTextToSpeech,
+  createWhisperSpeechToText,
+} from 'react-native-executorch'
+import { mmprojPathFor, toNativePath, filePathFor } from '../llama/download'
+import {
+  MMPROJ_USE_GPU,
+  STOP_WORDS,
+  toCompletionParams,
+  toInitParams,
+} from '../llama/useLlamaRnLLM'
+import { DECIDE_LOAD_OPTIONS } from '../llama/zeroShot'
+import { isWhisper, sttConfigFor, ttsConfigFor } from '../executorch/speech'
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const pathOf = (model, role) =>
+  toNativePath(
+    filePathFor(
+      model,
+      model.files.find((f) => f.role === role),
+    ),
+  )
+
+// 種類ごとの読み込みと解放
+const LOADERS = {
+  async llm(model) {
+    const ctx = await initLlama(toInitParams(model))
+    const mmproj = mmprojPathFor(model)
+    if (mmproj)
+      await ctx.initMultimodal({
+        path: toNativePath(mmproj),
+        use_gpu: MMPROJ_USE_GPU,
+      })
+    return { ctx, release: () => ctx.release() }
+  },
+  async stt(model) {
+    const config = sttConfigFor(model)
+    const engine = isWhisper(model)
+      ? await createWhisperSpeechToText(config)
+      : await createQwen3AsrSpeechToText(config)
+    return { engine, release: async () => engine.dispose() }
+  },
+  async tts(model) {
+    const config = ttsConfigFor(model)
+    const engine =
+      config.name === 'kokoro'
+        ? await createKokoroTextToSpeech(config)
+        : await createSupertonicTextToSpeech(config)
+    return { engine, release: async () => engine.dispose() }
+  },
+  async draw(model) {
+    const engine = await createSdxsTextToImage({
+      modelPath: pathOf(model, 'model'),
+      tokenizerPath: pathOf(model, 'tokenizer'),
+    })
+    return { engine, release: async () => engine.dispose() }
+  },
+}
+
+let router = null // { model, ctx }
+let worker = null // { kind, model, ...loaded }
+let queue = Promise.resolve()
+
+// 読み込みと解放が重ならないよう、1 本の列で順に行う
+const serial = (fn) => {
+  const run = queue.then(fn, fn)
+  queue = run.catch(() => {})
+  return run
+}
+
+// 振り分け役。返り値の loadMs は今回読み込んだときだけ入る
+export const getRouter = (model) =>
+  serial(async () => {
+    if (router?.model.id === model.id) return { ctx: router.ctx, loadMs: null }
+    if (router) await router.ctx.release().catch(() => {})
+    router = null
+    const t0 = Date.now()
+    const ctx = await initLlama(toInitParams(model, DECIDE_LOAD_OPTIONS))
+    router = { model, ctx }
+    return { ctx, loadMs: Date.now() - t0 }
+  })
+
+// 仕事をするモデル。違うものが載っていれば先に外す
+export const getWorker = (kind, model) =>
+  serial(async () => {
+    if (worker?.kind === kind && worker.model.id === model.id)
+      return { ...worker, loadMs: null }
+    if (worker) {
+      await worker
+        .release()
+        .catch((e) =>
+          console.warn('[assistant] release failed:', e?.message ?? e),
+        )
+      worker = null
+      // Metal のメモリが戻るのを待つ
+      await sleep(300)
+    }
+    const t0 = Date.now()
+    const loaded = await LOADERS[kind](model)
+    worker = { kind, model, ...loaded }
+    return { ...worker, loadMs: Date.now() - t0 }
+  })
+
+export const loadedWorker = () =>
+  worker ? { kind: worker.kind, id: worker.model.id } : null
+
+export const releaseAll = () =>
+  serial(async () => {
+    if (worker) await worker.release().catch(() => {})
+    if (router) await router.ctx.release().catch(() => {})
+    worker = null
+    router = null
+  })
+
+// llama.rn の 1 回の生成。onToken に積み上がった文を渡す
+export async function complete(
+  ctx,
+  model,
+  messages,
+  { onToken, maxNewTokens = 1024 } = {},
+) {
+  let text = ''
+  const t0 = Date.now()
+  let firstMs = null
+  const res = await ctx.completion(
+    {
+      messages,
+      ...toCompletionParams({ maxNewTokens }, model.sampling),
+      stop: STOP_WORDS,
+    },
+    (data) => {
+      if (!data?.token) return
+      if (firstMs == null) firstMs = Date.now() - t0
+      text += data.token
+      onToken?.(text)
+    },
+  )
+  return {
+    text: String(res?.text ?? text),
+    firstMs,
+    ms: Date.now() - t0,
+    tokPerSec: res?.timings?.predicted_per_second ?? null,
+  }
+}
+
+export const stopWorker = () => {
+  if (worker?.kind === 'llm') worker.ctx.stopCompletion().catch(() => {})
+  if (worker?.kind === 'tts') worker.engine.synthesizeStop?.()
+  if (worker?.kind === 'stt') worker.engine.transcribeStop?.()
+}

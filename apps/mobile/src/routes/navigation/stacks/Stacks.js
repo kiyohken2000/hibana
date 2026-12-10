@@ -9,11 +9,18 @@ import Compare from '../../../scenes/compare/Compare'
 import Models from '../../../scenes/models/Models'
 import Settings from '../../../scenes/settings/Settings'
 import VerifyLab from '../../../scenes/settings/dev/VerifyLab'
+import Chat from '../../../scenes/try/Chat'
+import Assistant from '../../../scenes/try/Assistant'
+import Translate from '../../../scenes/try/Translate'
+import Vision from '../../../scenes/try/Vision'
+import Decide from '../../../scenes/try/Decide'
+import Speak from '../../../scenes/try/Speak'
+import Transcribe from '../../../scenes/try/Transcribe'
 
 const Stack = createStackNavigator()
 
 // タブごとに 1 つのスタック。画面が増えたら extraScreens に足す。
-// extraScreens: [{ name, component, title }]（title は辞書のキーではなく、そのまま出す文字列）
+// extraScreens: [{ name, component, titleKey }]。titleKey の代わりに title（そのまま出す文字列）も使える
 const createTabStack = (name, component, titleKey, extraScreens = []) => {
   const TabStack = () => {
     const { t } = useTranslation()
@@ -30,7 +37,7 @@ const createTabStack = (name, component, titleKey, extraScreens = []) => {
             key={screen.name}
             name={screen.name}
             component={screen.component}
-            options={{ title: screen.title }}
+            options={{ title: screen.titleKey ? t(screen.titleKey) : screen.title }}
           />
         ))}
       </Stack.Navigator>
@@ -40,7 +47,15 @@ const createTabStack = (name, component, titleKey, extraScreens = []) => {
   return TabStack
 }
 
-export const TryStacks = createTabStack('Try', Try, 'screens.try.title')
+export const TryStacks = createTabStack('Try', Try, 'screens.try.title', [
+  { name: 'Assistant', component: Assistant, titleKey: 'try.tasks.assistant.title' },
+  { name: 'Chat', component: Chat, titleKey: 'try.tasks.chat.title' },
+  { name: 'Translate', component: Translate, titleKey: 'try.tasks.translate.title' },
+  { name: 'Vision', component: Vision, titleKey: 'try.tasks.vision.title' },
+  { name: 'Decide', component: Decide, titleKey: 'try.tasks.decide.title' },
+  { name: 'Speak', component: Speak, titleKey: 'try.tasks.speak.title' },
+  { name: 'Transcribe', component: Transcribe, titleKey: 'try.tasks.transcribe.title' },
+])
 export const MeasureStacks = createTabStack(
   'Measure',
   Measure,

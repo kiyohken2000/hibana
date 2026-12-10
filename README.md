@@ -6,19 +6,21 @@ Try open-weight AI models on your own phone, and see for yourself how fast and h
 
 > Work in progress. Nothing is released yet.
 
+Website: https://hibana.pages.dev · [Rankings](https://hibana.pages.dev/rankings)
+
 - **Verify on your device**: load time, time to first token, tokens per second, slowdown over five minutes, memory.
 - **Cloud equivalent**: places a local model on the timeline of cloud frontier models, using public scores from [Epoch AI](https://epoch.ai/benchmarks) (CC BY 4.0) plus fixed questions answered on your device.
 - **Try each genre**: text, vision, translation, speech, transcription, decisions, image generation, and more.
 - **Compare with others**: register standard benchmark results and compare devices and models.
 
-Everything runs on the device. Prompts and outputs never leave it.
+Everything runs on the device. Prompts and outputs never leave it, unless you report an output as harmful. Submitted benchmark results contain only numbers and the environment.
 
 The plan (in Japanese) is in [docs/PROPOSAL.md](docs/PROPOSAL.md).
 
 ## Repository layout
 
 - `apps/mobile`: the iOS and Android app (Expo, React Native).
-- `apps/landing`: the landing page (planned, Cloudflare Pages).
+- `apps/landing`: the website at https://hibana.pages.dev (Cloudflare Pages): the landing page, the result pages and rankings, and the API the app uses (reports, benchmark results).
 - `docs`: the plan and notes.
 
 ## Development

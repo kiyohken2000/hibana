@@ -4,7 +4,6 @@ import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import ScreenTemplate from '../../components/ScreenTemplate'
 import { colors, fontSize } from '../../theme'
-import LlamaSmokeTest from './dev/LlamaSmokeTest'
 import AboutSection from './AboutSection'
 
 export default function Settings() {
@@ -23,7 +22,6 @@ export default function Settings() {
             <Text style={styles.labButtonText}>Open Verify Lab (dev)</Text>
           </TouchableOpacity>
         )}
-        {__DEV__ && <LlamaSmokeTest />}
       </ScrollView>
     </ScreenTemplate>
   )

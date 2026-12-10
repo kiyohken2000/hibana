@@ -1,0 +1,200 @@
+// モデル 1 つ分の行。名前、量子化、サイズ、メモ、状態と操作のボタン。
+// モデルのタブと、各画面のモデル選びで使う。
+import React from 'react'
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useTranslation } from 'react-i18next'
+import { colors } from '../../theme'
+import { canRunOnDevice } from '../../ai/llama/models'
+import { fmtBytes, modelSize, noteOf, quantOf } from '../../ai/catalogView'
+import {
+  pauseDownload,
+  removeModel,
+  startDownload,
+} from '../../ai/modelManager'
+
+function ActionButton({ label, onPress, kind = 'primary', testID }) {
+  return (
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      hitSlop={6}
+      style={({ pressed }) => [
+        styles.action,
+        kind === 'primary' && styles.actionPrimary,
+        kind === 'danger' && styles.actionDanger,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text
+        style={[
+          styles.actionText,
+          kind === 'primary' && styles.actionTextPrimary,
+          kind === 'danger' && styles.actionTextDanger,
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
+
+// status: modelManager の状態。onSelect があれば、落としたモデルの行を押すと選べる。
+export default function ModelRow({ model, status, selected, onSelect }) {
+  const { t, i18n } = useTranslation()
+  const fit = canRunOnDevice(model)
+  const state = status?.state ?? 'unknown'
+  const progress =
+    status?.expectedBytes > 0
+      ? Math.min(1, (status.downloadedBytes ?? 0) / status.expectedBytes)
+      : 0
+
+  const confirmDelete = () =>
+    Alert.alert(
+      t('models.deleteTitle', { name: model.displayName }),
+      t('models.deleteBody', { size: modelSize(model) }),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('models.delete'),
+          style: 'destructive',
+          onPress: () => removeModel(model),
+        },
+      ],
+    )
+
+  const download = () => {
+    if (fit.ok) {
+      startDownload(model)
+      return
+    }
+    Alert.alert(t('models.tooBigTitle'), t('models.tooBigBody', { gb: model.minRamGB }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('models.downloadAnyway'), onPress: () => startDownload(model) },
+    ])
+  }
+
+  let action = null
+  if (state === 'downloading') {
+    action = (
+      <ActionButton
+        testID={`pause-${model.id}`}
+        label={t('models.pause')}
+        kind="secondary"
+        onPress={() => pauseDownload(model)}
+      />
+    )
+  } else if (state === 'downloaded') {
+    action = (
+      <ActionButton
+        testID={`delete-${model.id}`}
+        label={t('models.delete')}
+        kind="danger"
+        onPress={confirmDelete}
+      />
+    )
+  } else if (state !== 'unknown') {
+    action = (
+      <ActionButton
+        testID={`download-${model.id}`}
+        label={state === 'partial' ? t('models.resume') : t('models.download')}
+        onPress={download}
+      />
+    )
+  }
+
+  const selectable = onSelect && state === 'downloaded'
+  const meta = [quantOf(model), modelSize(model), model.license]
+    .filter(Boolean)
+    .join(' · ')
+
+  return (
+    <Pressable
+      testID={`model-${model.id}`}
+      disabled={!selectable}
+      onPress={() => onSelect?.(model)}
+      style={({ pressed }) => [
+        styles.row,
+        selected && styles.rowSelected,
+        selectable && pressed && styles.pressed,
+      ]}
+    >
+      <View style={styles.body}>
+        <View style={styles.titleLine}>
+          <Text style={styles.name} numberOfLines={1}>
+            {model.displayName}
+          </Text>
+          {selected && <Text style={styles.check}>✓</Text>}
+        </View>
+        <Text style={styles.meta} numberOfLines={1}>
+          {meta}
+        </Text>
+        {!!noteOf(model, i18n.language) && (
+          <Text style={styles.note}>{noteOf(model, i18n.language)}</Text>
+        )}
+        {!fit.ok && (
+          <Text style={styles.warn}>
+            {t('models.needsRam', { gb: model.minRamGB })}
+          </Text>
+        )}
+        {(state === 'downloading' || state === 'partial') && (
+          <View style={styles.progressWrap}>
+            <View style={styles.progressTrack}>
+              <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+            </View>
+            <Text style={styles.progressText}>
+              {fmtBytes(status.downloadedBytes)} / {modelSize(model)}
+            </Text>
+          </View>
+        )}
+        {state === 'error' && (
+          <Text style={styles.warn} numberOfLines={2}>
+            {t('models.failed', { error: status.error })}
+          </Text>
+        )}
+      </View>
+      {action}
+    </Pressable>
+  )
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: colors.white,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.grayFifth,
+  },
+  rowSelected: { backgroundColor: colors.lightGrayPurple },
+  pressed: { opacity: 0.6 },
+  body: { flex: 1 },
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  name: { fontSize: 16, fontWeight: '600', color: colors.black, flexShrink: 1 },
+  check: { color: colors.purple, fontWeight: '700' },
+  meta: { fontSize: 12, color: colors.grayPrimary, marginTop: 2 },
+  note: { fontSize: 13, color: colors.black, marginTop: 4 },
+  warn: { fontSize: 12, color: colors.redSecondary, marginTop: 4 },
+  progressWrap: { marginTop: 6 },
+  progressTrack: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.grayFifth,
+    overflow: 'hidden',
+  },
+  progressFill: { height: 4, backgroundColor: colors.purple },
+  progressText: { fontSize: 11, color: colors.grayPrimary, marginTop: 2 },
+  action: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 14,
+    backgroundColor: colors.graySixth,
+  },
+  actionPrimary: { backgroundColor: colors.darkPurple },
+  actionDanger: { backgroundColor: colors.graySixth },
+  actionText: { fontSize: 13, fontWeight: '600', color: colors.black },
+  actionTextPrimary: { color: colors.white },
+  actionTextDanger: { color: colors.redPrimary },
+})

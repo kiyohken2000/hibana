@@ -193,6 +193,7 @@
         }
       ],
       "genre": "vlm",
+      "genres": ["vlm", "text"],
       "minRamGB": 8,
       "sampling": {
         "temperature": 1.0,
@@ -220,6 +221,7 @@
         }
       ],
       "genre": "vlm",
+      "genres": ["vlm", "text"],
       "minRamGB": 12,
       "sampling": {
         "temperature": 1.0,
@@ -824,6 +826,12 @@
         {
           "role": "tokenizer",
           "path": "tokenizer.json"
+        },
+        {
+          "role": "vad",
+          "repo": "software-mansion/fsmn-vad-ExecuTorch",
+          "revision": "v1.0.0",
+          "path": "xnnpack/fsmn_vad_xnnpack_fp32.pte"
         }
       ],
       "genre": "stt",
@@ -849,6 +857,12 @@
         {
           "role": "tokenizer",
           "path": "tokenizer.json"
+        },
+        {
+          "role": "vad",
+          "repo": "software-mansion/fsmn-vad-ExecuTorch",
+          "revision": "v1.0.0",
+          "path": "xnnpack/fsmn_vad_xnnpack_fp32.pte"
         }
       ],
       "genre": "stt",
@@ -874,6 +888,12 @@
         {
           "role": "tokenizer",
           "path": "tokenizer.json"
+        },
+        {
+          "role": "vad",
+          "repo": "software-mansion/fsmn-vad-ExecuTorch",
+          "revision": "v1.0.0",
+          "path": "xnnpack/fsmn_vad_xnnpack_fp32.pte"
         }
       ],
       "genre": "stt",
@@ -899,6 +919,12 @@
         {
           "role": "tokenizer",
           "path": "0_6b/tokenizer.json"
+        },
+        {
+          "role": "vad",
+          "repo": "software-mansion/fsmn-vad-ExecuTorch",
+          "revision": "v1.0.0",
+          "path": "xnnpack/fsmn_vad_xnnpack_fp32.pte"
         }
       ],
       "genre": "stt",

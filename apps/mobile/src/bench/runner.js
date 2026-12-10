@@ -1,15 +1,16 @@
-// 検証 1〜2 の測り方。画面（scenes/settings/dev/VerifyLab.js）から呼ぶ。
+// 測り方。測るタブ（scenes/measure）と検証用の画面（scenes/settings/dev/VerifyLab.js）から呼ぶ。
 // 速さは llama.rn の timings と、トークンのコールバックの時刻から出す。
 // メモリと電池は modules/device-stats から読む（シミュレーターでは電池は -1）。
 
 import * as Device from 'expo-device'
 import { initLlama, loadLlamaModelInfo, BuildInfo } from 'llama.rn'
-import { getDeviceStats } from '../../../modules/device-stats'
+import { getDeviceStats } from '../../modules/device-stats'
+import { MMPROJ_USE_GPU } from '../ai/llama/useLlamaRnLLM'
 import {
   mmprojPathFor,
   modelPathFor,
   toNativePath,
-} from '../../ai/llama'
+} from '../ai/llama'
 import {
   FIXTURE_VERSION,
   IMAGE_QUESTIONS,
@@ -62,13 +63,15 @@ export async function readModelShape(model) {
   }
 }
 
-// options: { nCtx, nGpuLayers, useMmap, nCpuMoe, useMmproj }
+// options: { nCtx, nGpuLayers, useMmap, nCpuMoe, useMmproj, extra }
+// extra: initLlama にそのまま足す設定（決定モデルの n_batch、bge-m3 の embedding など）
 export async function loadModel(model, options, onPhase) {
   const params = {
     model: toNativePath(modelPathFor(model)),
     n_ctx: options.nCtx,
     n_gpu_layers: options.nGpuLayers,
     use_mmap: options.useMmap,
+    ...options.extra,
   }
   if (options.nCpuMoe > 0) params.n_cpu_moe = options.nCpuMoe
 
@@ -87,7 +90,7 @@ export async function loadModel(model, options, onPhase) {
   if (options.useMmproj && mmprojPath) {
     onPhase?.('loading mmproj')
     const t1 = now()
-    await ctx.initMultimodal({ path: toNativePath(mmprojPath), use_gpu: true })
+    await ctx.initMultimodal({ path: toNativePath(mmprojPath), use_gpu: MMPROJ_USE_GPU })
     const support = await ctx.getMultimodalSupport()
     mmproj = { loadMs: now() - t1, support, after: readStats() }
   }
@@ -189,7 +192,7 @@ export async function runSustained(ctx, { durationMs = 5 * 60 * 1000, shouldStop
         onTick?.({ elapsedMs: at - start, totalTokens })
         if (shouldStop?.() || at - start >= durationMs) {
           stopped = stopped || !!shouldStop?.()
-          ctx.stopCompletion().catch(() => {})
+          Promise.resolve().then(() => ctx.stopCompletion()).catch(() => {})
         }
       },
     )

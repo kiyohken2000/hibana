@@ -24,3 +24,6 @@ build-*.tar.gz
 
 # Cloudflare wrangler のキャッシュ
 .wrangler/
+
+# 手元の一時ファイル
+_temp/

@@ -1,32 +1,76 @@
+// 「試す」タブ: やりたいこと別の画面の一覧。名前は動詞で、ジャンル名は小さく添える。
 import React from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import ScreenTemplate from '../../components/ScreenTemplate'
 import { colors, fontSize } from '../../theme'
 
+// screen が null のものはまだ作っていない
+export const TASKS = [
+  { key: 'assistant', screen: 'Assistant', icon: '✨' },
+  { key: 'chat', screen: 'Chat', icon: '💬' },
+  { key: 'translate', screen: 'Translate', icon: '🌐' },
+  { key: 'vision', screen: 'Vision', icon: '📷' },
+  { key: 'decide', screen: 'Decide', icon: '🗂️' },
+  { key: 'speak', screen: 'Speak', icon: '🔊' },
+  { key: 'transcribe', screen: 'Transcribe', icon: '🎙️' },
+]
+
 export default function Try() {
   const { t } = useTranslation()
+  const navigation = useNavigation()
   return (
     <ScreenTemplate>
-      <View style={styles.root}>
+      <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>{t('screens.try.title')}</Text>
-        <Text style={styles.note}>{t('common.comingSoon')}</Text>
-      </View>
+        <Text style={styles.lead}>{t('try.lead')}</Text>
+        {TASKS.map((task) => {
+          const ready = !!task.screen
+          return (
+            <Pressable
+              key={task.key}
+              testID={`task-${task.key}`}
+              disabled={!ready}
+              onPress={() => navigation.navigate(task.screen)}
+              style={({ pressed }) => [styles.card, !ready && styles.disabled, pressed && styles.pressed]}
+            >
+              <Text style={styles.icon}>{task.icon}</Text>
+              <View style={styles.cardBody}>
+                <Text style={styles.cardTitle}>{t(`try.tasks.${task.key}.title`)}</Text>
+                <Text style={styles.cardDesc}>{t(`try.tasks.${task.key}.desc`)}</Text>
+                <Text style={styles.genre}>{t(`try.tasks.${task.key}.genre`)}</Text>
+              </View>
+              {!ready && <Text style={styles.soon}>{t('common.comingSoon')}</Text>}
+            </Pressable>
+          )
+        })}
+        <Text style={styles.offline}>{t('try.offlineHint')}</Text>
+      </ScrollView>
     </ScreenTemplate>
   )
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
+  scroll: { paddingTop: 12, paddingBottom: 32, paddingHorizontal: 16 },
+  title: { fontSize: fontSize.xxxLarge, fontWeight: '700', paddingHorizontal: 4 },
+  lead: { fontSize: 14, color: colors.grayPrimary, marginTop: 4, marginBottom: 16, paddingHorizontal: 4 },
+  card: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 14,
+    padding: 16,
+    marginBottom: 10,
+    borderRadius: 14,
+    backgroundColor: colors.graySixth,
   },
-  title: {
-    fontSize: fontSize.xxxLarge,
-    marginBottom: 8,
-  },
-  note: {
-    color: colors.gray,
-  },
+  disabled: { opacity: 0.45 },
+  pressed: { opacity: 0.6 },
+  icon: { fontSize: 28 },
+  cardBody: { flex: 1 },
+  cardTitle: { fontSize: 17, fontWeight: '700', color: colors.black },
+  cardDesc: { fontSize: 13, color: colors.black, marginTop: 2 },
+  genre: { fontSize: 11, color: colors.grayPrimary, marginTop: 4 },
+  soon: { fontSize: 11, color: colors.grayPrimary },
+  offline: { fontSize: 12, color: colors.grayPrimary, marginTop: 12, paddingHorizontal: 4, lineHeight: 18 },
 })
