@@ -31,8 +31,12 @@ import { SMOKE_TEST_MODEL_ID } from '../../ai/llama/models'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
 
 // 思考の部分（<think>…</think>）は見せない。閉じていない途中のものも隠す。
-export const stripThinking = (text) =>
-  text.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trimStart()
+// テンプレートが <think> を先に入れるモデルでは、出力に閉じタグだけが出るので、その前を捨てる。
+export const stripThinking = (text) => {
+  const cut = text.lastIndexOf('</think>')
+  const rest = cut >= 0 ? text.slice(cut + '</think>'.length) : text
+  return rest.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trimStart()
+}
 
 // 送るときの content。画像があれば image_url の部品を先に置く
 const toContent = (text, image) =>
