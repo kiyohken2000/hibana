@@ -1,0 +1,46 @@
+import React, { useState, useEffect } from 'react'
+import { View } from 'react-native'
+import { Provider } from 'react-redux'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { KeyboardProvider } from 'react-native-keyboard-controller'
+import store from 'utils/store'
+import 'utils/ignore'
+import './i18n'
+import useLanguageSync from './i18n/useLanguageSync'
+import { runLlamaSmoke, shouldRunLlamaSmoke } from './dev/autoLlamaSmoke'
+
+// assets
+import { imageAssets } from 'theme/images'
+import { fontAssets } from 'theme/fonts'
+import Router from './routes'
+
+export default function App() {
+  // state
+  const [didLoad, setDidLoad] = useState(false)
+  useLanguageSync()
+
+  // handler
+  const handleLoadAssets = async () => {
+    // assets preloading
+    await Promise.all([...imageAssets, ...fontAssets])
+    setDidLoad(true)
+  }
+
+  // lifecycle
+  useEffect(() => {
+    handleLoadAssets()
+    if (shouldRunLlamaSmoke()) runLlamaSmoke()
+  }, [])
+
+  // rendering
+  if (!didLoad) return <View />
+  return (
+    <SafeAreaProvider>
+      <KeyboardProvider>
+        <Provider store={store}>
+          <Router />
+        </Provider>
+      </KeyboardProvider>
+    </SafeAreaProvider>
+  )
+}

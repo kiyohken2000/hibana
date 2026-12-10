@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Hibana",
+    "NSCameraUsageDescription": "端末の中の AI モデルに説明させたり読み取らせたりする写真を撮るために、カメラを使います。写真は端末の外に出ません。",
+    "NSMicrophoneUsageDescription": "端末の中の AI モデルに文字起こしや返答をさせる音声を録るために、マイクを使います。音声は端末の外に出ません。",
+    "NSPhotoLibraryUsageDescription": "端末の中の AI モデルに説明させる画像を選ぶために、写真ライブラリを使います。画像は端末の外に出ません。",
+    "NSPhotoLibraryAddUsageDescription": "結果のカードや生成した画像を、写真ライブラリに保存します。"
+  }
+}

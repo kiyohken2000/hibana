@@ -1,0 +1,24 @@
+# 開発ビルドの設定タブにある [DEV] llama.rn smoke test を動かす。
+# 小さいモデル（Qwen3 0.6B）を読み込み、短い文を生成する。初回は約 400MB をダウンロードする。
+#   maestro test apps/mobile/.maestro/llama-smoke.yaml
+appId: net.votepurchase.hibana
+---
+- tapOn: ".*5 of 5"
+# 前回の実行で読み込んだままなら、先に解放する
+- runFlow:
+    when:
+      visible: "Unload"
+    commands:
+      - tapOn: "Unload"
+- scrollUntilVisible:
+    element: "Load"
+- tapOn: "Load"
+- extendedWaitUntil:
+    visible: "ready.*"
+    timeout: 600000
+- tapOn: "Generate"
+- extendedWaitUntil:
+    visible: ".*gen .* tok/s"
+    timeout: 120000
+- takeScreenshot: llama-smoke
+- tapOn: "Unload"

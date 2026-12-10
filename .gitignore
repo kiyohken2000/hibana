@@ -1,4 +1,4 @@
-node_modules/**/*
+node_modules/
 .expo/
 npm-debug.*
 *.jks
@@ -12,3 +12,12 @@ web-report/
 *.idea
 *.DS_Store
 dist
+# Continuous Native Generation: ios/ と android/ は prebuild で作る
+/apps/mobile/ios
+/apps/mobile/android
+
+# ローカルビルドの成果物
+*.ipa
+*.apk
+*.aab
+build-*.tar.gz

@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/images/icon/hibana-icon-ios-1024.png" width="128" alt="Hibana icon"></p>
+<p align="center"><img src="apps/mobile/assets/images/icon/hibana-icon-ios-1024.png" width="128" alt="Hibana icon"></p>
 
 # Hibana
 
@@ -14,6 +14,25 @@ Try open-weight AI models on your own phone, and see for yourself how fast and h
 Everything runs on the device. Prompts and outputs never leave it.
 
 The plan (in Japanese) is in [docs/PROPOSAL.md](docs/PROPOSAL.md).
+
+## Repository layout
+
+- `apps/mobile`: the iOS and Android app (Expo, React Native).
+- `apps/landing`: the landing page (planned, Cloudflare Pages).
+- `docs`: the plan and notes.
+
+## Development
+
+The app runs in a development build, not in Expo Go.
+
+```sh
+cd apps/mobile
+yarn install
+npx expo run:ios      # builds the dev client locally and starts it on a simulator
+npx expo start        # starts Metro for an installed dev client
+```
+
+The list of downloadable models is `apps/mobile/src/ai/llama/catalog.json`. Edit `catalog.sources.json` next to it, then run `node scripts/build-model-catalog.mjs` in `apps/mobile` to pin each model's revision, sizes and SHA-256 from Hugging Face.
 
 ## License
 

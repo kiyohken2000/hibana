@@ -1,0 +1,132 @@
+// Hibana の Expo 設定。
+// 秘密（API キーなど）はここに書かない。EAS の環境変数か Cloudflare の secrets に置く。
+
+const en = require('./locales/en.json')
+
+const BUNDLE_ID = 'net.votepurchase.hibana'
+const BACKGROUND = '#000624'
+const EAS_PROJECT_ID = 'f8ad415f-4055-462e-9694-6cc0fc252966'
+
+module.exports = ({ config }) => ({
+  ...config,
+  name: 'Hibana',
+  slug: 'hibana',
+  scheme: 'hibana',
+  platforms: ['ios', 'android'],
+  version: '1.0.0',
+  orientation: 'portrait',
+  icon: './assets/images/icon/hibana-icon-ios-1024.png',
+  userInterfaceStyle: 'automatic',
+  runtimeVersion: { policy: 'appVersion' },
+  updates: {
+    enabled: true,
+    fallbackToCacheTimeout: 10000,
+    url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
+  },
+  assetBundlePatterns: ['**/*'],
+  locales: {
+    en: './locales/en.json',
+    ja: './locales/ja.json',
+  },
+  ios: {
+    bundleIdentifier: BUNDLE_ID,
+    supportsTablet: false,
+    icon: {
+      light: './assets/images/icon/hibana-icon-ios-1024.png',
+      tinted: './assets/images/icon/hibana-icon-ios-tinted-1024.png',
+    },
+    infoPlist: {
+      CFBundleDevelopmentRegion: 'en',
+      ITSAppUsesNonExemptEncryption: false,
+      // 基準の言語（英語）の文言。日本語は locales/ja.json。
+      NSCameraUsageDescription: en.ios.NSCameraUsageDescription,
+      NSMicrophoneUsageDescription: en.ios.NSMicrophoneUsageDescription,
+      NSPhotoLibraryUsageDescription: en.ios.NSPhotoLibraryUsageDescription,
+      NSPhotoLibraryAddUsageDescription:
+        en.ios.NSPhotoLibraryAddUsageDescription,
+    },
+    // com.apple.developer.kernel.increased-memory-limit は検証 1 で要るとわかってから、確認のうえで足す。
+  },
+  android: {
+    package: BUNDLE_ID,
+    adaptiveIcon: {
+      foregroundImage:
+        './assets/images/icon/hibana-adaptive-foreground-1024.png',
+      backgroundColor: BACKGROUND,
+      monochromeImage:
+        './assets/images/icon/hibana-adaptive-monochrome-1024.png',
+    },
+    permissions: ['VIBRATE', 'CAMERA', 'RECORD_AUDIO'],
+  },
+  plugins: [
+    'expo-font',
+    'expo-asset',
+    [
+      'expo-splash-screen',
+      {
+        image: './assets/images/icon/hibana-adaptive-foreground-1024.png',
+        imageWidth: 200,
+        resizeMode: 'contain',
+        backgroundColor: BACKGROUND,
+      },
+    ],
+    [
+      'expo-build-properties',
+      {
+        // react-native-executorch が iOS 17 以上を求める。
+        ios: { deploymentTarget: '17.0' },
+      },
+    ],
+    ['expo-localization', { supportedLocales: ['en', 'ja'] }],
+    [
+      'expo-camera',
+      {
+        cameraPermission: en.ios.NSCameraUsageDescription,
+        microphonePermission: en.ios.NSMicrophoneUsageDescription,
+      },
+    ],
+    [
+      'expo-audio',
+      {
+        microphonePermission: en.ios.NSMicrophoneUsageDescription,
+        enableBackgroundPlayback: false,
+      },
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission: en.ios.NSPhotoLibraryUsageDescription,
+        cameraPermission: en.ios.NSCameraUsageDescription,
+        microphonePermission: en.ios.NSMicrophoneUsageDescription,
+      },
+    ],
+    [
+      'expo-media-library',
+      {
+        photosPermission: en.ios.NSPhotoLibraryUsageDescription,
+        savePhotosPermission: en.ios.NSPhotoLibraryAddUsageDescription,
+        granularPermissions: [],
+      },
+    ],
+    'expo-background-task',
+    'expo-image',
+    'expo-secure-store',
+    'expo-sharing',
+    'expo-sqlite',
+    'expo-video',
+    'expo-web-browser',
+    // entitlement は自動で足させない（足すときは ios.entitlements に明示する）。
+    ['llama.rn', { enableEntitlements: false }],
+    '@kesha-antonov/react-native-background-downloader',
+    // 外しているもの:
+    // - onnxruntime-react-native（検証 3）: 2026-12-10 時点で download.onnxruntime.ai が別ドメインの証明書を返し、pod を取れない
+    // 入れてあるが、使うときに足すもの:
+    // - expo-notifications: aps-environment の entitlement が付く
+    // - expo-tracking-transparency: 追跡の説明文が付く（使わないのに入れると審査で問われる）
+    // - expo-share-intent: Share Extension のターゲットと App Group が要る
+  ],
+  extra: {
+    ...config.extra,
+    eas: { projectId: EAS_PROJECT_ID },
+  },
+})

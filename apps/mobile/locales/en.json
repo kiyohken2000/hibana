@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Hibana",
+    "NSCameraUsageDescription": "Hibana uses the camera to take photos that an on-device AI model describes or reads. Photos stay on your device.",
+    "NSMicrophoneUsageDescription": "Hibana uses the microphone to record speech that an on-device AI model transcribes or answers. Audio stays on your device.",
+    "NSPhotoLibraryUsageDescription": "Hibana uses your photo library to choose images for an on-device AI model to describe. Images stay on your device.",
+    "NSPhotoLibraryAddUsageDescription": "Hibana saves result cards and generated images to your photo library."
+  }
+}

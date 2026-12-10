@@ -1,0 +1,233 @@
+// llama.rn（GGUF）のモデルを読み込んで生成するフック。
+// FeedOwn（kiyohken2000/feedown、MIT）の apps/mobile/src/ai/llama/useLlamaRnLLM.js から持ってきたもの。
+// Hibana 向けに、mmproj（VLM）と読み込みの設定（mmap、n_cpu_moe など）を渡せるようにした。
+//
+// - preventLoad が false になると読み込む。GGUF がなければ先にダウンロードする。
+// - preventLoad = true でコンテキストを解放する。
+// - generate() は毎回 1 回きり。呼ぶ側がメッセージの列を丸ごと渡す。
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { initLlama } from 'llama.rn'
+import {
+  downloadModel,
+  getModelStatus,
+  mmprojPathFor,
+  modelPathFor,
+  toNativePath,
+} from './download'
+
+const DEFAULT_N_CTX = 4096
+// ループに入ったモデルが止まらないときの上限
+const DEFAULT_MAX_NEW_TOKENS = 2048
+// 直前に使っていたエンジンが Metal のメモリを返すのを待つ
+const SETTLE_MS = 400
+const STOP_WORDS = [
+  '</s>',
+  '<|endoftext|>',
+  '<|im_end|>',
+  '<end_of_turn>',
+  '<|eos|>',
+]
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// executorch 風の generationConfig の名前 → llama.rn の completion の引数。
+// 呼ぶ側が指定しなかったものは、モデルの推奨値を使う。
+export function toCompletionParams(generationConfig = {}, modelSampling = {}) {
+  const g = generationConfig
+  const params = { ...modelSampling }
+  if (g.temperature !== undefined) params.temperature = g.temperature
+  if (g.topP !== undefined) params.top_p = g.topP
+  if (g.minP !== undefined) params.min_p = g.minP
+  if (g.topK !== undefined) params.top_k = g.topK
+  if (g.repetitionPenalty !== undefined)
+    params.penalty_repeat = g.repetitionPenalty
+  params.enable_thinking = !!g.enableThinking
+  params.n_predict = g.maxNewTokens ?? DEFAULT_MAX_NEW_TOKENS
+  return params
+}
+
+// initLlama の引数。loadOptions で n_ctx、n_gpu_layers、use_mmap、n_cpu_moe などを上書きできる。
+export function toInitParams(model, loadOptions = {}) {
+  return {
+    model: toNativePath(modelPathFor(model)),
+    n_ctx: model.nCtx ?? DEFAULT_N_CTX,
+    n_gpu_layers: 99,
+    use_mmap: true,
+    ...loadOptions,
+  }
+}
+
+export function useLlamaRnLLM({
+  model,
+  preventLoad = false,
+  loadOptions,
+  useMultimodal = true,
+}) {
+  const [isReady, setIsReady] = useState(false)
+  const [isGenerating, setIsGenerating] = useState(false)
+  const [response, setResponse] = useState('')
+  const [error, setError] = useState(null)
+  const [downloadProgress, setDownloadProgress] = useState(0)
+  const [multimodal, setMultimodal] = useState(null)
+  const [loadMs, setLoadMs] = useState(null)
+
+  const ctxRef = useRef(null)
+  const generationRef = useRef(null)
+  const genConfigRef = useRef({})
+  const lastTimingsRef = useRef(null)
+  const loadKey = JSON.stringify(loadOptions ?? {})
+
+  useEffect(() => {
+    setError(null)
+    setDownloadProgress(0)
+    setMultimodal(null)
+    setLoadMs(null)
+    if (preventLoad || !model) return undefined
+
+    let unloaded = false
+    let ctx = null
+    let download = null
+
+    ;(async () => {
+      try {
+        await sleep(SETTLE_MS)
+        if (unloaded) return
+        const status = await getModelStatus(model)
+        if (!status.downloaded) {
+          const res = await downloadModel(
+            model,
+            ({ percent }) => {
+              if (!unloaded) setDownloadProgress(percent)
+            },
+            {
+              onStart: (h) => {
+                download = h
+              },
+            },
+          )
+          if (!res.ok) return
+        }
+        if (unloaded) return
+        setDownloadProgress(1)
+        const startedAt = Date.now()
+        ctx = await initLlama(toInitParams(model, loadOptions))
+        const mmprojPath = mmprojPathFor(model)
+        if (useMultimodal && mmprojPath) {
+          await ctx.initMultimodal({
+            path: toNativePath(mmprojPath),
+            use_gpu: true,
+          })
+          const support = await ctx.getMultimodalSupport()
+          if (!unloaded) setMultimodal(support)
+        }
+        if (unloaded) {
+          ctx.release().catch(() => {})
+          return
+        }
+        setLoadMs(Date.now() - startedAt)
+        ctxRef.current = ctx
+        setIsReady(true)
+      } catch (e) {
+        if (unloaded) return
+        console.warn('[llama.rn] load failed:', e?.message ?? e)
+        setError(e)
+      }
+    })()
+
+    return () => {
+      unloaded = true
+      // 切り替えや取り消しのときは、途中のダウンロードも止める（続きは次回）
+      download?.cancel().catch(() => {})
+      ctxRef.current = null
+      setIsReady(false)
+      if (!ctx) return
+      const release = () =>
+        ctx.release().catch((e) => {
+          console.warn('[llama.rn] release failed:', e?.message ?? e)
+        })
+      // 生成の途中で解放すると、使っている最中のモデルを消してしまう。先に止める。
+      const inFlight = generationRef.current
+      if (inFlight) {
+        ctx.stopCompletion().catch(() => {})
+        inFlight.finally(release)
+      } else {
+        release()
+      }
+    }
+  }, [model?.id, preventLoad, loadKey, useMultimodal]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const configure = useCallback(({ generationConfig } = {}) => {
+    genConfigRef.current = { ...(generationConfig ?? {}) }
+  }, [])
+
+  const generate = useCallback(
+    async (messages) => {
+      const ctx = ctxRef.current
+      if (!ctx) throw new Error('Model is not loaded')
+      if (generationRef.current) throw new Error('Model is already generating')
+
+      setResponse('')
+      setIsGenerating(true)
+      lastTimingsRef.current = null
+      const run = (async () => {
+        const res = await ctx.completion(
+          {
+            messages,
+            ...toCompletionParams(genConfigRef.current, model?.sampling),
+            stop: STOP_WORDS,
+          },
+          (data) => {
+            if (data?.token) setResponse((prev) => prev + data.token)
+          },
+        )
+        lastTimingsRef.current = res?.timings ?? null
+        return (res?.text ?? res?.content ?? '').toString()
+      })()
+      generationRef.current = run
+      try {
+        const text = await run
+        setResponse(text)
+        return text
+      } finally {
+        generationRef.current = null
+        setIsGenerating(false)
+      }
+    },
+    [model?.sampling],
+  )
+
+  const interrupt = useCallback(() => {
+    ctxRef.current?.stopCompletion().catch(() => {})
+  }, [])
+
+  // 直前の生成の timings（prompt_n、prompt_per_second、predicted_n、predicted_per_second など）
+  const getLastTimings = useCallback(() => lastTimingsRef.current, [])
+  const getGeneratedTokenCount = useCallback(
+    () => lastTimingsRef.current?.predicted_n ?? 0,
+    [],
+  )
+  const getPromptTokenCount = useCallback(
+    () => lastTimingsRef.current?.prompt_n ?? 0,
+    [],
+  )
+  // decide() など、フックが包んでいない API を直接使うため
+  const getContext = useCallback(() => ctxRef.current, [])
+
+  return {
+    isReady,
+    isGenerating,
+    response,
+    error,
+    downloadProgress,
+    multimodal,
+    loadMs,
+    configure,
+    generate,
+    interrupt,
+    getLastTimings,
+    getGeneratedTokenCount,
+    getPromptTokenCount,
+    getContext,
+  }
+}

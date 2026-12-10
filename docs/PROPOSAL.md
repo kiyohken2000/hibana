@@ -409,7 +409,7 @@ pure black with no gradient so the system can place it on a dark home screen. 10
 
 ### できたもの（2026-12-10）
 
-案 A（はじける一点の火花）で作った。元の画像と書き出した画像は `assets/images/icon/` にある。
+案 A（はじける一点の火花）で作った。元の画像と書き出した画像は `apps/mobile/assets/images/icon/` にある。
 
 | ファイル | 用途 |
 | --- | --- |

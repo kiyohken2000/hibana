@@ -1,0 +1,15 @@
+# 5 つのタブを順に開いて、それぞれの画面を撮る。
+# 端末の言語が日本語でも英語でも通るよう、タブは順番（"N of 5"）で探す。
+#   maestro test apps/mobile/.maestro/tabs.yaml
+appId: net.votepurchase.hibana
+---
+- tapOn: ".*1 of 5"
+- takeScreenshot: tab-1-try
+- tapOn: ".*2 of 5"
+- takeScreenshot: tab-2-measure
+- tapOn: ".*3 of 5"
+- takeScreenshot: tab-3-compare
+- tapOn: ".*4 of 5"
+- takeScreenshot: tab-4-models
+- tapOn: ".*5 of 5"
+- takeScreenshot: tab-5-settings
