@@ -1,207 +1,24 @@
-# React Native Expo Boilerplate
+<p align="center"><img src="assets/images/icon/hibana-icon-ios-1024.png" width="128" alt="Hibana icon"></p>
 
-<a href="https://www.buymeacoffee.com/votepurchase" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174"></a>
+# Hibana
 
-## Screens
+Try open-weight AI models on your own phone, and see for yourself how fast and how smart they really are.
 
-<img src='https://github.com/kiyohken2000/ReactNativeExpoBoilerplate/blob/master/__DELELE_ME__/img.jpg' width='80%'>
+> Work in progress. Nothing is released yet.
 
-Sign in and Sign up screen(option)
+- **Verify on your device**: load time, time to first token, tokens per second, slowdown over five minutes, memory.
+- **Cloud equivalent**: places a local model on the timeline of cloud frontier models, using public scores from [Epoch AI](https://epoch.ai/benchmarks) (CC BY 4.0) plus fixed questions answered on your device.
+- **Try each genre**: text, vision, translation, speech, transcription, decisions, image generation, and more.
+- **Compare with others**: register standard benchmark results and compare devices and models.
 
-<img src='https://github.com/kiyohken2000/ReactNativeExpoBoilerplate/blob/master/__DELELE_ME__/img1.jpg' width='80%'>
+Everything runs on the device. Prompts and outputs never leave it.
 
-## Infrastructure
+The plan (in Japanese) is in [docs/PROPOSAL.md](docs/PROPOSAL.md).
 
-- React Native 
-- Expo
+## License
 
-## Libraries
+The code is released under the [MIT License](LICENSE).
 
-- expo
-- axios
-- react-navigation
-- react-native-svg
-- react-native-vector-icons
-- moment
-- lottie-react-native
+The name "Hibana" and the app icon are not covered by the MIT License. If you publish a fork, please use a different name and icon.
 
-## Features
-
-- BottomTab, TopTab, Modal and Stack navigation
-- Local storage
-- lottie animation
-
-## Requirements
-
-- Node 22.19.0
-- Yarn 1.22.x
-
-## How to use
-
-### 1. Install
-
-Download zip or click "Use this template"
-
-```
-yarn install
-```
-
-### 2. update `app.json`
-
-```
-"name": "your-app-name",
-"slug": "your-app-slug",
-```
-
-### 3. Run
-
-```
-yarn start
-```
-
-**Option**
-
-If you do not need sign in screen, set `isAutoLogin` to `true` in `config.js`.
-
-## How to use utils
-
-- ### Storage
-
-```javascript
-import { storage } from '../../utils/storage'
-
-const saveStorage = async() => {
-  const today = moment().toString()
-  await storage.save({
-    key: 'date',
-    data: {
-      'date': today
-    }
-  })
-}
-
-const loadStorage = async() => {
-  try {
-    const result = await storage.load({key: 'date'})
-  } catch (e) {
-    console.log(e)
-  }
-}
-
-const removeStorage = async() => {
-  await storage.remove({ key: 'date' })
-}
-```
-
-- ### Toast
-
-```javascript
-import { showToast } from '../../utils/showToast'
-
-const onShowToastPress = () => {
-  showToast({title: 'Hello', body: 'React Native Developer'})
-}
-```
-
-- ### Data fetch, Loading, Error
-
-```javascript
-export default function Print() {
-  const [data, setData] = useState([])
-  const [isLoading, setIsLoading] = useState(false) // Create loading flag
-  const [isError, setIsError] = useState(false) // Create error flag
-
-  const fetchData = async() => {
-    try {
-      setIsLoading(true) // Set flag
-      const { data } = await axios.get('https://jsonplaceholder.typicode.com/posts')
-      setData(data)
-    } catch(e) {
-      console.log('error', e)
-      setIsError(true) // Set flag
-    } finally {
-      setIsLoading(false) // Set flag
-    }
-  }
-
-  return (
-    <ScreenTemplate isLoading={isLoading} isError={isError} isEmpty={data.length === 0}> {/* Pass flag to ScreenTemplate component */}
-      <ScrollView style={styles.main}>
-        {data.map((item, i) => {
-          return (
-            <RenderItem item={item} key={i} index={i} />
-          )
-        })}
-      </ScrollView>
-    </ScreenTemplate>
-  )
-}
-```
-
-- ### Dynamic header title
-
-Example `src\routes\navigation\stacks\ModalStacks.js` and `src\scenes\modal\Modal.js`.
-
-Step 1: Import `HomeTitleContext` into stacks component.
-
-```javascript
-import { HomeTitleContext } from "../../../contexts/HomeTitleContext";
-```
-
-Step 2: Create default title state.
-
-```javascript
-const [title, setTitle] = useState('default title')
-```
-
-Step 3: Wrap `Stack.Navigator` with `HomeTitleContext`. And pass `ctx.title` to `options.title`.
-
-```javascript
-<HomeTitleContext.Provider
-  value={{
-    title,
-    setTitle,
-  }}
->
-  <HomeTitleContext.Consumer>
-    {(ctx) => (
-      <Stack.Navigator
-        screenOptions={{
-          headerShown: true,
-        }}
-      >
-        <Stack.Screen
-          name='Modal'
-          component={Modal}
-          options={{
-            title: ctx.title, // <= this
-            headerBackTitleVisible: false,
-          }}
-        />
-      </Stack.Navigator>
-  )}
-  </HomeTitleContext.Consumer>
-</HomeTitleContext.Provider>
-```
-
-Step 4: Import `useFocusEffect` and `useContext` and `HomeTitleContext` in scene component.
-
-```javascript
-import React, { useContext } from "react";
-import { useFocusEffect } from '@react-navigation/native'
-import { HomeTitleContext } from "../../contexts/HomeTitleContext";
-```
-
-Step 5: Set header title.
-
-```javascript
-const { setTitle } = useContext(HomeTitleContext)
-
-useFocusEffect(() => {
-  setTitle('header title')
-});
-```
-
-## Licence
-
-This project is available under the MIT license. See the [LICENSE](https://github.com/kiyohken2000/ReactNativeExpoBoilerplate/blob/master/LICENSE) file for more info.
+Model weights are not part of this repository. Each model is downloaded from its original source and is subject to its own license.
