@@ -112,7 +112,8 @@ export async function verifyModelIntegrity(model) {
       })
       continue
     }
-    const magicOk = magic === 'GGUF'
+    // マジックバイトを見るのは GGUF だけ（.pte や .onnx はサイズだけ確かめる）
+    const magicOk = !file.name.endsWith('.gguf') || magic === 'GGUF'
     const sizeOk = file.bytes == null || bytes === file.bytes
     let reason = 'OK'
     if (!magicOk) reason = `Bad magic: "${magic}"`
@@ -182,6 +183,8 @@ export async function downloadModel(model, progressCb, { onStart } = {}) {
       continue
     }
 
+    // executorch と ONNX のモデルはフォルダ構成を保つ（name が voices/F1.bin のようになる）
+    await ensureDir(path.slice(0, path.lastIndexOf('/') + 1))
     const tmpPath = `${path}.partial`
     const resumeData = await readResumeData(path)
     const resumable = FileSystem.createDownloadResumable(

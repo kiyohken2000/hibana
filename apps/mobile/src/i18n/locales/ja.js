@@ -13,6 +13,16 @@ const ja = {
     models: { title: 'モデル' },
     settings: { title: '設定' },
   },
+  settings: {
+    about: {
+      title: 'このアプリについて',
+      iconLabel: 'Hibana のアイコン',
+      version: 'バージョン {{version}}',
+      tagline: 'オープンな AI モデルを、自分のスマホで試す。',
+      website: '公式サイト',
+      sourceCode: 'ソースコード（MIT）',
+    },
+  },
   common: {
     comingSoon: '準備中',
   },

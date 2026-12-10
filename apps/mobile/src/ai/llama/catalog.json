@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "generatedAt": "2026-12-10T12:45:13.295Z",
+  "version": 2,
+  "generatedAt": "2026-12-10T13:26:05.986Z",
   "models": [
     {
       "id": "qwen3-0.6b-q4km",
@@ -12,6 +12,8 @@
         "en": "Smallest. For a quick check that the device runs models.",
         "ja": "最小。端末でモデルが動くかの確認に。"
       },
+      "priority": "first",
+      "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "50968a4468ef4233ed78cd7c3de230dd1d61a56b",
       "files": [
@@ -39,6 +41,8 @@
         "en": "Light and fast. General use.",
         "ja": "軽くて速い。汎用。"
       },
+      "priority": "first",
+      "engine": "llama.rn",
       "license": "lfm1.0",
       "revision": "8ed288026e23958ad9dfa92d53ed773a8eee7125",
       "files": [
@@ -66,6 +70,8 @@
         "en": "Japanese-tuned LFM2.5.",
         "ja": "日本語向けの LFM2.5。"
       },
+      "priority": "first",
+      "engine": "llama.rn",
       "license": "lfm1.0",
       "revision": "448ba3f7d408c2f5c32cec8038612f7c1ed9f054",
       "files": [
@@ -93,6 +99,8 @@
         "en": "Next generation after LFM2.5.",
         "ja": "LFM2.5 の次の世代。"
       },
+      "priority": "first",
+      "engine": "llama.rn",
       "license": "lfm1.0",
       "revision": "cd0c74c575b5c416f3011b5b4c298077f26ca8c2",
       "files": [
@@ -115,6 +123,8 @@
         "en": "Light. Multilingual.",
         "ja": "軽量。多言語。"
       },
+      "priority": "first",
+      "engine": "llama.rn",
       "license": "gemma",
       "revision": "f0b45be0aac41bd6a100a4b5734cad5f67255bfb",
       "files": [
@@ -137,6 +147,8 @@
         "en": "Very light Qwen.",
         "ja": "とても軽い Qwen。"
       },
+      "priority": "first",
+      "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
       "files": [
@@ -159,6 +171,8 @@
         "en": "Light Qwen. Good enough for summaries.",
         "ja": "軽い Qwen。要約なら十分。"
       },
+      "priority": "first",
+      "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
       "files": [
@@ -181,6 +195,8 @@
         "en": "More accurate. For 8 GB+ devices.",
         "ja": "高精度。8GB 以上の端末向け。"
       },
+      "priority": "first",
+      "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "e87f176479d0855a907a41277aca2f8ee7a09523",
       "files": [
@@ -203,6 +219,8 @@
         "en": "Largest dense model here. For 12 GB devices.",
         "ja": "この一覧で最大の dense モデル。12GB の端末向け。"
       },
+      "priority": "first",
+      "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "3885219b6810b007914f3a7950a8d1b469d598a5",
       "files": [
@@ -230,6 +248,8 @@
         "en": "Reads images. Smarter than Gemma 3 1B.",
         "ja": "画像を読める。Gemma 3 1B より賢い。"
       },
+      "priority": "first",
+      "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "0314792d7f1f7e229411f620751375812bb9faf2",
       "files": [
@@ -264,6 +284,8 @@
         "en": "Reads images. Larger Gemma 4.",
         "ja": "画像を読める。大きいほうの Gemma 4。"
       },
+      "priority": "first",
+      "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
       "files": [
@@ -299,6 +321,8 @@
         "en": "Translation only.",
         "ja": "翻訳専用。"
       },
+      "priority": "first",
+      "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "6c541cd9ceb0f6ae60efb2c29fb597a498203db1",
       "files": [
@@ -308,6 +332,154 @@
           "url": "https://huggingface.co/tencent/Hy-MT2-1.8B-GGUF/resolve/6c541cd9ceb0f6ae60efb2c29fb597a498203db1/Hy-MT2-1.8B-Q4_K_M.gguf",
           "bytes": 1133080448,
           "sha256": "dc5f44fcf1fa496ee7ad725982c0c8c553a4de00259b53af84c4b89fb0c06699"
+        }
+      ]
+    },
+    {
+      "id": "hy-mt3-1.8b-q4km",
+      "displayName": "Hy-MT3 1.8B",
+      "repo": "tencent/Hy-MT3-1.8B-GGUF",
+      "genre": "translate",
+      "minRamGB": 4,
+      "priority": "first",
+      "note": {
+        "en": "Translation, successor of Hy-MT2.",
+        "ja": "翻訳。Hy-MT2 の後継。"
+      },
+      "engine": "llama.rn",
+      "license": "apache-2.0",
+      "revision": "02969629feae5b30a9c084179517a5de188f8862",
+      "files": [
+        {
+          "role": "model",
+          "name": "Hy-MT3-1.8B-Q4_K_M.gguf",
+          "url": "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf",
+          "bytes": 1348432160,
+          "sha256": "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942"
+        }
+      ]
+    },
+    {
+      "id": "hy-mt3-7b-q4km",
+      "displayName": "Hy-MT3 7B",
+      "repo": "tencent/Hy-MT3-7B-GGUF",
+      "genre": "translate",
+      "minRamGB": 12,
+      "priority": "first",
+      "note": {
+        "en": "Higher-quality translation.",
+        "ja": "より質の高い翻訳。"
+      },
+      "engine": "llama.rn",
+      "license": "apache-2.0",
+      "revision": "4447cb3fa166b0a9b7219fe942a7fa979ac46423",
+      "files": [
+        {
+          "role": "model",
+          "name": "Hy-MT3-7B-Q4_K_M.gguf",
+          "url": "https://huggingface.co/tencent/Hy-MT3-7B-GGUF/resolve/4447cb3fa166b0a9b7219fe942a7fa979ac46423/Hy-MT3-7B-Q4_K_M.gguf",
+          "bytes": 5145531232,
+          "sha256": "e08a5098918c6615e1a84fbe714637237bfdc832e17761bdde4bb65878eb17c9"
+        }
+      ]
+    },
+    {
+      "id": "hy-mt3-30b-a3b-q4km",
+      "displayName": "Hy-MT3 30B-A3B",
+      "repo": "tencent/Hy-MT3-30B-A3B-GGUF",
+      "genre": "translate",
+      "minRamGB": 8,
+      "priority": "first",
+      "note": {
+        "en": "Large MoE translation, read from flash (like 35B-A3B).",
+        "ja": "大型の MoE 翻訳。35B-A3B と同じくフラッシュから読む。"
+      },
+      "moe": true,
+      "engine": "llama.rn",
+      "license": "apache-2.0",
+      "revision": "f42e8581c94e4d1b2259d6171fa199a7fae56edd",
+      "files": [
+        {
+          "role": "model",
+          "name": "Hy-MT3-30B-A3B-Q4_K_M.gguf",
+          "url": "https://huggingface.co/tencent/Hy-MT3-30B-A3B-GGUF/resolve/f42e8581c94e4d1b2259d6171fa199a7fae56edd/Hy-MT3-30B-A3B-Q4_K_M.gguf",
+          "bytes": 19502694048,
+          "sha256": "6e301af0e6d374ff16953dd61665c53e2993ef0b439e2d5ee28f1b6f6570bfea"
+        }
+      ]
+    },
+    {
+      "id": "plamo3-translate-0.8b-q4km",
+      "displayName": "PLaMo 3 Translate 0.8B",
+      "repo": "pfnet/plamo-3-translate-0.8b-GGUF",
+      "genre": "translate",
+      "minRamGB": 4,
+      "priority": "first",
+      "note": {
+        "en": "Japanese-English translation. PLaMo Community License: commercial use needs prior registration with PFN, revenue under 1 billion yen, \"Built with PLaMo\" shown in the app, and its end-user conditions in our terms.",
+        "ja": "日英翻訳。PLaMo コミュニティライセンス。商用には PFN への事前登録、売上 10 億円以下、アプリ内の「Built with PLaMo」表示、利用規約への利用者向け条件の記載が要る。"
+      },
+      "licenseAction": "register",
+      "engine": "llama.rn",
+      "license": "plamo-community-license",
+      "revision": "437115d67f543bcf630eac1cdc0735f8cdee4b2e",
+      "files": [
+        {
+          "role": "model",
+          "name": "plamo-3-translate-0.8b-Q4_K_M.gguf",
+          "url": "https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF/resolve/437115d67f543bcf630eac1cdc0735f8cdee4b2e/plamo-3-translate-0.8b-Q4_K_M.gguf",
+          "bytes": 573126848,
+          "sha256": "70891ec70dc7ab4205745a38307867c2881b99239f20327927633abfe4bc9ec6"
+        }
+      ]
+    },
+    {
+      "id": "plamo3-translate-2b-q4km",
+      "displayName": "PLaMo 3 Translate 2B",
+      "repo": "pfnet/plamo-3-translate-2b-GGUF",
+      "genre": "translate",
+      "minRamGB": 6,
+      "priority": "first",
+      "note": {
+        "en": "Japanese-English translation. PLaMo Community License: commercial use needs prior registration with PFN, revenue under 1 billion yen, \"Built with PLaMo\" shown in the app, and its end-user conditions in our terms.",
+        "ja": "日英翻訳。PLaMo コミュニティライセンス。商用には PFN への事前登録、売上 10 億円以下、アプリ内の「Built with PLaMo」表示、利用規約への利用者向け条件の記載が要る。"
+      },
+      "licenseAction": "register",
+      "engine": "llama.rn",
+      "license": "plamo-community-license",
+      "revision": "784723518cc5a92bdca184a79b4b9934c9543b2d",
+      "files": [
+        {
+          "role": "model",
+          "name": "plamo-3-translate-2b-Q4_K_M.gguf",
+          "url": "https://huggingface.co/pfnet/plamo-3-translate-2b-GGUF/resolve/784723518cc5a92bdca184a79b4b9934c9543b2d/plamo-3-translate-2b-Q4_K_M.gguf",
+          "bytes": 1807203040,
+          "sha256": "1ffd9073afcc70e35ccc942428aa2b73d7aa2b9ea779bf504b775369e0276c13"
+        }
+      ]
+    },
+    {
+      "id": "plamo3-translate-8b-q4km",
+      "displayName": "PLaMo 3 Translate 8B",
+      "repo": "pfnet/plamo-3-translate-8b-GGUF",
+      "genre": "translate",
+      "minRamGB": 12,
+      "priority": "first",
+      "note": {
+        "en": "Japanese-English translation. PLaMo Community License: commercial use needs prior registration with PFN, revenue under 1 billion yen, \"Built with PLaMo\" shown in the app, and its end-user conditions in our terms.",
+        "ja": "日英翻訳。PLaMo コミュニティライセンス。商用には PFN への事前登録、売上 10 億円以下、アプリ内の「Built with PLaMo」表示、利用規約への利用者向け条件の記載が要る。"
+      },
+      "licenseAction": "register",
+      "engine": "llama.rn",
+      "license": "plamo-community-license",
+      "revision": "ac627e5679d01c716bddea731fa310a1b57f1d43",
+      "files": [
+        {
+          "role": "model",
+          "name": "plamo-3-translate-8b-Q4_K_M.gguf",
+          "url": "https://huggingface.co/pfnet/plamo-3-translate-8b-GGUF/resolve/ac627e5679d01c716bddea731fa310a1b57f1d43/plamo-3-translate-8b-Q4_K_M.gguf",
+          "bytes": 5280445728,
+          "sha256": "94e5d3f91b421f7c8900ddaac27b11a19f7441426c954bbb25a2fd60a1640187"
         }
       ]
     },
@@ -322,6 +494,8 @@
         "en": "Answers typed questions about an image or audio in one pass.",
         "ja": "画像や音声についての問いに 1 回で答える。"
       },
+      "priority": "first",
+      "engine": "llama.rn",
       "license": "lfm1.0",
       "revision": "8eb2d2a1c5404bba8a34a88bd8e159c242197d51",
       "files": [
@@ -352,6 +526,8 @@
         "en": "Answers typed questions about text in one pass.",
         "ja": "文章についての問いに 1 回で答える。"
       },
+      "priority": "first",
+      "engine": "llama.rn",
       "license": "lfm1.0",
       "revision": "4a181094d1b6addfaa3a0956f78e7ab2aa406a0c",
       "files": [
@@ -375,6 +551,8 @@
         "en": "Zero-shot classifier. Does not generate text.",
         "ja": "ゼロショット分類。文章は作らない。"
       },
+      "priority": "early",
+      "engine": "llama.rn",
       "license": "mit",
       "revision": "b069a3e675d7a908d484d78e9d8a3944d2f29aa4",
       "files": [
@@ -398,6 +576,8 @@
         "en": "Sentence embeddings (1024 dims).",
         "ja": "文の埋め込み（1024 次元）。"
       },
+      "priority": "early",
+      "engine": "llama.rn",
       "license": "mit",
       "revision": "2d48f1737679ad900d5c26c5aad5410e9c70fdca",
       "files": [
@@ -421,6 +601,8 @@
         "en": "35B MoE (3B active). Streams weights from flash. ~22 GB.",
         "ja": "35B の MoE（動くのは 3B 分）。重みをフラッシュから読む。約 22GB。"
       },
+      "priority": "first",
+      "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "bc014a17be43adabd7066b7a86075ff935c6a4e2",
       "files": [
@@ -444,6 +626,8 @@
         "en": "35B MoE (3B active), split GGUF. ~35 GB.",
         "ja": "35B の MoE（動くのは 3B 分）。分割 GGUF。約 35GB。"
       },
+      "priority": "first",
+      "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
       "files": [
@@ -460,6 +644,1331 @@
           "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
           "bytes": 11520258240,
           "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        }
+      ]
+    },
+    {
+      "id": "smolvlm2-500m-q8",
+      "displayName": "SmolVLM2 500M",
+      "repo": "ggml-org/SmolVLM2-500M-Video-Instruct-GGUF",
+      "genre": "vlm",
+      "minRamGB": 4,
+      "priority": "first",
+      "note": {
+        "en": "Tiny image reader. Runs on any phone.",
+        "ja": "小さい画像読み。どの端末でも動く。"
+      },
+      "engine": "llama.rn",
+      "license": "apache-2.0",
+      "revision": "ccd7aae53bcb1997355c2f094959e72b3642ce17",
+      "files": [
+        {
+          "role": "model",
+          "name": "SmolVLM2-500M-Video-Instruct-Q8_0.gguf",
+          "url": "https://huggingface.co/ggml-org/SmolVLM2-500M-Video-Instruct-GGUF/resolve/ccd7aae53bcb1997355c2f094959e72b3642ce17/SmolVLM2-500M-Video-Instruct-Q8_0.gguf",
+          "bytes": 436808704,
+          "sha256": "6f67b8036b2469fcd71728702720c6b51aebd759b78137a8120733b4d66438bc"
+        },
+        {
+          "role": "mmproj",
+          "name": "mmproj-SmolVLM2-500M-Video-Instruct-Q8_0.gguf",
+          "url": "https://huggingface.co/ggml-org/SmolVLM2-500M-Video-Instruct-GGUF/resolve/ccd7aae53bcb1997355c2f094959e72b3642ce17/mmproj-SmolVLM2-500M-Video-Instruct-Q8_0.gguf",
+          "bytes": 108785184,
+          "sha256": "921dc7e259f308e5b027111fa185efcbf33db13f6e35749ddf7f5cdb60ef520b"
+        }
+      ]
+    },
+    {
+      "id": "smolvlm2-2.2b-q4km",
+      "displayName": "SmolVLM2 2.2B",
+      "repo": "ggml-org/SmolVLM2-2.2B-Instruct-GGUF",
+      "genre": "vlm",
+      "minRamGB": 6,
+      "priority": "first",
+      "note": {
+        "en": "Image and short-video questions.",
+        "ja": "画像と短い動画に答える。"
+      },
+      "engine": "llama.rn",
+      "license": "apache-2.0",
+      "revision": "1bc3c9f74ceafd4c8d4411cc9cf188bba3798f91",
+      "files": [
+        {
+          "role": "model",
+          "name": "SmolVLM2-2.2B-Instruct-Q4_K_M.gguf",
+          "url": "https://huggingface.co/ggml-org/SmolVLM2-2.2B-Instruct-GGUF/resolve/1bc3c9f74ceafd4c8d4411cc9cf188bba3798f91/SmolVLM2-2.2B-Instruct-Q4_K_M.gguf",
+          "bytes": 1112602656,
+          "sha256": "0cf76814555b8665149075b74ab6b5c1d428ea1d3d01c1918c12012e8d7c9f58"
+        },
+        {
+          "role": "mmproj",
+          "name": "mmproj-SmolVLM2-2.2B-Instruct-Q8_0.gguf",
+          "url": "https://huggingface.co/ggml-org/SmolVLM2-2.2B-Instruct-GGUF/resolve/1bc3c9f74ceafd4c8d4411cc9cf188bba3798f91/mmproj-SmolVLM2-2.2B-Instruct-Q8_0.gguf",
+          "bytes": 592523200,
+          "sha256": "ae07ea1facd07dd3230c4483b63e8cda96c6944ad2481f33d531f79e892dd024"
+        }
+      ]
+    },
+    {
+      "id": "lfm2.5-vl-450m-q4km",
+      "displayName": "LFM2.5-VL 450M",
+      "repo": "LiquidAI/LFM2.5-VL-450M-GGUF",
+      "genre": "vlm",
+      "minRamGB": 4,
+      "priority": "first",
+      "note": {
+        "en": "Very fast image reader.",
+        "ja": "とても速い画像読み。"
+      },
+      "engine": "llama.rn",
+      "license": "lfm1.0",
+      "revision": "1abed04b6fe71314d8c446a1371c03d7c332266d",
+      "files": [
+        {
+          "role": "model",
+          "name": "LFM2.5-VL-450M-Q4_K_M.gguf",
+          "url": "https://huggingface.co/LiquidAI/LFM2.5-VL-450M-GGUF/resolve/1abed04b6fe71314d8c446a1371c03d7c332266d/LFM2.5-VL-450M-Q4_K_M.gguf",
+          "bytes": 229313568,
+          "sha256": "1093f1331319199bbcacdbd7ecc9aa6e5678db6b55073948d0f508be90c8ab68"
+        },
+        {
+          "role": "mmproj",
+          "name": "mmproj-LFM2.5-VL-450m-F16.gguf",
+          "url": "https://huggingface.co/LiquidAI/LFM2.5-VL-450M-GGUF/resolve/1abed04b6fe71314d8c446a1371c03d7c332266d/mmproj-LFM2.5-VL-450m-F16.gguf",
+          "bytes": 189126080,
+          "sha256": "51b458cfdbc736982145a35f798ce37611af0aab639e58b33473ba0c7815fd99"
+        }
+      ]
+    },
+    {
+      "id": "lfm2.5-vl-1.6b-q4km",
+      "displayName": "LFM2.5-VL 1.6B",
+      "repo": "LiquidAI/LFM2.5-VL-1.6B-GGUF",
+      "genre": "vlm",
+      "minRamGB": 6,
+      "priority": "first",
+      "note": {
+        "en": "Fast image reader with better answers.",
+        "ja": "速くて答えも良い画像読み。"
+      },
+      "engine": "llama.rn",
+      "license": "lfm1.0",
+      "revision": "36fc16bc95133424921bcc3da009e83b2f23ffb5",
+      "files": [
+        {
+          "role": "model",
+          "name": "LFM2.5-VL-1.6B-Q4_K_M.gguf",
+          "url": "https://huggingface.co/LiquidAI/LFM2.5-VL-1.6B-GGUF/resolve/36fc16bc95133424921bcc3da009e83b2f23ffb5/LFM2.5-VL-1.6B-Q4_K_M.gguf",
+          "bytes": 730896256,
+          "sha256": "aefc3c97c9eb30d9c0dd6af4c38250f5f5106b57c8cf92de7914c7d0a9c94da2"
+        },
+        {
+          "role": "mmproj",
+          "name": "mmproj-LFM2.5-VL-1.6b-Q8_0.gguf",
+          "url": "https://huggingface.co/LiquidAI/LFM2.5-VL-1.6B-GGUF/resolve/36fc16bc95133424921bcc3da009e83b2f23ffb5/mmproj-LFM2.5-VL-1.6b-Q8_0.gguf",
+          "bytes": 583109888,
+          "sha256": "2ce89e610c56f3198ece2b86cf61743a08b9307279c89125eb2412ebb908689d"
+        }
+      ]
+    },
+    {
+      "id": "lfm3-vl-2b-q4km",
+      "displayName": "LFM3-VL 2B",
+      "repo": "LiquidAI/LFM3-VL-2B-GGUF",
+      "genre": "vlm",
+      "minRamGB": 6,
+      "priority": "first",
+      "note": {
+        "en": "Newest Liquid image model.",
+        "ja": "Liquid の新しい画像モデル。"
+      },
+      "engine": "llama.rn",
+      "license": "lfm1.0",
+      "revision": "1add221a5ea6c047fcf1eaaf2d247939d7cf8849",
+      "files": [
+        {
+          "role": "model",
+          "name": "LFM3-VL-2B-Q4_K_M.gguf",
+          "url": "https://huggingface.co/LiquidAI/LFM3-VL-2B-GGUF/resolve/1add221a5ea6c047fcf1eaaf2d247939d7cf8849/LFM3-VL-2B-Q4_K_M.gguf",
+          "bytes": 1099627808,
+          "sha256": "56dac2e192ff0d9ab8507f4f1aeb4aed0463449bbbefaac79497f041c95f21eb"
+        },
+        {
+          "role": "mmproj",
+          "name": "mmproj-LFM3-VL-2B-Q8_0.gguf",
+          "url": "https://huggingface.co/LiquidAI/LFM3-VL-2B-GGUF/resolve/1add221a5ea6c047fcf1eaaf2d247939d7cf8849/mmproj-LFM3-VL-2B-Q8_0.gguf",
+          "bytes": 203031872,
+          "sha256": "c5c5b58d544a18da919172d2d0368090ea1a4a351b6feb7f8a326a264a5918ab"
+        }
+      ]
+    },
+    {
+      "id": "qwen3-vl-2b-q4km",
+      "displayName": "Qwen3-VL 2B",
+      "repo": "Qwen/Qwen3-VL-2B-Instruct-GGUF",
+      "genre": "vlm",
+      "minRamGB": 6,
+      "priority": "first",
+      "note": {
+        "en": "Reads text in photos in many languages.",
+        "ja": "写真の文字を多言語で読む。"
+      },
+      "engine": "llama.rn",
+      "license": "apache-2.0",
+      "revision": "52d6c8ffea26cc873ac5ad116f8631268d7eb503",
+      "files": [
+        {
+          "role": "model",
+          "name": "Qwen3VL-2B-Instruct-Q4_K_M.gguf",
+          "url": "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/52d6c8ffea26cc873ac5ad116f8631268d7eb503/Qwen3VL-2B-Instruct-Q4_K_M.gguf",
+          "bytes": 1107409952,
+          "sha256": "089d75c52f4b7ffc56ba998ffc50aae89fcafc755f9e7208aacca281dca6c2ae"
+        },
+        {
+          "role": "mmproj",
+          "name": "mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf",
+          "url": "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/52d6c8ffea26cc873ac5ad116f8631268d7eb503/mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf",
+          "bytes": 445053216,
+          "sha256": "f9a68fabba69c3b81e153367b2c7521030b0fa8bb0de400c9599c8e6725f9c82"
+        }
+      ]
+    },
+    {
+      "id": "qwen3-vl-4b-q4km",
+      "displayName": "Qwen3-VL 4B",
+      "repo": "Qwen/Qwen3-VL-4B-Instruct-GGUF",
+      "genre": "vlm",
+      "minRamGB": 8,
+      "priority": "first",
+      "note": {
+        "en": "Main model for photo translation.",
+        "ja": "写真の翻訳の本命。"
+      },
+      "engine": "llama.rn",
+      "license": "apache-2.0",
+      "revision": "1cd86afb9a95c410a6038ab3b40d8b578c892266",
+      "files": [
+        {
+          "role": "model",
+          "name": "Qwen3VL-4B-Instruct-Q4_K_M.gguf",
+          "url": "https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/1cd86afb9a95c410a6038ab3b40d8b578c892266/Qwen3VL-4B-Instruct-Q4_K_M.gguf",
+          "bytes": 2497281664,
+          "sha256": "66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a"
+        },
+        {
+          "role": "mmproj",
+          "name": "mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf",
+          "url": "https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/1cd86afb9a95c410a6038ab3b40d8b578c892266/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf",
+          "bytes": 453974304,
+          "sha256": "30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d"
+        }
+      ]
+    },
+    {
+      "id": "moondream2-f16",
+      "displayName": "Moondream 2",
+      "repo": "ggml-org/moondream2-20250414-GGUF",
+      "genre": "vlm",
+      "minRamGB": 8,
+      "priority": "early",
+      "note": {
+        "en": "\"What is this?\" and pointing at things.",
+        "ja": "「これ何？」と位置の指し示し。"
+      },
+      "engine": "llama.rn",
+      "license": "apache-2.0",
+      "revision": "97d0efa4667189aea70998d0b1ee36a7a3214fcb",
+      "files": [
+        {
+          "role": "model",
+          "name": "moondream2-text-model-f16_ct-vicuna.gguf",
+          "url": "https://huggingface.co/ggml-org/moondream2-20250414-GGUF/resolve/97d0efa4667189aea70998d0b1ee36a7a3214fcb/moondream2-text-model-f16_ct-vicuna.gguf",
+          "bytes": 2839535072,
+          "sha256": "925bcb666baf69ed747e26121af287b16ae7764483be9548b1382f29783689a5"
+        },
+        {
+          "role": "mmproj",
+          "name": "moondream2-mmproj-f16-20250414.gguf",
+          "url": "https://huggingface.co/ggml-org/moondream2-20250414-GGUF/resolve/97d0efa4667189aea70998d0b1ee36a7a3214fcb/moondream2-mmproj-f16-20250414.gguf",
+          "bytes": 909777984,
+          "sha256": "4cc1cb3660d87ff56432ebeb7884ad35d67c48c7b9f6b2856f305e39c38eed8f"
+        }
+      ]
+    },
+    {
+      "id": "internvl3-1b-q8",
+      "displayName": "InternVL3 1B",
+      "repo": "ggml-org/InternVL3-1B-Instruct-GGUF",
+      "genre": "vlm",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Charts and documents.",
+        "ja": "図表や文書。"
+      },
+      "engine": "llama.rn",
+      "license": "apache-2.0",
+      "revision": "c622c04f3b46dc8ef733ca64ffb25a800c4041cc",
+      "files": [
+        {
+          "role": "model",
+          "name": "InternVL3-1B-Instruct-Q8_0.gguf",
+          "url": "https://huggingface.co/ggml-org/InternVL3-1B-Instruct-GGUF/resolve/c622c04f3b46dc8ef733ca64ffb25a800c4041cc/InternVL3-1B-Instruct-Q8_0.gguf",
+          "bytes": 675206560,
+          "sha256": "e87f98e2945c91da1a324034143f2f3bad014dcf6b34d440fcf885c00704378f"
+        },
+        {
+          "role": "mmproj",
+          "name": "mmproj-InternVL3-1B-Instruct-Q8_0.gguf",
+          "url": "https://huggingface.co/ggml-org/InternVL3-1B-Instruct-GGUF/resolve/c622c04f3b46dc8ef733ca64ffb25a800c4041cc/mmproj-InternVL3-1B-Instruct-Q8_0.gguf",
+          "bytes": 332567840,
+          "sha256": "2d92c4d3dd95ae6a5974f48a1e6a77817ef6970b0eb09a48dd63ad95b69ea7e5"
+        }
+      ]
+    },
+    {
+      "id": "granite-docling-258m-q8",
+      "displayName": "Granite Docling 258M",
+      "repo": "ggml-org/granite-docling-258M-GGUF",
+      "genre": "ocr",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Turns documents and receipts into text.",
+        "ja": "文書やレシートを文字にする。"
+      },
+      "engine": "llama.rn",
+      "license": "apache-2.0",
+      "revision": "684c1800c5fbd614e29b4d1a82177e6c122af1f3",
+      "files": [
+        {
+          "role": "model",
+          "name": "granite-docling-258M-Q8_0.gguf",
+          "url": "https://huggingface.co/ggml-org/granite-docling-258M-GGUF/resolve/684c1800c5fbd614e29b4d1a82177e6c122af1f3/granite-docling-258M-Q8_0.gguf",
+          "bytes": 177918144,
+          "sha256": "b687245c212b59da938e411e2d4485596cbaeed1ae52706582ac38ed6a970f76"
+        },
+        {
+          "role": "mmproj",
+          "name": "mmproj-granite-docling-258M-Q8_0.gguf",
+          "url": "https://huggingface.co/ggml-org/granite-docling-258M-GGUF/resolve/684c1800c5fbd614e29b4d1a82177e6c122af1f3/mmproj-granite-docling-258M-Q8_0.gguf",
+          "bytes": 103769792,
+          "sha256": "3d440e65a91e640dc0a53897ad7897700c39324802aaff2072232b6f21d0cadb"
+        }
+      ]
+    },
+    {
+      "id": "paddleocr-vl-1.8",
+      "displayName": "PaddleOCR-VL 1.8",
+      "repo": "PaddlePaddle/PaddleOCR-VL-1.8-GGUF",
+      "genre": "ocr",
+      "minRamGB": 6,
+      "priority": "early",
+      "note": {
+        "en": "Document reading, many languages.",
+        "ja": "多言語の文書読み取り。"
+      },
+      "engine": "llama.rn",
+      "license": "apache-2.0",
+      "revision": "160d75aebaf1c56c6bd3b8b195e14d2a2b9b52a2",
+      "files": [
+        {
+          "role": "model",
+          "name": "PaddleOCR-VL-1.8-GGUF.gguf",
+          "url": "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8-GGUF/resolve/160d75aebaf1c56c6bd3b8b195e14d2a2b9b52a2/PaddleOCR-VL-1.8-GGUF.gguf",
+          "bytes": 935768736,
+          "sha256": "01583c92c074f87c87b6b79f40097848fdc79c752eb312dd77dfed4af61414ac"
+        },
+        {
+          "role": "mmproj",
+          "name": "PaddleOCR-VL-1.8-GGUF-mmproj.gguf",
+          "url": "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8-GGUF/resolve/160d75aebaf1c56c6bd3b8b195e14d2a2b9b52a2/PaddleOCR-VL-1.8-GGUF-mmproj.gguf",
+          "bytes": 881770560,
+          "sha256": "7562bdda11508e21e988791409a01b2e65a7e7dd97d8ecd5baec475ec76ab567"
+        }
+      ]
+    },
+    {
+      "id": "unlimited-svg-q5km",
+      "displayName": "Unlimited-SVG",
+      "repo": "Pragmaticl/Unlimited-SVG-GGUF",
+      "genre": "svg",
+      "minRamGB": 8,
+      "priority": "early",
+      "requiresPatch": "llama.cpp-unlimited-svg.patch",
+      "note": {
+        "en": "Turns a picture (diagram, icon, logo) into SVG. Needs a llama.cpp patch (in the repo), so it does not run on llama.rn as is. Prompt \" SVG:\", template deepseek-ocr, greedy; Q5_K_M was the most reliable in tests.",
+        "ja": "絵（図、アイコン、ロゴ）を SVG にする。llama.cpp のパッチ（リポジトリにある）が要るので、llama.rn ではそのままでは動かない。プロンプトは \" SVG:\"、テンプレートは deepseek-ocr、貪欲法。試した中では Q5_K_M が一番安定。"
+      },
+      "engine": "llama.rn",
+      "license": "mit",
+      "revision": "98c99f44e7022b88b13a04e0658592c85e73f9b2",
+      "files": [
+        {
+          "role": "model",
+          "name": "Unlimited-SVG-Q5_K_M.gguf",
+          "url": "https://huggingface.co/Pragmaticl/Unlimited-SVG-GGUF/resolve/98c99f44e7022b88b13a04e0658592c85e73f9b2/Unlimited-SVG-Q5_K_M.gguf",
+          "bytes": 2219057440,
+          "sha256": "9f0fac8babd1f08ef6fec50e78f5d7d3d1dbc40f2f38f2de2a354eab5d20cfd9"
+        },
+        {
+          "role": "mmproj",
+          "name": "mmproj-Unlimited-SVG-BF16.gguf",
+          "url": "https://huggingface.co/Pragmaticl/Unlimited-SVG-GGUF/resolve/98c99f44e7022b88b13a04e0658592c85e73f9b2/mmproj-Unlimited-SVG-BF16.gguf",
+          "bytes": 867582080,
+          "sha256": "b2dbddb377e0da59512e471fa47851b0da8a4e684be088a2079146b2527831d8"
+        }
+      ]
+    },
+    {
+      "id": "functiongemma-270m-q4km",
+      "displayName": "FunctionGemma 270M",
+      "repo": "unsloth/functiongemma-270m-it-GGUF",
+      "genre": "function",
+      "minRamGB": 4,
+      "priority": "later",
+      "note": {
+        "en": "Turns words into app actions.",
+        "ja": "言葉をアプリの操作に変える。"
+      },
+      "engine": "llama.rn",
+      "license": "gemma",
+      "revision": "1de0f7fc7cae0062012c2e91ef02e642c161aa57",
+      "files": [
+        {
+          "role": "model",
+          "name": "functiongemma-270m-it-Q4_K_M.gguf",
+          "url": "https://huggingface.co/unsloth/functiongemma-270m-it-GGUF/resolve/1de0f7fc7cae0062012c2e91ef02e642c161aa57/functiongemma-270m-it-Q4_K_M.gguf",
+          "bytes": 253127904,
+          "sha256": "7474135cf63b5de86bd29d2feb92c644d48e9df5e1ac31550662af373c67d0fc"
+        }
+      ]
+    },
+    {
+      "id": "shieldgemma-2b-q4k",
+      "displayName": "ShieldGemma 2B",
+      "repo": "legraphista/shieldgemma-2b-IMat-GGUF",
+      "genre": "guard",
+      "minRamGB": 6,
+      "priority": "early",
+      "note": {
+        "en": "Flags harmful prompts (e.g. before image generation).",
+        "ja": "有害な指示を見つける（画像生成の前など）。"
+      },
+      "runtime": "completion",
+      "engine": "llama.rn",
+      "license": "gemma",
+      "revision": "f6005c9e358808e8ef522128fde3920fdc520b89",
+      "files": [
+        {
+          "role": "model",
+          "name": "shieldgemma-2b.Q4_K.gguf",
+          "url": "https://huggingface.co/legraphista/shieldgemma-2b-IMat-GGUF/resolve/f6005c9e358808e8ef522128fde3920fdc520b89/shieldgemma-2b.Q4_K.gguf",
+          "bytes": 1708583424,
+          "sha256": "94ab4f9cdcc549d8921c891f98f0e1d90d3ac9a52f24c0bd8e9b7a189887c24c"
+        }
+      ]
+    },
+    {
+      "id": "embeddinggemma-300m-q8",
+      "displayName": "EmbeddingGemma 300M",
+      "repo": "ggml-org/embeddinggemma-300M-GGUF",
+      "genre": "embed",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Search photos and notes by meaning.",
+        "ja": "写真やメモを意味で探す。"
+      },
+      "runtime": "embedding",
+      "engine": "llama.rn",
+      "license": "gemma",
+      "revision": "0f741b5a6585bd53aeb15cd1372c56f2a0f65e12",
+      "files": [
+        {
+          "role": "model",
+          "name": "embeddinggemma-300M-Q8_0.gguf",
+          "url": "https://huggingface.co/ggml-org/embeddinggemma-300M-GGUF/resolve/0f741b5a6585bd53aeb15cd1372c56f2a0f65e12/embeddinggemma-300M-Q8_0.gguf",
+          "bytes": 333590944,
+          "sha256": "b5ce9d77a3fc4b3b39ccb5643c36777911cc4eb46a66962eadfa3f5f60490d63"
+        }
+      ]
+    },
+    {
+      "id": "whisper-tiny",
+      "displayName": "Whisper tiny",
+      "repo": "software-mansion/whisper-tiny-ExecuTorch",
+      "genre": "stt",
+      "minRamGB": 4,
+      "priority": "first",
+      "note": {
+        "en": "Speech to text, smallest.",
+        "ja": "文字起こし。一番小さい。"
+      },
+      "engine": "executorch",
+      "executorch": "speechToText.WHISPER",
+      "license": "apache-2.0",
+      "revision": "7b2df8b1ec0c549c50d749eaf692fec1dd6e63b8",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "xnnpack/whisper_tiny_xnnpack_int8.pte",
+          "url": "https://huggingface.co/software-mansion/whisper-tiny-ExecuTorch/resolve/7b2df8b1ec0c549c50d749eaf692fec1dd6e63b8/xnnpack/whisper_tiny_xnnpack_int8.pte",
+          "bytes": 183197568,
+          "sha256": "79d34a265ce2287ab62d3b21caada62d478d1e93173c6602506dcaa9022f2a3c"
+        },
+        {
+          "role": "tokenizer",
+          "name": "tokenizer.json",
+          "url": "https://huggingface.co/software-mansion/whisper-tiny-ExecuTorch/resolve/7b2df8b1ec0c549c50d749eaf692fec1dd6e63b8/tokenizer.json",
+          "bytes": 2480466,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "id": "whisper-base",
+      "displayName": "Whisper base",
+      "repo": "software-mansion/whisper-base-ExecuTorch",
+      "genre": "stt",
+      "minRamGB": 4,
+      "priority": "first",
+      "note": {
+        "en": "Speech to text.",
+        "ja": "文字起こし。"
+      },
+      "engine": "executorch",
+      "executorch": "speechToText.WHISPER",
+      "license": "apache-2.0",
+      "revision": "e369d3ea069a76bb8b13088061e2d7cf87f85467",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "xnnpack/whisper_base_xnnpack_int8.pte",
+          "url": "https://huggingface.co/software-mansion/whisper-base-ExecuTorch/resolve/e369d3ea069a76bb8b13088061e2d7cf87f85467/xnnpack/whisper_base_xnnpack_int8.pte",
+          "bytes": 266797312,
+          "sha256": "12b8c41377902805374eed13c73259b1b44bbc9a472eccb45cc6d7d5c8686831"
+        },
+        {
+          "role": "tokenizer",
+          "name": "tokenizer.json",
+          "url": "https://huggingface.co/software-mansion/whisper-base-ExecuTorch/resolve/e369d3ea069a76bb8b13088061e2d7cf87f85467/tokenizer.json",
+          "bytes": 2480466,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "id": "whisper-small",
+      "displayName": "Whisper small",
+      "repo": "software-mansion/whisper-small-ExecuTorch",
+      "genre": "stt",
+      "minRamGB": 6,
+      "priority": "first",
+      "note": {
+        "en": "Speech to text, best Japanese of the three.",
+        "ja": "文字起こし。3 つの中で日本語が一番良い。"
+      },
+      "engine": "executorch",
+      "executorch": "speechToText.WHISPER",
+      "license": "apache-2.0",
+      "revision": "690c281799f20d65691138f936905c4f87be3d3f",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "xnnpack/whisper_small_xnnpack_int8.pte",
+          "url": "https://huggingface.co/software-mansion/whisper-small-ExecuTorch/resolve/690c281799f20d65691138f936905c4f87be3d3f/xnnpack/whisper_small_xnnpack_int8.pte",
+          "bytes": 534980224,
+          "sha256": "38d97bbf89383b252eeacc5c2f3351fb9c703b169c502a0a6be54a6eeeda00b0"
+        },
+        {
+          "role": "tokenizer",
+          "name": "tokenizer.json",
+          "url": "https://huggingface.co/software-mansion/whisper-small-ExecuTorch/resolve/690c281799f20d65691138f936905c4f87be3d3f/tokenizer.json",
+          "bytes": 2480466,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "id": "qwen3-asr-0.6b",
+      "displayName": "Qwen3-ASR 0.6B",
+      "repo": "software-mansion/Qwen3-ASR-ExecuTorch",
+      "genre": "stt",
+      "minRamGB": 6,
+      "priority": "first",
+      "note": {
+        "en": "Speech to text, newer model.",
+        "ja": "文字起こし。新しいモデル。"
+      },
+      "engine": "executorch",
+      "executorch": "speechToText.QWEN3_ASR",
+      "license": "apache-2.0",
+      "revision": "77ae4f1d71e7c7a07ff34d9f87705aa68de904a4",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "0_6b/xnnpack/qwen3_asr_0_6b_xnnpack_8da4w.pte",
+          "url": "https://huggingface.co/software-mansion/Qwen3-ASR-ExecuTorch/resolve/77ae4f1d71e7c7a07ff34d9f87705aa68de904a4/0_6b/xnnpack/qwen3_asr_0_6b_xnnpack_8da4w.pte",
+          "bytes": 707709952,
+          "sha256": "1980a94b27da8b2eac7051535ebaca8e2efdd6059239a08d36e0cbef341cdb98"
+        },
+        {
+          "role": "tokenizer",
+          "name": "0_6b/tokenizer.json",
+          "url": "https://huggingface.co/software-mansion/Qwen3-ASR-ExecuTorch/resolve/77ae4f1d71e7c7a07ff34d9f87705aa68de904a4/0_6b/tokenizer.json",
+          "bytes": 11429653,
+          "sha256": "fe1fad59be22a41ee293363fcf95fdedbc7c93f3b49270b1d2e18bd1399a7a05"
+        }
+      ]
+    },
+    {
+      "id": "kokoro-82m-en",
+      "displayName": "Kokoro 82M (English)",
+      "repo": "software-mansion/Kokoro-82M-ExecuTorch",
+      "genre": "tts",
+      "minRamGB": 4,
+      "priority": "first",
+      "note": {
+        "en": "English text to speech. No Japanese.",
+        "ja": "英語の読み上げ。日本語はない。"
+      },
+      "engine": "executorch",
+      "executorch": "textToSpeech.KOKORO",
+      "license": "apache-2.0",
+      "revision": "4836d50e0fa48d7cdd415210f6c2c0e1acba5acb",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "xnnpack/standard/config.json",
+          "url": "https://huggingface.co/software-mansion/Kokoro-82M-ExecuTorch/resolve/4836d50e0fa48d7cdd415210f6c2c0e1acba5acb/xnnpack/standard/config.json",
+          "bytes": 4767,
+          "sha256": null
+        },
+        {
+          "role": "model",
+          "name": "xnnpack/standard/duration_predictor_std_xnnpack_fp32.pte",
+          "url": "https://huggingface.co/software-mansion/Kokoro-82M-ExecuTorch/resolve/4836d50e0fa48d7cdd415210f6c2c0e1acba5acb/xnnpack/standard/duration_predictor_std_xnnpack_fp32.pte",
+          "bytes": 59307208,
+          "sha256": "781a6e6de5c13cf2c97c4a486c766c92c107ff8ac99d7ae8e991bfb81d701334"
+        },
+        {
+          "role": "model",
+          "name": "xnnpack/standard/synthesizer_std_xnnpack_fp32.pte",
+          "url": "https://huggingface.co/software-mansion/Kokoro-82M-ExecuTorch/resolve/4836d50e0fa48d7cdd415210f6c2c0e1acba5acb/xnnpack/standard/synthesizer_std_xnnpack_fp32.pte",
+          "bytes": 272463344,
+          "sha256": "1f4ce2b8dcf396b1bc0125d7dbccadd79a4c3dc104bb8776dbcc85c482bcd000"
+        },
+        {
+          "role": "phonemizer",
+          "name": "phonemizer/en-us/lexicon.json",
+          "url": "https://huggingface.co/software-mansion/Kokoro-82M-ExecuTorch/resolve/4836d50e0fa48d7cdd415210f6c2c0e1acba5acb/phonemizer/en-us/lexicon.json",
+          "bytes": 6254348,
+          "sha256": "b29e9c13190cf211979e8d9c38258cc1cb8e701e5ca1102a0c1f00acd4f55f8e"
+        },
+        {
+          "role": "phonemizer",
+          "name": "phonemizer/en-us/phonemizer_en_us.pte",
+          "url": "https://huggingface.co/software-mansion/Kokoro-82M-ExecuTorch/resolve/4836d50e0fa48d7cdd415210f6c2c0e1acba5acb/phonemizer/en-us/phonemizer_en_us.pte",
+          "bytes": 7128528,
+          "sha256": "3b066bc3188d2541b8f991005bfef0936e3b4fc2d27755bf788712e35dc951d1"
+        },
+        {
+          "role": "phonemizer",
+          "name": "phonemizer/en-us/tags.json",
+          "url": "https://huggingface.co/software-mansion/Kokoro-82M-ExecuTorch/resolve/4836d50e0fa48d7cdd415210f6c2c0e1acba5acb/phonemizer/en-us/tags.json",
+          "bytes": 2161196,
+          "sha256": "028f7d6a0ee7638d91fab27ef8809c0b36de312e6409b6b8e844bffd0871e3e7"
+        },
+        {
+          "role": "voice",
+          "name": "voices/af_heart.bin",
+          "url": "https://huggingface.co/software-mansion/Kokoro-82M-ExecuTorch/resolve/4836d50e0fa48d7cdd415210f6c2c0e1acba5acb/voices/af_heart.bin",
+          "bytes": 522240,
+          "sha256": "d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b"
+        },
+        {
+          "role": "voice",
+          "name": "voices/am_michael.bin",
+          "url": "https://huggingface.co/software-mansion/Kokoro-82M-ExecuTorch/resolve/4836d50e0fa48d7cdd415210f6c2c0e1acba5acb/voices/am_michael.bin",
+          "bytes": 522240,
+          "sha256": "1d1f21dd8da39c30705cd4c75d039d265e9bc4a2a93ed09bc9e1b1225eb95ba1"
+        }
+      ]
+    },
+    {
+      "id": "supertonic",
+      "displayName": "Supertonic",
+      "repo": "software-mansion/supertonic-ExecuTorch",
+      "genre": "tts",
+      "minRamGB": 4,
+      "priority": "first",
+      "note": {
+        "en": "Text to speech with Japanese. Backup if irodori is too slow.",
+        "ja": "日本語もある読み上げ。irodori が遅いときの代わり。"
+      },
+      "engine": "executorch",
+      "executorch": "textToSpeech.SUPERTONIC",
+      "license": "openrail",
+      "revision": "22a5362a65801ff4508e6c19fece2e748835b287",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "xnnpack/duration_predictor_xnnpack_fp32.pte",
+          "url": "https://huggingface.co/software-mansion/supertonic-ExecuTorch/resolve/22a5362a65801ff4508e6c19fece2e748835b287/xnnpack/duration_predictor_xnnpack_fp32.pte",
+          "bytes": 3571204,
+          "sha256": "8d76b0211d1d40c35172d3523e2d8237966e1d5d1c91de39e928c5fe1238f636"
+        },
+        {
+          "role": "model",
+          "name": "xnnpack/text_encoder_xnnpack_fp32.pte",
+          "url": "https://huggingface.co/software-mansion/supertonic-ExecuTorch/resolve/22a5362a65801ff4508e6c19fece2e748835b287/xnnpack/text_encoder_xnnpack_fp32.pte",
+          "bytes": 36196736,
+          "sha256": "eb695fb4b9c52ec95ef9a8685df22a2a88d4d59e02c6b6c422f05c452a59437b"
+        },
+        {
+          "role": "model",
+          "name": "xnnpack/vector_estimator_xnnpack_int8.pte",
+          "url": "https://huggingface.co/software-mansion/supertonic-ExecuTorch/resolve/22a5362a65801ff4508e6c19fece2e748835b287/xnnpack/vector_estimator_xnnpack_int8.pte",
+          "bytes": 65983360,
+          "sha256": "5998c9e45ff2639337a9985d3d825dbebb491c8f21f04dfa537fc350f74c8712"
+        },
+        {
+          "role": "model",
+          "name": "xnnpack/vocoder_xnnpack_int8.pte",
+          "url": "https://huggingface.co/software-mansion/supertonic-ExecuTorch/resolve/22a5362a65801ff4508e6c19fece2e748835b287/xnnpack/vocoder_xnnpack_int8.pte",
+          "bytes": 38614400,
+          "sha256": "3a04e6fa13d648d0d2e624350ab7d9bdce1de6fc481fc114d429b67c6cd21448"
+        },
+        {
+          "role": "model",
+          "name": "xnnpack/config.json",
+          "url": "https://huggingface.co/software-mansion/supertonic-ExecuTorch/resolve/22a5362a65801ff4508e6c19fece2e748835b287/xnnpack/config.json",
+          "bytes": 13430,
+          "sha256": null
+        },
+        {
+          "role": "tokenizer",
+          "name": "unicode_indexer.json",
+          "url": "https://huggingface.co/software-mansion/supertonic-ExecuTorch/resolve/22a5362a65801ff4508e6c19fece2e748835b287/unicode_indexer.json",
+          "bytes": 277676,
+          "sha256": null
+        },
+        {
+          "role": "voice",
+          "name": "voice_styles/F1.json",
+          "url": "https://huggingface.co/software-mansion/supertonic-ExecuTorch/resolve/22a5362a65801ff4508e6c19fece2e748835b287/voice_styles/F1.json",
+          "bytes": 292046,
+          "sha256": null
+        },
+        {
+          "role": "voice",
+          "name": "voice_styles/F2.json",
+          "url": "https://huggingface.co/software-mansion/supertonic-ExecuTorch/resolve/22a5362a65801ff4508e6c19fece2e748835b287/voice_styles/F2.json",
+          "bytes": 292423,
+          "sha256": null
+        },
+        {
+          "role": "voice",
+          "name": "voice_styles/F3.json",
+          "url": "https://huggingface.co/software-mansion/supertonic-ExecuTorch/resolve/22a5362a65801ff4508e6c19fece2e748835b287/voice_styles/F3.json",
+          "bytes": 290794,
+          "sha256": null
+        },
+        {
+          "role": "voice",
+          "name": "voice_styles/F4.json",
+          "url": "https://huggingface.co/software-mansion/supertonic-ExecuTorch/resolve/22a5362a65801ff4508e6c19fece2e748835b287/voice_styles/F4.json",
+          "bytes": 291808,
+          "sha256": null
+        },
+        {
+          "role": "voice",
+          "name": "voice_styles/F5.json",
+          "url": "https://huggingface.co/software-mansion/supertonic-ExecuTorch/resolve/22a5362a65801ff4508e6c19fece2e748835b287/voice_styles/F5.json",
+          "bytes": 291479,
+          "sha256": null
+        },
+        {
+          "role": "voice",
+          "name": "voice_styles/M1.json",
+          "url": "https://huggingface.co/software-mansion/supertonic-ExecuTorch/resolve/22a5362a65801ff4508e6c19fece2e748835b287/voice_styles/M1.json",
+          "bytes": 291748,
+          "sha256": null
+        },
+        {
+          "role": "voice",
+          "name": "voice_styles/M2.json",
+          "url": "https://huggingface.co/software-mansion/supertonic-ExecuTorch/resolve/22a5362a65801ff4508e6c19fece2e748835b287/voice_styles/M2.json",
+          "bytes": 292055,
+          "sha256": null
+        },
+        {
+          "role": "voice",
+          "name": "voice_styles/M3.json",
+          "url": "https://huggingface.co/software-mansion/supertonic-ExecuTorch/resolve/22a5362a65801ff4508e6c19fece2e748835b287/voice_styles/M3.json",
+          "bytes": 290198,
+          "sha256": null
+        },
+        {
+          "role": "voice",
+          "name": "voice_styles/M4.json",
+          "url": "https://huggingface.co/software-mansion/supertonic-ExecuTorch/resolve/22a5362a65801ff4508e6c19fece2e748835b287/voice_styles/M4.json",
+          "bytes": 291522,
+          "sha256": null
+        },
+        {
+          "role": "voice",
+          "name": "voice_styles/M5.json",
+          "url": "https://huggingface.co/software-mansion/supertonic-ExecuTorch/resolve/22a5362a65801ff4508e6c19fece2e748835b287/voice_styles/M5.json",
+          "bytes": 291469,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "id": "sdxs-512-dreamshaper",
+      "displayName": "SDXS-512 DreamShaper",
+      "repo": "software-mansion/sdxs-512-dreamshaper-ExecuTorch",
+      "genre": "image-gen",
+      "minRamGB": 6,
+      "priority": "early",
+      "note": {
+        "en": "Image from a prompt. Needs the safety filter.",
+        "ja": "プロンプトから画像。安全フィルタが前提。"
+      },
+      "engine": "executorch",
+      "executorch": "textToImage.SDXS_512_DREAMSHAPER",
+      "license": "openrail++",
+      "revision": "b9cad77cf2240b18b36c12dcce902c68d61a2c27",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "xnnpack/sdxs_512_dreamshaper_xnnpack_int8.pte",
+          "url": "https://huggingface.co/software-mansion/sdxs-512-dreamshaper-ExecuTorch/resolve/b9cad77cf2240b18b36c12dcce902c68d61a2c27/xnnpack/sdxs_512_dreamshaper_xnnpack_int8.pte",
+          "bytes": 813206924,
+          "sha256": "681d8c2516ae139412905e082ade9693ad5af48c161c027c5fb70b0cde02f6d1"
+        },
+        {
+          "role": "tokenizer",
+          "name": "tokenizer.json",
+          "url": "https://huggingface.co/software-mansion/sdxs-512-dreamshaper-ExecuTorch/resolve/b9cad77cf2240b18b36c12dcce902c68d61a2c27/tokenizer.json",
+          "bytes": 3642073,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "id": "u2netp",
+      "displayName": "U2NetP",
+      "repo": "software-mansion/U2NetP-ExecuTorch",
+      "genre": "segment",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Cuts out the main subject.",
+        "ja": "主役を切り抜く。"
+      },
+      "engine": "executorch",
+      "executorch": "semanticSegmentation.U2NETP",
+      "license": "apache-2.0",
+      "revision": "f3a563434cc5420aee5ebf85fa542e0c37c2eb63",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "xnnpack/u2netp_xnnpack_int8.pte",
+          "url": "https://huggingface.co/software-mansion/U2NetP-ExecuTorch/resolve/f3a563434cc5420aee5ebf85fa542e0c37c2eb63/xnnpack/u2netp_xnnpack_int8.pte",
+          "bytes": 4007684,
+          "sha256": "da8fa0843810bd47ab16000d00b4654ebb6e97aae2c9f29d07b11549fb55e8e3"
+        }
+      ]
+    },
+    {
+      "id": "selfie-segmentation",
+      "displayName": "MediaPipe Selfie",
+      "repo": "software-mansion/MediaPipe-Selfie-Segmentation-ExecuTorch",
+      "genre": "segment",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Cuts out people.",
+        "ja": "人を切り抜く。"
+      },
+      "engine": "executorch",
+      "executorch": "semanticSegmentation.SELFIE_SEGMENTATION",
+      "license": "apache-2.0",
+      "revision": "faf88e5cdb4c107753cbbb5085114205ccef08c2",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "xnnpack/selfie_segmentation_xnnpack_fp32.pte",
+          "url": "https://huggingface.co/software-mansion/MediaPipe-Selfie-Segmentation-ExecuTorch/resolve/faf88e5cdb4c107753cbbb5085114205ccef08c2/xnnpack/selfie_segmentation_xnnpack_fp32.pte",
+          "bytes": 497924,
+          "sha256": "176aba6a0719b56391586a3d19396315305c7adb5c16aafda350fecc596cebf9"
+        }
+      ]
+    },
+    {
+      "id": "rfdetr-seg-nano",
+      "displayName": "RF-DETR Seg nano",
+      "repo": "software-mansion/rf-detr-seg-nano-ExecuTorch",
+      "genre": "segment",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Cuts out the object you tap.",
+        "ja": "タップした物を切り抜く。"
+      },
+      "engine": "executorch",
+      "executorch": "instanceSegmentation.RFDETR_NANO",
+      "license": "apache-2.0",
+      "revision": "5a7c8789bafe6a91de6e62564c12204311da80b5",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "xnnpack/rfdetr_nano_xnnpack_int8.pte",
+          "url": "https://huggingface.co/software-mansion/rf-detr-seg-nano-ExecuTorch/resolve/5a7c8789bafe6a91de6e62564c12204311da80b5/xnnpack/rfdetr_nano_xnnpack_int8.pte",
+          "bytes": 41852416,
+          "sha256": "6f76bffa824b81913317f02333d8baaf33525888256b6b1c6fe6c614bb7f98cd"
+        }
+      ]
+    },
+    {
+      "id": "rfdetr-nano",
+      "displayName": "RF-DETR nano",
+      "repo": "software-mansion/rf-detr-nano-ExecuTorch",
+      "genre": "detect",
+      "minRamGB": 4,
+      "priority": "later",
+      "note": {
+        "en": "Boxes around objects in the camera.",
+        "ja": "カメラの物に枠を付ける。"
+      },
+      "engine": "executorch",
+      "executorch": "objectDetection.RFDETR_NANO",
+      "license": "apache-2.0",
+      "revision": "e46ba7aac6ed3f45cbf1ccce7bd6e2f054c085f9",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "xnnpack/rfdetr_nano_xnnpack_int8.pte",
+          "url": "https://huggingface.co/software-mansion/rf-detr-nano-ExecuTorch/resolve/e46ba7aac6ed3f45cbf1ccce7bd6e2f054c085f9/xnnpack/rfdetr_nano_xnnpack_int8.pte",
+          "bytes": 39082384,
+          "sha256": "4ed3ac056b816b5324a4bb247759729e1567f68a35f0ab61f073db56077b411b"
+        }
+      ]
+    },
+    {
+      "id": "depth-anything-v2-small",
+      "displayName": "Depth Anything V2 Small",
+      "repo": "software-mansion/Depth-Anything-V2-ExecuTorch",
+      "genre": "depth",
+      "minRamGB": 4,
+      "priority": "later",
+      "note": {
+        "en": "Depth from one photo.",
+        "ja": "写真 1 枚から奥行き。"
+      },
+      "engine": "executorch",
+      "executorch": "depthEstimation.DEPTH_ANYTHING_V2_SMALL",
+      "license": "apache-2.0",
+      "revision": "8a3e9a41a453a3f66dcb54099ddaed3ee92675f6",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "small/xnnpack/depth_anything_v2_small_xnnpack_int8.pte",
+          "url": "https://huggingface.co/software-mansion/Depth-Anything-V2-ExecuTorch/resolve/8a3e9a41a453a3f66dcb54099ddaed3ee92675f6/small/xnnpack/depth_anything_v2_small_xnnpack_int8.pte",
+          "bytes": 35481732,
+          "sha256": "a3ccc836262d16529fd91b734c5df35da55169a905fcf7958992fc71b0c74ecb"
+        }
+      ]
+    },
+    {
+      "id": "depth-anything-v3-small",
+      "displayName": "Depth Anything 3 Small",
+      "repo": "software-mansion/Depth-Anything-3-Small-ExecuTorch",
+      "genre": "depth",
+      "minRamGB": 4,
+      "priority": "later",
+      "note": {
+        "en": "Depth from one photo, newer.",
+        "ja": "写真 1 枚から奥行き。新しい版。"
+      },
+      "engine": "executorch",
+      "executorch": "depthEstimation.DEPTH_ANYTHING_V3_SMALL",
+      "license": "apache-2.0",
+      "revision": "78d40d5dc8abf86d5f47974cce9d1efaf4e47269",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "small/xnnpack/depth_anything_v3_small_xnnpack_int8.pte",
+          "url": "https://huggingface.co/software-mansion/Depth-Anything-3-Small-ExecuTorch/resolve/78d40d5dc8abf86d5f47974cce9d1efaf4e47269/small/xnnpack/depth_anything_v3_small_xnnpack_int8.pte",
+          "bytes": 40603272,
+          "sha256": "9caf26edc8716f47ecd64e3dd454a372c4d4529e9832af3730c89ba2a288692c"
+        }
+      ]
+    },
+    {
+      "id": "zipdepth-base",
+      "displayName": "ZipDepth",
+      "repo": "software-mansion/ZipDepth-ExecuTorch",
+      "genre": "depth",
+      "minRamGB": 4,
+      "priority": "later",
+      "note": {
+        "en": "Fast depth.",
+        "ja": "速い奥行き推定。"
+      },
+      "engine": "executorch",
+      "executorch": "depthEstimation.ZIPDEPTH_BASE",
+      "license": "mit",
+      "revision": "1d5f63773fecd0b6fee0fa1bc884bfa195667f33",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "base/xnnpack/zipdepth_base_384_xnnpack_fp32.pte",
+          "url": "https://huggingface.co/software-mansion/ZipDepth-ExecuTorch/resolve/1d5f63773fecd0b6fee0fa1bc884bfa195667f33/base/xnnpack/zipdepth_base_384_xnnpack_fp32.pte",
+          "bytes": 24609344,
+          "sha256": "a373195cf37ebf7b041ff4c5e85f8680bb36744a2c9cfb349ba715ec8512d886"
+        }
+      ]
+    },
+    {
+      "id": "migan-512",
+      "displayName": "MI-GAN 512",
+      "repo": "software-mansion/MI-GAN-ExecuTorch",
+      "genre": "inpaint",
+      "minRamGB": 4,
+      "priority": "later",
+      "note": {
+        "en": "Erases part of a photo.",
+        "ja": "写真の一部を消す。"
+      },
+      "engine": "executorch",
+      "executorch": "inpainting.MIGAN",
+      "license": "mit",
+      "revision": "f920ce531ee026284533f234d44378a506430245",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "xnnpack/512/migan_512_xnnpack_fp16.pte",
+          "url": "https://huggingface.co/software-mansion/MI-GAN-ExecuTorch/resolve/f920ce531ee026284533f234d44378a506430245/xnnpack/512/migan_512_xnnpack_fp16.pte",
+          "bytes": 25179788,
+          "sha256": "87f188ddfc5554867cf896b5f5896bb35d641220389e5fb67fdfb575e5170733"
+        }
+      ]
+    },
+    {
+      "id": "pp-ocrv6",
+      "displayName": "PP-OCRv6",
+      "repo": "software-mansion/PP-OCRv6-ExecuTorch",
+      "genre": "ocr",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Classic OCR, to race against VLMs.",
+        "ja": "昔ながらの OCR。VLM との速さ比べ。"
+      },
+      "engine": "executorch",
+      "executorch": "ocr.PADDLE",
+      "license": "apache-2.0",
+      "revision": "91bd390053f7e743af8f5274de20a6bb985346bb",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "xnnpack/pp_ocrv6_xnnpack_int8.pte",
+          "url": "https://huggingface.co/software-mansion/PP-OCRv6-ExecuTorch/resolve/91bd390053f7e743af8f5274de20a6bb985346bb/xnnpack/pp_ocrv6_xnnpack_int8.pte",
+          "bytes": 23890904,
+          "sha256": "726d414858606c890e3909ce89d639e6bc70898b155f7042722fd13c3c2ea913"
+        },
+        {
+          "role": "tokenizer",
+          "name": "charset.json",
+          "url": "https://huggingface.co/software-mansion/PP-OCRv6-ExecuTorch/resolve/91bd390053f7e743af8f5274de20a6bb985346bb/charset.json",
+          "bytes": 131078,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "id": "paraphrase-multilingual-minilm",
+      "displayName": "Multilingual MiniLM",
+      "repo": "software-mansion/paraphrase-multilingual-MiniLM-L12-v2-ExecuTorch",
+      "genre": "embed",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Sentence search in many languages.",
+        "ja": "多言語の文の検索。"
+      },
+      "engine": "executorch",
+      "executorch": "textEmbeddings.PARAPHRASE_MULTILINGUAL_MINILM_L12_V2",
+      "license": "apache-2.0",
+      "revision": "bd693dbbbeb99d2743d7ef9a81d4a149db9f30ff",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "xnnpack/paraphrase_multilingual_minilm_l12_v2_xnnpack_8da4w.pte",
+          "url": "https://huggingface.co/software-mansion/paraphrase-multilingual-MiniLM-L12-v2-ExecuTorch/resolve/bd693dbbbeb99d2743d7ef9a81d4a149db9f30ff/xnnpack/paraphrase_multilingual_minilm_l12_v2_xnnpack_8da4w.pte",
+          "bytes": 109667328,
+          "sha256": "20b2c33fd7a4ff0964c90df3ea57a6ca0615375c99ed10413e3e73580bb8b3c3"
+        },
+        {
+          "role": "tokenizer",
+          "name": "tokenizer.json",
+          "url": "https://huggingface.co/software-mansion/paraphrase-multilingual-MiniLM-L12-v2-ExecuTorch/resolve/bd693dbbbeb99d2743d7ef9a81d4a149db9f30ff/tokenizer.json",
+          "bytes": 17082987,
+          "sha256": "cad551d5600a84242d0973327029452a1e3672ba6313c2a3c3d69c4310e12719"
+        }
+      ]
+    },
+    {
+      "id": "distiluse-multilingual",
+      "displayName": "distiluse multilingual",
+      "repo": "software-mansion/distiluse-base-multilingual-cased-v2-ExecuTorch",
+      "genre": "embed",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Sentence search in many languages.",
+        "ja": "多言語の文の検索。"
+      },
+      "engine": "executorch",
+      "executorch": "textEmbeddings.DISTILUSE_BASE_MULTILINGUAL_CASED_V2",
+      "license": "apache-2.0",
+      "revision": "2f3cfdd157b00a379309cab0f0d672f54490226c",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "xnnpack/distiluse_base_multilingual_cased_v2_xnnpack_8da4w.pte",
+          "url": "https://huggingface.co/software-mansion/distiluse-base-multilingual-cased-v2-ExecuTorch/resolve/2f3cfdd157b00a379309cab0f0d672f54490226c/xnnpack/distiluse_base_multilingual_cased_v2_xnnpack_8da4w.pte",
+          "bytes": 117181824,
+          "sha256": "e386995db8da6db8118d6ddee1e8130090b687aaa072fd53cc40a38b36176316"
+        },
+        {
+          "role": "tokenizer",
+          "name": "tokenizer.json",
+          "url": "https://huggingface.co/software-mansion/distiluse-base-multilingual-cased-v2-ExecuTorch/resolve/2f3cfdd157b00a379309cab0f0d672f54490226c/tokenizer.json",
+          "bytes": 2919615,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "id": "clip-vit-b32",
+      "displayName": "CLIP ViT-B/32",
+      "repo": "software-mansion/clip-vit-base-patch32-ExecuTorch",
+      "genre": "embed",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Find photos by words.",
+        "ja": "言葉で写真を探す。"
+      },
+      "engine": "executorch",
+      "executorch": "imageEmbeddings.CLIP_VIT_BASE_PATCH32",
+      "license": "mit",
+      "revision": "67c6b5eccc353e1b9ab35643d728c32bab983053",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "xnnpack/clip_vit_base_patch32_image_xnnpack_int8.pte",
+          "url": "https://huggingface.co/software-mansion/clip-vit-base-patch32-ExecuTorch/resolve/67c6b5eccc353e1b9ab35643d728c32bab983053/xnnpack/clip_vit_base_patch32_image_xnnpack_int8.pte",
+          "bytes": 95947264,
+          "sha256": "4bc4c3a737813a065f17e5a271443cafd667898b50c558b82df08cc85275a84f"
+        },
+        {
+          "role": "model",
+          "name": "xnnpack/clip_vit_base_patch32_text_xnnpack_int8.pte",
+          "url": "https://huggingface.co/software-mansion/clip-vit-base-patch32-ExecuTorch/resolve/67c6b5eccc353e1b9ab35643d728c32bab983053/xnnpack/clip_vit_base_patch32_text_xnnpack_int8.pte",
+          "bytes": 64353408,
+          "sha256": "d770290b59fda3c653e0b00f56bfc1705dd42c77f44f943b49b4fcb1ae2d0bc4"
+        },
+        {
+          "role": "tokenizer",
+          "name": "tokenizer.json",
+          "url": "https://huggingface.co/software-mansion/clip-vit-base-patch32-ExecuTorch/resolve/67c6b5eccc353e1b9ab35643d728c32bab983053/tokenizer.json",
+          "bytes": 2224112,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "id": "privacy-filter-openai",
+      "displayName": "Privacy Filter",
+      "repo": "software-mansion/openai-privacy-filter-ExecuTorch",
+      "genre": "guard",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Finds personal data in text.",
+        "ja": "文の中の個人情報を見つける。"
+      },
+      "engine": "executorch",
+      "executorch": "privacyFilter.OPENAI",
+      "license": "apache-2.0",
+      "revision": "6f1c6c1449a691b9fbcdfda87a93806dafe02578",
+      "revisionTag": "v1.0.0",
+      "files": [
+        {
+          "role": "model",
+          "name": "xnnpack/privacy_filter_openai_xnnpack_8da4w.pte",
+          "url": "https://huggingface.co/software-mansion/openai-privacy-filter-ExecuTorch/resolve/6f1c6c1449a691b9fbcdfda87a93806dafe02578/xnnpack/privacy_filter_openai_xnnpack_8da4w.pte",
+          "bytes": 1241699460,
+          "sha256": "afe0d622225538aa0d96afad41badf47d5c8624c3fd8bb948a5bc45099c480ff"
+        },
+        {
+          "role": "tokenizer",
+          "name": "tokenizer.json",
+          "url": "https://huggingface.co/software-mansion/openai-privacy-filter-ExecuTorch/resolve/6f1c6c1449a691b9fbcdfda87a93806dafe02578/tokenizer.json",
+          "bytes": 27868174,
+          "sha256": "0614fe83cadab421296e664e1f48f4261fa8fef6e03e63bb75c20f38e37d07d3"
+        }
+      ]
+    },
+    {
+      "id": "gemma4-omni-e2b",
+      "displayName": "Gemma 4 E2B omni",
+      "repo": "software-mansion/gemma-4-E2B-it-ExecuTorch",
+      "genre": "omni",
+      "minRamGB": 8,
+      "priority": "later",
+      "note": {
+        "en": "Talk to the phone by voice.",
+        "ja": "声で直接会話する。"
+      },
+      "engine": "executorch",
+      "executorch": "llm.GEMMA4_OMNI_E2B",
+      "license": "gemma",
+      "revision": "d52a71530b720048893ad5e76e971ae844fe8a01",
+      "revisionTag": "v0.11.1",
+      "files": [
+        {
+          "role": "model",
+          "name": "e2b/xnnpack/gemma_4_e2b_xnnpack_8da4w.pte",
+          "url": "https://huggingface.co/software-mansion/gemma-4-E2B-it-ExecuTorch/resolve/d52a71530b720048893ad5e76e971ae844fe8a01/e2b/xnnpack/gemma_4_e2b_xnnpack_8da4w.pte",
+          "bytes": 3619831168,
+          "sha256": "1435228cbea5e4c795355dcbb975b2d3a4ba747851a976a653f712830ce1ff27"
+        },
+        {
+          "role": "tokenizer",
+          "name": "e2b/tokenizer.json",
+          "url": "https://huggingface.co/software-mansion/gemma-4-E2B-it-ExecuTorch/resolve/d52a71530b720048893ad5e76e971ae844fe8a01/e2b/tokenizer.json",
+          "bytes": 32169868,
+          "sha256": "23f2c12a98a259a87ba6b24df2750aa238f8f688935a9a89e1ce1e86ef7f095a"
+        },
+        {
+          "role": "tokenizer",
+          "name": "e2b/tokenizer_config.json",
+          "url": "https://huggingface.co/software-mansion/gemma-4-E2B-it-ExecuTorch/resolve/d52a71530b720048893ad5e76e971ae844fe8a01/e2b/tokenizer_config.json",
+          "bytes": 22312,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "id": "irodori-tts-v4.1-small-mf",
+      "displayName": "irodori-TTS v4.1 Small MF",
+      "repo": "raratu/Onsei-iOS-Models",
+      "genre": "tts",
+      "minRamGB": 8,
+      "priority": "first",
+      "note": {
+        "en": "Japanese text to speech (verification 3).",
+        "ja": "日本語の読み上げ（検証 3）。"
+      },
+      "engine": "onnxruntime",
+      "license": "MIT (components: MIT, Apache-2.0)",
+      "revision": "158b33fdb7fe95753922586c76bc8640feafd897",
+      "files": [
+        {
+          "role": "model",
+          "name": "v4.1-small-mf/config.json",
+          "url": "https://huggingface.co/raratu/Onsei-iOS-Models/resolve/158b33fdb7fe95753922586c76bc8640feafd897/v4.1-small-mf/config.json",
+          "bytes": 2178,
+          "sha256": null
+        },
+        {
+          "role": "model",
+          "name": "v4.1-small-mf/context_kv.onnx",
+          "url": "https://huggingface.co/raratu/Onsei-iOS-Models/resolve/158b33fdb7fe95753922586c76bc8640feafd897/v4.1-small-mf/context_kv.onnx",
+          "bytes": 220370315,
+          "sha256": "e2a0851dab34612e1676a81316b6bc0de0ded6de27c78b8a740d6338c229adb3"
+        },
+        {
+          "role": "model",
+          "name": "v4.1-small-mf/dacvae_decode.onnx",
+          "url": "https://huggingface.co/raratu/Onsei-iOS-Models/resolve/158b33fdb7fe95753922586c76bc8640feafd897/v4.1-small-mf/dacvae_decode.onnx",
+          "bytes": 261400162,
+          "sha256": "48f55372b800130ce3f56895501fcb154bac486a9ac805da1c39ccd06e2d1e48"
+        },
+        {
+          "role": "model",
+          "name": "v4.1-small-mf/dacvae_encode.onnx",
+          "url": "https://huggingface.co/raratu/Onsei-iOS-Models/resolve/158b33fdb7fe95753922586c76bc8640feafd897/v4.1-small-mf/dacvae_encode.onnx",
+          "bytes": 109452758,
+          "sha256": "3ccc52d3a5b7af5a7f2ade7f187e277c6f7d457b609db2206ea25b8956b34169"
+        },
+        {
+          "role": "model",
+          "name": "v4.1-small-mf/dit_step.onnx",
+          "url": "https://huggingface.co/raratu/Onsei-iOS-Models/resolve/158b33fdb7fe95753922586c76bc8640feafd897/v4.1-small-mf/dit_step.onnx",
+          "bytes": 1272620087,
+          "sha256": "7861580d5306b1da480818f328e14ff437f2290485a87b2d1e55a79207637370"
+        },
+        {
+          "role": "model",
+          "name": "v4.1-small-mf/duration.onnx",
+          "url": "https://huggingface.co/raratu/Onsei-iOS-Models/resolve/158b33fdb7fe95753922586c76bc8640feafd897/v4.1-small-mf/duration.onnx",
+          "bytes": 87172678,
+          "sha256": "b807f0e9a3e86bce4fd4324db6da2ded1627f6af3ed155b918e249f2fde50809"
+        },
+        {
+          "role": "model",
+          "name": "v4.1-small-mf/speaker_encoder.onnx",
+          "url": "https://huggingface.co/raratu/Onsei-iOS-Models/resolve/158b33fdb7fe95753922586c76bc8640feafd897/v4.1-small-mf/speaker_encoder.onnx",
+          "bytes": 242880837,
+          "sha256": "ecfa3a47f0a5bde19a4fcdca46d27fe51da97fbf68897476dca313017931945f"
+        },
+        {
+          "role": "model",
+          "name": "v4.1-small-mf/text_encoder.onnx",
+          "url": "https://huggingface.co/raratu/Onsei-iOS-Models/resolve/158b33fdb7fe95753922586c76bc8640feafd897/v4.1-small-mf/text_encoder.onnx",
+          "bytes": 1272933729,
+          "sha256": "961efbf4b01e47114e75b62210f29db1568acf244308c7b8657c245061fc2f39"
+        },
+        {
+          "role": "model",
+          "name": "v4.1-small-mf/tokenizer/tokenizer.json",
+          "url": "https://huggingface.co/raratu/Onsei-iOS-Models/resolve/158b33fdb7fe95753922586c76bc8640feafd897/v4.1-small-mf/tokenizer/tokenizer.json",
+          "bytes": 6718495,
+          "sha256": null
+        },
+        {
+          "role": "model",
+          "name": "v4.1-small-mf/tokenizer/tokenizer_config.json",
+          "url": "https://huggingface.co/raratu/Onsei-iOS-Models/resolve/158b33fdb7fe95753922586c76bc8640feafd897/v4.1-small-mf/tokenizer/tokenizer_config.json",
+          "bytes": 668,
+          "sha256": null
         }
       ]
     }

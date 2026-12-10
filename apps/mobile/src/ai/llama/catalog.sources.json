@@ -1,5 +1,5 @@
 {
-  "_comment": "ダウンロードできる GGUF の一覧の元。scripts/build-model-catalog.mjs がリビジョン、サイズ、sha256 を Hugging Face から引いて catalog.json を作る。Ember と FeedOwn の一覧から始めた。 license もモデルカードから取る。",
+  "_comment": "搭載する予定のモデルの一覧の元（llama.rn、executorch、ONNX Runtime）。scripts/build-model-catalog.mjs がリビジョン、サイズ、sha256、ライセンスを Hugging Face から引いて catalog.json を作る。priority は企画書のジャンル表の優先度（first: 最初から、early: 早めに、later: 後で）。非商用と AGPL のモデル（YOLO26、FastSAM、Hammer 2.1、Reverb-TTS、RMBG など）は入れない。",
   "models": [
     {
       "id": "qwen3-0.6b-q4km",
@@ -16,7 +16,8 @@
       "note": {
         "en": "Smallest. For a quick check that the device runs models.",
         "ja": "最小。端末でモデルが動くかの確認に。"
-      }
+      },
+      "priority": "first"
     },
     {
       "id": "lfm2.5-1.2b-instruct-q4km",
@@ -38,7 +39,8 @@
       "note": {
         "en": "Light and fast. General use.",
         "ja": "軽くて速い。汎用。"
-      }
+      },
+      "priority": "first"
     },
     {
       "id": "lfm2.5-1.2b-jp-q4km",
@@ -60,7 +62,8 @@
       "note": {
         "en": "Japanese-tuned LFM2.5.",
         "ja": "日本語向けの LFM2.5。"
-      }
+      },
+      "priority": "first"
     },
     {
       "id": "lfm3-1.7b-q4km",
@@ -82,7 +85,8 @@
       "note": {
         "en": "Next generation after LFM2.5.",
         "ja": "LFM2.5 の次の世代。"
-      }
+      },
+      "priority": "first"
     },
     {
       "id": "gemma3-1b-it-q4km",
@@ -99,7 +103,8 @@
       "note": {
         "en": "Light. Multilingual.",
         "ja": "軽量。多言語。"
-      }
+      },
+      "priority": "first"
     },
     {
       "id": "qwen3.5-0.8b-q4km",
@@ -116,7 +121,8 @@
       "note": {
         "en": "Very light Qwen.",
         "ja": "とても軽い Qwen。"
-      }
+      },
+      "priority": "first"
     },
     {
       "id": "qwen3.5-2b-q4km",
@@ -133,7 +139,8 @@
       "note": {
         "en": "Light Qwen. Good enough for summaries.",
         "ja": "軽い Qwen。要約なら十分。"
-      }
+      },
+      "priority": "first"
     },
     {
       "id": "qwen3.5-4b-q4km",
@@ -150,7 +157,8 @@
       "note": {
         "en": "More accurate. For 8 GB+ devices.",
         "ja": "高精度。8GB 以上の端末向け。"
-      }
+      },
+      "priority": "first"
     },
     {
       "id": "qwen3.5-9b-q4km",
@@ -167,7 +175,8 @@
       "note": {
         "en": "Largest dense model here. For 12 GB devices.",
         "ja": "この一覧で最大の dense モデル。12GB の端末向け。"
-      }
+      },
+      "priority": "first"
     },
     {
       "id": "gemma4-e2b-it-q4km",
@@ -193,7 +202,8 @@
       "note": {
         "en": "Reads images. Smarter than Gemma 3 1B.",
         "ja": "画像を読める。Gemma 3 1B より賢い。"
-      }
+      },
+      "priority": "first"
     },
     {
       "id": "gemma4-e4b-it-q4km",
@@ -219,7 +229,8 @@
       "note": {
         "en": "Reads images. Larger Gemma 4.",
         "ja": "画像を読める。大きいほうの Gemma 4。"
-      }
+      },
+      "priority": "first"
     },
     {
       "id": "hy-mt2-1.8b-q4km",
@@ -242,7 +253,120 @@
       "note": {
         "en": "Translation only.",
         "ja": "翻訳専用。"
+      },
+      "priority": "first"
+    },
+    {
+      "id": "hy-mt3-1.8b-q4km",
+      "displayName": "Hy-MT3 1.8B",
+      "repo": "tencent/Hy-MT3-1.8B-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "Hy-MT3-1.8B-Q4_K_M.gguf"
+        }
+      ],
+      "genre": "translate",
+      "minRamGB": 4,
+      "priority": "first",
+      "note": {
+        "en": "Translation, successor of Hy-MT2.",
+        "ja": "翻訳。Hy-MT2 の後継。"
       }
+    },
+    {
+      "id": "hy-mt3-7b-q4km",
+      "displayName": "Hy-MT3 7B",
+      "repo": "tencent/Hy-MT3-7B-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "Hy-MT3-7B-Q4_K_M.gguf"
+        }
+      ],
+      "genre": "translate",
+      "minRamGB": 12,
+      "priority": "first",
+      "note": {
+        "en": "Higher-quality translation.",
+        "ja": "より質の高い翻訳。"
+      }
+    },
+    {
+      "id": "hy-mt3-30b-a3b-q4km",
+      "displayName": "Hy-MT3 30B-A3B",
+      "repo": "tencent/Hy-MT3-30B-A3B-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "Hy-MT3-30B-A3B-Q4_K_M.gguf"
+        }
+      ],
+      "genre": "translate",
+      "minRamGB": 8,
+      "priority": "first",
+      "note": {
+        "en": "Large MoE translation, read from flash (like 35B-A3B).",
+        "ja": "大型の MoE 翻訳。35B-A3B と同じくフラッシュから読む。"
+      },
+      "moe": true
+    },
+    {
+      "id": "plamo3-translate-0.8b-q4km",
+      "displayName": "PLaMo 3 Translate 0.8B",
+      "repo": "pfnet/plamo-3-translate-0.8b-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "plamo-3-translate-0.8b-Q4_K_M.gguf"
+        }
+      ],
+      "genre": "translate",
+      "minRamGB": 4,
+      "priority": "first",
+      "note": {
+        "en": "Japanese-English translation. PLaMo Community License: commercial use needs prior registration with PFN, revenue under 1 billion yen, \"Built with PLaMo\" shown in the app, and its end-user conditions in our terms.",
+        "ja": "日英翻訳。PLaMo コミュニティライセンス。商用には PFN への事前登録、売上 10 億円以下、アプリ内の「Built with PLaMo」表示、利用規約への利用者向け条件の記載が要る。"
+      },
+      "licenseAction": "register"
+    },
+    {
+      "id": "plamo3-translate-2b-q4km",
+      "displayName": "PLaMo 3 Translate 2B",
+      "repo": "pfnet/plamo-3-translate-2b-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "plamo-3-translate-2b-Q4_K_M.gguf"
+        }
+      ],
+      "genre": "translate",
+      "minRamGB": 6,
+      "priority": "first",
+      "note": {
+        "en": "Japanese-English translation. PLaMo Community License: commercial use needs prior registration with PFN, revenue under 1 billion yen, \"Built with PLaMo\" shown in the app, and its end-user conditions in our terms.",
+        "ja": "日英翻訳。PLaMo コミュニティライセンス。商用には PFN への事前登録、売上 10 億円以下、アプリ内の「Built with PLaMo」表示、利用規約への利用者向け条件の記載が要る。"
+      },
+      "licenseAction": "register"
+    },
+    {
+      "id": "plamo3-translate-8b-q4km",
+      "displayName": "PLaMo 3 Translate 8B",
+      "repo": "pfnet/plamo-3-translate-8b-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "plamo-3-translate-8b-Q4_K_M.gguf"
+        }
+      ],
+      "genre": "translate",
+      "minRamGB": 12,
+      "priority": "first",
+      "note": {
+        "en": "Japanese-English translation. PLaMo Community License: commercial use needs prior registration with PFN, revenue under 1 billion yen, \"Built with PLaMo\" shown in the app, and its end-user conditions in our terms.",
+        "ja": "日英翻訳。PLaMo コミュニティライセンス。商用には PFN への事前登録、売上 10 億円以下、アプリ内の「Built with PLaMo」表示、利用規約への利用者向け条件の記載が要る。"
+      },
+      "licenseAction": "register"
     },
     {
       "id": "d1-omni-600m-q8",
@@ -264,7 +388,8 @@
       "note": {
         "en": "Answers typed questions about an image or audio in one pass.",
         "ja": "画像や音声についての問いに 1 回で答える。"
-      }
+      },
+      "priority": "first"
     },
     {
       "id": "d1-2b-q4km",
@@ -282,7 +407,8 @@
       "note": {
         "en": "Answers typed questions about text in one pass.",
         "ja": "文章についての問いに 1 回で答える。"
-      }
+      },
+      "priority": "first"
     },
     {
       "id": "bge-m3-zeroshot-v2-q4km",
@@ -300,7 +426,8 @@
       "note": {
         "en": "Zero-shot classifier. Does not generate text.",
         "ja": "ゼロショット分類。文章は作らない。"
-      }
+      },
+      "priority": "early"
     },
     {
       "id": "bge-m3-q4km",
@@ -318,7 +445,8 @@
       "note": {
         "en": "Sentence embeddings (1024 dims).",
         "ja": "文の埋め込み（1024 次元）。"
-      }
+      },
+      "priority": "early"
     },
     {
       "id": "qwen3.5-35b-a3b-q4km",
@@ -336,7 +464,8 @@
       "note": {
         "en": "35B MoE (3B active). Streams weights from flash. ~22 GB.",
         "ja": "35B の MoE（動くのは 3B 分）。重みをフラッシュから読む。約 22GB。"
-      }
+      },
+      "priority": "first"
     },
     {
       "id": "qwen4-35b-a3b-ud-q4km",
@@ -358,7 +487,882 @@
       "note": {
         "en": "35B MoE (3B active), split GGUF. ~35 GB.",
         "ja": "35B の MoE（動くのは 3B 分）。分割 GGUF。約 35GB。"
+      },
+      "priority": "first"
+    },
+    {
+      "id": "smolvlm2-500m-q8",
+      "displayName": "SmolVLM2 500M",
+      "repo": "ggml-org/SmolVLM2-500M-Video-Instruct-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "SmolVLM2-500M-Video-Instruct-Q8_0.gguf"
+        },
+        {
+          "role": "mmproj",
+          "path": "mmproj-SmolVLM2-500M-Video-Instruct-Q8_0.gguf"
+        }
+      ],
+      "genre": "vlm",
+      "minRamGB": 4,
+      "priority": "first",
+      "note": {
+        "en": "Tiny image reader. Runs on any phone.",
+        "ja": "小さい画像読み。どの端末でも動く。"
       }
+    },
+    {
+      "id": "smolvlm2-2.2b-q4km",
+      "displayName": "SmolVLM2 2.2B",
+      "repo": "ggml-org/SmolVLM2-2.2B-Instruct-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "SmolVLM2-2.2B-Instruct-Q4_K_M.gguf"
+        },
+        {
+          "role": "mmproj",
+          "path": "mmproj-SmolVLM2-2.2B-Instruct-Q8_0.gguf"
+        }
+      ],
+      "genre": "vlm",
+      "minRamGB": 6,
+      "priority": "first",
+      "note": {
+        "en": "Image and short-video questions.",
+        "ja": "画像と短い動画に答える。"
+      }
+    },
+    {
+      "id": "lfm2.5-vl-450m-q4km",
+      "displayName": "LFM2.5-VL 450M",
+      "repo": "LiquidAI/LFM2.5-VL-450M-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "LFM2.5-VL-450M-Q4_K_M.gguf"
+        },
+        {
+          "role": "mmproj",
+          "path": "mmproj-LFM2.5-VL-450m-F16.gguf"
+        }
+      ],
+      "genre": "vlm",
+      "minRamGB": 4,
+      "priority": "first",
+      "note": {
+        "en": "Very fast image reader.",
+        "ja": "とても速い画像読み。"
+      }
+    },
+    {
+      "id": "lfm2.5-vl-1.6b-q4km",
+      "displayName": "LFM2.5-VL 1.6B",
+      "repo": "LiquidAI/LFM2.5-VL-1.6B-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "LFM2.5-VL-1.6B-Q4_K_M.gguf"
+        },
+        {
+          "role": "mmproj",
+          "path": "mmproj-LFM2.5-VL-1.6b-Q8_0.gguf"
+        }
+      ],
+      "genre": "vlm",
+      "minRamGB": 6,
+      "priority": "first",
+      "note": {
+        "en": "Fast image reader with better answers.",
+        "ja": "速くて答えも良い画像読み。"
+      }
+    },
+    {
+      "id": "lfm3-vl-2b-q4km",
+      "displayName": "LFM3-VL 2B",
+      "repo": "LiquidAI/LFM3-VL-2B-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "LFM3-VL-2B-Q4_K_M.gguf"
+        },
+        {
+          "role": "mmproj",
+          "path": "mmproj-LFM3-VL-2B-Q8_0.gguf"
+        }
+      ],
+      "genre": "vlm",
+      "minRamGB": 6,
+      "priority": "first",
+      "note": {
+        "en": "Newest Liquid image model.",
+        "ja": "Liquid の新しい画像モデル。"
+      }
+    },
+    {
+      "id": "qwen3-vl-2b-q4km",
+      "displayName": "Qwen3-VL 2B",
+      "repo": "Qwen/Qwen3-VL-2B-Instruct-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "Qwen3VL-2B-Instruct-Q4_K_M.gguf"
+        },
+        {
+          "role": "mmproj",
+          "path": "mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf"
+        }
+      ],
+      "genre": "vlm",
+      "minRamGB": 6,
+      "priority": "first",
+      "note": {
+        "en": "Reads text in photos in many languages.",
+        "ja": "写真の文字を多言語で読む。"
+      }
+    },
+    {
+      "id": "qwen3-vl-4b-q4km",
+      "displayName": "Qwen3-VL 4B",
+      "repo": "Qwen/Qwen3-VL-4B-Instruct-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "Qwen3VL-4B-Instruct-Q4_K_M.gguf"
+        },
+        {
+          "role": "mmproj",
+          "path": "mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf"
+        }
+      ],
+      "genre": "vlm",
+      "minRamGB": 8,
+      "priority": "first",
+      "note": {
+        "en": "Main model for photo translation.",
+        "ja": "写真の翻訳の本命。"
+      }
+    },
+    {
+      "id": "moondream2-f16",
+      "displayName": "Moondream 2",
+      "repo": "ggml-org/moondream2-20250414-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "moondream2-text-model-f16_ct-vicuna.gguf"
+        },
+        {
+          "role": "mmproj",
+          "path": "moondream2-mmproj-f16-20250414.gguf"
+        }
+      ],
+      "genre": "vlm",
+      "minRamGB": 8,
+      "priority": "early",
+      "note": {
+        "en": "\"What is this?\" and pointing at things.",
+        "ja": "「これ何？」と位置の指し示し。"
+      }
+    },
+    {
+      "id": "internvl3-1b-q8",
+      "displayName": "InternVL3 1B",
+      "repo": "ggml-org/InternVL3-1B-Instruct-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "InternVL3-1B-Instruct-Q8_0.gguf"
+        },
+        {
+          "role": "mmproj",
+          "path": "mmproj-InternVL3-1B-Instruct-Q8_0.gguf"
+        }
+      ],
+      "genre": "vlm",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Charts and documents.",
+        "ja": "図表や文書。"
+      }
+    },
+    {
+      "id": "granite-docling-258m-q8",
+      "displayName": "Granite Docling 258M",
+      "repo": "ggml-org/granite-docling-258M-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "granite-docling-258M-Q8_0.gguf"
+        },
+        {
+          "role": "mmproj",
+          "path": "mmproj-granite-docling-258M-Q8_0.gguf"
+        }
+      ],
+      "genre": "ocr",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Turns documents and receipts into text.",
+        "ja": "文書やレシートを文字にする。"
+      }
+    },
+    {
+      "id": "paddleocr-vl-1.8",
+      "displayName": "PaddleOCR-VL 1.8",
+      "repo": "PaddlePaddle/PaddleOCR-VL-1.8-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "PaddleOCR-VL-1.8-GGUF.gguf"
+        },
+        {
+          "role": "mmproj",
+          "path": "PaddleOCR-VL-1.8-GGUF-mmproj.gguf"
+        }
+      ],
+      "genre": "ocr",
+      "minRamGB": 6,
+      "priority": "early",
+      "note": {
+        "en": "Document reading, many languages.",
+        "ja": "多言語の文書読み取り。"
+      }
+    },
+    {
+      "id": "unlimited-svg-q5km",
+      "displayName": "Unlimited-SVG",
+      "repo": "Pragmaticl/Unlimited-SVG-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "Unlimited-SVG-Q5_K_M.gguf"
+        },
+        {
+          "role": "mmproj",
+          "path": "mmproj-Unlimited-SVG-BF16.gguf"
+        }
+      ],
+      "genre": "svg",
+      "minRamGB": 8,
+      "priority": "early",
+      "requiresPatch": "llama.cpp-unlimited-svg.patch",
+      "note": {
+        "en": "Turns a picture (diagram, icon, logo) into SVG. Needs a llama.cpp patch (in the repo), so it does not run on llama.rn as is. Prompt \" SVG:\", template deepseek-ocr, greedy; Q5_K_M was the most reliable in tests.",
+        "ja": "絵（図、アイコン、ロゴ）を SVG にする。llama.cpp のパッチ（リポジトリにある）が要るので、llama.rn ではそのままでは動かない。プロンプトは \" SVG:\"、テンプレートは deepseek-ocr、貪欲法。試した中では Q5_K_M が一番安定。"
+      }
+    },
+    {
+      "id": "functiongemma-270m-q4km",
+      "displayName": "FunctionGemma 270M",
+      "repo": "unsloth/functiongemma-270m-it-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "functiongemma-270m-it-Q4_K_M.gguf"
+        }
+      ],
+      "genre": "function",
+      "minRamGB": 4,
+      "priority": "later",
+      "note": {
+        "en": "Turns words into app actions.",
+        "ja": "言葉をアプリの操作に変える。"
+      }
+    },
+    {
+      "id": "shieldgemma-2b-q4k",
+      "displayName": "ShieldGemma 2B",
+      "repo": "legraphista/shieldgemma-2b-IMat-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "shieldgemma-2b.Q4_K.gguf"
+        }
+      ],
+      "genre": "guard",
+      "minRamGB": 6,
+      "priority": "early",
+      "note": {
+        "en": "Flags harmful prompts (e.g. before image generation).",
+        "ja": "有害な指示を見つける（画像生成の前など）。"
+      },
+      "runtime": "completion"
+    },
+    {
+      "id": "embeddinggemma-300m-q8",
+      "displayName": "EmbeddingGemma 300M",
+      "repo": "ggml-org/embeddinggemma-300M-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "embeddinggemma-300M-Q8_0.gguf"
+        }
+      ],
+      "genre": "embed",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Search photos and notes by meaning.",
+        "ja": "写真やメモを意味で探す。"
+      },
+      "runtime": "embedding",
+      "licenseOverride": "gemma"
+    },
+    {
+      "id": "whisper-tiny",
+      "displayName": "Whisper tiny",
+      "repo": "software-mansion/whisper-tiny-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "xnnpack/whisper_tiny_xnnpack_int8.pte"
+        },
+        {
+          "role": "tokenizer",
+          "path": "tokenizer.json"
+        }
+      ],
+      "genre": "stt",
+      "minRamGB": 4,
+      "priority": "first",
+      "note": {
+        "en": "Speech to text, smallest.",
+        "ja": "文字起こし。一番小さい。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "speechToText.WHISPER"
+    },
+    {
+      "id": "whisper-base",
+      "displayName": "Whisper base",
+      "repo": "software-mansion/whisper-base-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "xnnpack/whisper_base_xnnpack_int8.pte"
+        },
+        {
+          "role": "tokenizer",
+          "path": "tokenizer.json"
+        }
+      ],
+      "genre": "stt",
+      "minRamGB": 4,
+      "priority": "first",
+      "note": {
+        "en": "Speech to text.",
+        "ja": "文字起こし。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "speechToText.WHISPER"
+    },
+    {
+      "id": "whisper-small",
+      "displayName": "Whisper small",
+      "repo": "software-mansion/whisper-small-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "xnnpack/whisper_small_xnnpack_int8.pte"
+        },
+        {
+          "role": "tokenizer",
+          "path": "tokenizer.json"
+        }
+      ],
+      "genre": "stt",
+      "minRamGB": 6,
+      "priority": "first",
+      "note": {
+        "en": "Speech to text, best Japanese of the three.",
+        "ja": "文字起こし。3 つの中で日本語が一番良い。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "speechToText.WHISPER"
+    },
+    {
+      "id": "qwen3-asr-0.6b",
+      "displayName": "Qwen3-ASR 0.6B",
+      "repo": "software-mansion/Qwen3-ASR-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "0_6b/xnnpack/qwen3_asr_0_6b_xnnpack_8da4w.pte"
+        },
+        {
+          "role": "tokenizer",
+          "path": "0_6b/tokenizer.json"
+        }
+      ],
+      "genre": "stt",
+      "minRamGB": 6,
+      "priority": "first",
+      "note": {
+        "en": "Speech to text, newer model.",
+        "ja": "文字起こし。新しいモデル。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "speechToText.QWEN3_ASR"
+    },
+    {
+      "id": "kokoro-82m-en",
+      "displayName": "Kokoro 82M (English)",
+      "repo": "software-mansion/Kokoro-82M-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "xnnpack/standard/"
+        },
+        {
+          "role": "phonemizer",
+          "path": "phonemizer/en-us/"
+        },
+        {
+          "role": "voice",
+          "path": "voices/af_heart.bin"
+        },
+        {
+          "role": "voice",
+          "path": "voices/am_michael.bin"
+        }
+      ],
+      "genre": "tts",
+      "minRamGB": 4,
+      "priority": "first",
+      "note": {
+        "en": "English text to speech. No Japanese.",
+        "ja": "英語の読み上げ。日本語はない。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "textToSpeech.KOKORO"
+    },
+    {
+      "id": "supertonic",
+      "displayName": "Supertonic",
+      "repo": "software-mansion/supertonic-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "xnnpack/duration_predictor_xnnpack_fp32.pte"
+        },
+        {
+          "role": "model",
+          "path": "xnnpack/text_encoder_xnnpack_fp32.pte"
+        },
+        {
+          "role": "model",
+          "path": "xnnpack/vector_estimator_xnnpack_int8.pte"
+        },
+        {
+          "role": "model",
+          "path": "xnnpack/vocoder_xnnpack_int8.pte"
+        },
+        {
+          "role": "model",
+          "path": "xnnpack/config.json"
+        },
+        {
+          "role": "tokenizer",
+          "path": "unicode_indexer.json"
+        },
+        {
+          "role": "voice",
+          "path": "voice_styles/"
+        }
+      ],
+      "genre": "tts",
+      "minRamGB": 4,
+      "priority": "first",
+      "note": {
+        "en": "Text to speech with Japanese. Backup if irodori is too slow.",
+        "ja": "日本語もある読み上げ。irodori が遅いときの代わり。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "textToSpeech.SUPERTONIC"
+    },
+    {
+      "id": "sdxs-512-dreamshaper",
+      "displayName": "SDXS-512 DreamShaper",
+      "repo": "software-mansion/sdxs-512-dreamshaper-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "xnnpack/sdxs_512_dreamshaper_xnnpack_int8.pte"
+        },
+        {
+          "role": "tokenizer",
+          "path": "tokenizer.json"
+        }
+      ],
+      "genre": "image-gen",
+      "minRamGB": 6,
+      "priority": "early",
+      "note": {
+        "en": "Image from a prompt. Needs the safety filter.",
+        "ja": "プロンプトから画像。安全フィルタが前提。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "textToImage.SDXS_512_DREAMSHAPER"
+    },
+    {
+      "id": "u2netp",
+      "displayName": "U2NetP",
+      "repo": "software-mansion/U2NetP-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "xnnpack/u2netp_xnnpack_int8.pte"
+        }
+      ],
+      "genre": "segment",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Cuts out the main subject.",
+        "ja": "主役を切り抜く。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "semanticSegmentation.U2NETP"
+    },
+    {
+      "id": "selfie-segmentation",
+      "displayName": "MediaPipe Selfie",
+      "repo": "software-mansion/MediaPipe-Selfie-Segmentation-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "xnnpack/selfie_segmentation_xnnpack_fp32.pte"
+        }
+      ],
+      "genre": "segment",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Cuts out people.",
+        "ja": "人を切り抜く。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "semanticSegmentation.SELFIE_SEGMENTATION"
+    },
+    {
+      "id": "rfdetr-seg-nano",
+      "displayName": "RF-DETR Seg nano",
+      "repo": "software-mansion/rf-detr-seg-nano-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "xnnpack/rfdetr_nano_xnnpack_int8.pte"
+        }
+      ],
+      "genre": "segment",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Cuts out the object you tap.",
+        "ja": "タップした物を切り抜く。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "instanceSegmentation.RFDETR_NANO"
+    },
+    {
+      "id": "rfdetr-nano",
+      "displayName": "RF-DETR nano",
+      "repo": "software-mansion/rf-detr-nano-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "xnnpack/rfdetr_nano_xnnpack_int8.pte"
+        }
+      ],
+      "genre": "detect",
+      "minRamGB": 4,
+      "priority": "later",
+      "note": {
+        "en": "Boxes around objects in the camera.",
+        "ja": "カメラの物に枠を付ける。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "objectDetection.RFDETR_NANO"
+    },
+    {
+      "id": "depth-anything-v2-small",
+      "displayName": "Depth Anything V2 Small",
+      "repo": "software-mansion/Depth-Anything-V2-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "small/xnnpack/depth_anything_v2_small_xnnpack_int8.pte"
+        }
+      ],
+      "genre": "depth",
+      "minRamGB": 4,
+      "priority": "later",
+      "note": {
+        "en": "Depth from one photo.",
+        "ja": "写真 1 枚から奥行き。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "depthEstimation.DEPTH_ANYTHING_V2_SMALL"
+    },
+    {
+      "id": "depth-anything-v3-small",
+      "displayName": "Depth Anything 3 Small",
+      "repo": "software-mansion/Depth-Anything-3-Small-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "small/xnnpack/depth_anything_v3_small_xnnpack_int8.pte"
+        }
+      ],
+      "genre": "depth",
+      "minRamGB": 4,
+      "priority": "later",
+      "note": {
+        "en": "Depth from one photo, newer.",
+        "ja": "写真 1 枚から奥行き。新しい版。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "depthEstimation.DEPTH_ANYTHING_V3_SMALL"
+    },
+    {
+      "id": "zipdepth-base",
+      "displayName": "ZipDepth",
+      "repo": "software-mansion/ZipDepth-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "base/xnnpack/zipdepth_base_384_xnnpack_fp32.pte"
+        }
+      ],
+      "genre": "depth",
+      "minRamGB": 4,
+      "priority": "later",
+      "note": {
+        "en": "Fast depth.",
+        "ja": "速い奥行き推定。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "depthEstimation.ZIPDEPTH_BASE"
+    },
+    {
+      "id": "migan-512",
+      "displayName": "MI-GAN 512",
+      "repo": "software-mansion/MI-GAN-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "xnnpack/512/migan_512_xnnpack_fp16.pte"
+        }
+      ],
+      "genre": "inpaint",
+      "minRamGB": 4,
+      "priority": "later",
+      "note": {
+        "en": "Erases part of a photo.",
+        "ja": "写真の一部を消す。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "inpainting.MIGAN"
+    },
+    {
+      "id": "pp-ocrv6",
+      "displayName": "PP-OCRv6",
+      "repo": "software-mansion/PP-OCRv6-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "xnnpack/pp_ocrv6_xnnpack_int8.pte"
+        },
+        {
+          "role": "tokenizer",
+          "path": "charset.json"
+        }
+      ],
+      "genre": "ocr",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Classic OCR, to race against VLMs.",
+        "ja": "昔ながらの OCR。VLM との速さ比べ。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "ocr.PADDLE"
+    },
+    {
+      "id": "paraphrase-multilingual-minilm",
+      "displayName": "Multilingual MiniLM",
+      "repo": "software-mansion/paraphrase-multilingual-MiniLM-L12-v2-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "xnnpack/paraphrase_multilingual_minilm_l12_v2_xnnpack_8da4w.pte"
+        },
+        {
+          "role": "tokenizer",
+          "path": "tokenizer.json"
+        }
+      ],
+      "genre": "embed",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Sentence search in many languages.",
+        "ja": "多言語の文の検索。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "textEmbeddings.PARAPHRASE_MULTILINGUAL_MINILM_L12_V2"
+    },
+    {
+      "id": "distiluse-multilingual",
+      "displayName": "distiluse multilingual",
+      "repo": "software-mansion/distiluse-base-multilingual-cased-v2-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "xnnpack/distiluse_base_multilingual_cased_v2_xnnpack_8da4w.pte"
+        },
+        {
+          "role": "tokenizer",
+          "path": "tokenizer.json"
+        }
+      ],
+      "genre": "embed",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Sentence search in many languages.",
+        "ja": "多言語の文の検索。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "textEmbeddings.DISTILUSE_BASE_MULTILINGUAL_CASED_V2"
+    },
+    {
+      "id": "clip-vit-b32",
+      "displayName": "CLIP ViT-B/32",
+      "repo": "software-mansion/clip-vit-base-patch32-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "xnnpack/clip_vit_base_patch32_image_xnnpack_int8.pte"
+        },
+        {
+          "role": "model",
+          "path": "xnnpack/clip_vit_base_patch32_text_xnnpack_int8.pte"
+        },
+        {
+          "role": "tokenizer",
+          "path": "tokenizer.json"
+        }
+      ],
+      "genre": "embed",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Find photos by words.",
+        "ja": "言葉で写真を探す。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "imageEmbeddings.CLIP_VIT_BASE_PATCH32"
+    },
+    {
+      "id": "privacy-filter-openai",
+      "displayName": "Privacy Filter",
+      "repo": "software-mansion/openai-privacy-filter-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "xnnpack/privacy_filter_openai_xnnpack_8da4w.pte"
+        },
+        {
+          "role": "tokenizer",
+          "path": "tokenizer.json"
+        }
+      ],
+      "genre": "guard",
+      "minRamGB": 4,
+      "priority": "early",
+      "note": {
+        "en": "Finds personal data in text.",
+        "ja": "文の中の個人情報を見つける。"
+      },
+      "engine": "executorch",
+      "revision": "v1.0.0",
+      "executorch": "privacyFilter.OPENAI"
+    },
+    {
+      "id": "gemma4-omni-e2b",
+      "displayName": "Gemma 4 E2B omni",
+      "repo": "software-mansion/gemma-4-E2B-it-ExecuTorch",
+      "files": [
+        {
+          "role": "model",
+          "path": "e2b/xnnpack/gemma_4_e2b_xnnpack_8da4w.pte"
+        },
+        {
+          "role": "tokenizer",
+          "path": "e2b/tokenizer.json"
+        },
+        {
+          "role": "tokenizer",
+          "path": "e2b/tokenizer_config.json"
+        }
+      ],
+      "genre": "omni",
+      "minRamGB": 8,
+      "priority": "later",
+      "note": {
+        "en": "Talk to the phone by voice.",
+        "ja": "声で直接会話する。"
+      },
+      "engine": "executorch",
+      "revision": "v0.11.1",
+      "executorch": "llm.GEMMA4_OMNI_E2B"
+    },
+    {
+      "id": "irodori-tts-v4.1-small-mf",
+      "displayName": "irodori-TTS v4.1 Small MF",
+      "repo": "raratu/Onsei-iOS-Models",
+      "files": [
+        {
+          "role": "model",
+          "path": "v4.1-small-mf/"
+        }
+      ],
+      "genre": "tts",
+      "minRamGB": 8,
+      "priority": "first",
+      "note": {
+        "en": "Japanese text to speech (verification 3).",
+        "ja": "日本語の読み上げ（検証 3）。"
+      },
+      "engine": "onnxruntime",
+      "exclude": [
+        "v4.1-small-mf/native_decoder/"
+      ],
+      "licenseOverride": "MIT (components: MIT, Apache-2.0)"
     }
   ]
 }

@@ -1,0 +1,8 @@
+{
+  "name": "device-stats",
+  "version": "0.1.0",
+  "description": "Memory, battery and thermal readings for Hibana's verification screen",
+  "main": "index.js",
+  "license": "MIT",
+  "private": true
+}

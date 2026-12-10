@@ -1,0 +1,61 @@
+# 検証用の画面（Verify Lab）を開き、Qwen3 0.6B で読み込みと 2 種類のプロンプトを測る。
+# シミュレーター向け（小さいモデルだけ）。モデルが未ダウンロードなら先に落とす。
+#   maestro test apps/mobile/.maestro/verify-lab.yaml
+appId: net.votepurchase.hibana
+---
+- tapOn: ".*5 of 5"
+# 前回の実行で開いたままなら、そのまま使う
+- runFlow:
+    when:
+      notVisible: "Device"
+    commands:
+      - scrollUntilVisible:
+          element: "Open Verify Lab.*"
+      - tapOn: "Open Verify Lab.*"
+- scrollUntilVisible:
+    element: "Device"
+    direction: UP
+- assertVisible: "app .* MB · avail .*"
+- tapOn: "Text"
+- tapOn: "Qwen3 0.6B · .*"
+- runFlow:
+    when:
+      visible: "not downloaded.*"
+    commands:
+      - tapOn: "Download"
+      - extendedWaitUntil:
+          visible: "downloaded ·.*"
+          timeout: 600000
+- scrollUntilVisible:
+    element: "Verify"
+    centerElement: true
+- tapOn: "Verify"
+- extendedWaitUntil:
+    visible: ".*verify OK.*"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Load"
+    centerElement: true
+- tapOn: "Load"
+- extendedWaitUntil:
+    visible: "loaded: .*"
+    timeout: 120000
+- scrollUntilVisible:
+    element: "Short"
+    centerElement: true
+- tapOn: "Short"
+- extendedWaitUntil:
+    visible: ".*\\| short \\|.*"
+    timeout: 120000
+- tapOn: "~1500 tok"
+- extendedWaitUntil:
+    visible: ".*\\| long \\|.*"
+    timeout: 300000
+- takeScreenshot: verify-lab
+- scrollUntilVisible:
+    element: "Release"
+    centerElement: true
+- tapOn: "Release"
+- extendedWaitUntil:
+    visible: ".*\\| release \\|.*"
+    timeout: 30000

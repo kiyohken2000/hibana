@@ -54,8 +54,14 @@ const toModel = (entry) => ({
     TIER_BY_GB[entry.minRamGB] ?? entry.minRamGB * 0.875 * 1024 ** 3,
 })
 
-// ダウンロードできるモデルの一覧
-export const LLAMA_MODELS = catalog.models.map(toModel)
+// 搭載する予定のモデル全部（llama.rn、executorch、ONNX Runtime）。engine で分かれる。
+export const ALL_MODELS = catalog.models.map(toModel)
+
+// llama.rn で動かすモデル
+export const LLAMA_MODELS = ALL_MODELS.filter((m) => m.engine === 'llama.rn')
+
+export const modelsOfEngine = (engine) =>
+  ALL_MODELS.filter((m) => m.engine === engine)
 
 export function findModel(id) {
   return LLAMA_MODELS.find((m) => m.id === id) ?? null

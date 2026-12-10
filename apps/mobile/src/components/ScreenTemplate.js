@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { StyleSheet, StatusBar, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from "../theme";
 import LoadingScreen from "./LoadingScreen";
@@ -7,7 +7,9 @@ import ErrorScreen from "./ErrorScreen";
 import EmptyScreen from "./EmptyScreen";
 
 export default function ScreenTemplate(props) {
-  const { isLoading, isError, color, isEmpty } = props
+  // タブの画面はヘッダーを出さないので、上の安全領域もここで空ける。
+  // ヘッダーのある画面（スタックで積んだ画面）は edges から 'top' を外す。
+  const { isLoading, isError, isEmpty, edges = ['top', 'right', 'left'] } = props
 
   if(isLoading) {
     return <LoadingScreen />
@@ -24,9 +26,8 @@ export default function ScreenTemplate(props) {
   return (
     <SafeAreaView
       style={styles.container}
-      edges={['right', 'left']}
+      edges={edges}
     >
-      <StatusBar barStyle='light-content' />
       <View style={styles.main}>
         {props.children}
       </View>

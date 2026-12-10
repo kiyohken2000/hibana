@@ -2,18 +2,19 @@ import React from 'react'
 import { createStackNavigator } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
 import { navigationProps } from './navigationProps'
-import GradientHeader from '../../../components/GradientHeader'
 
 import Try from '../../../scenes/try/Try'
 import Measure from '../../../scenes/measure/Measure'
 import Compare from '../../../scenes/compare/Compare'
 import Models from '../../../scenes/models/Models'
 import Settings from '../../../scenes/settings/Settings'
+import VerifyLab from '../../../scenes/settings/dev/VerifyLab'
 
 const Stack = createStackNavigator()
 
-// タブごとに 1 つのスタック。画面が増えたらここに足す。
-const createTabStack = (name, component, titleKey) => {
+// タブごとに 1 つのスタック。画面が増えたら extraScreens に足す。
+// extraScreens: [{ name, component, title }]（title は辞書のキーではなく、そのまま出す文字列）
+const createTabStack = (name, component, titleKey, extraScreens = []) => {
   const TabStack = () => {
     const { t } = useTranslation()
     return (
@@ -21,11 +22,17 @@ const createTabStack = (name, component, titleKey) => {
         <Stack.Screen
           name={name}
           component={component}
-          options={{
-            title: t(titleKey),
-            headerBackground: () => <GradientHeader />,
-          }}
+          // タブの一番上の画面はヘッダーを出さない（題名は画面の中に書く）
+          options={{ title: t(titleKey), headerShown: false }}
         />
+        {extraScreens.map((screen) => (
+          <Stack.Screen
+            key={screen.name}
+            name={screen.name}
+            component={screen.component}
+            options={{ title: screen.title }}
+          />
+        ))}
       </Stack.Navigator>
     )
   }
@@ -53,4 +60,6 @@ export const SettingsStacks = createTabStack(
   'Settings',
   Settings,
   'screens.settings.title',
+  // 検証用の画面は開発ビルドだけ
+  __DEV__ ? [{ name: 'VerifyLab', component: VerifyLab, title: 'Verify Lab' }] : [],
 )

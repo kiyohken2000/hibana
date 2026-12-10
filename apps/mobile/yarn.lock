@@ -4452,6 +4452,11 @@ expo-sqlite@~58.0.18:
   dependencies:
     await-lock "^2.2.2"
 
+expo-status-bar@~58.0.6:
+  version "58.0.6"
+  resolved "https://registry.yarnpkg.com/expo-status-bar/-/expo-status-bar-58.0.6.tgz#120865dde6673c40fb95871f3e01590726a3074d"
+  integrity sha512-gIIWZtPJlLmVBpsEfNxVZ+w0K0vahcVUxtqEt+JyaZ62hONFljnNVf4OCGUPu6dEaR+Tur9/EkkfYf+Gwynuag==
+
 expo-store-review@~58.0.3:
   version "58.0.3"
   resolved "https://registry.yarnpkg.com/expo-store-review/-/expo-store-review-58.0.3.tgz#787277a0e352bbe23d1784941ef5251f99e6a71b"

@@ -13,6 +13,16 @@ const en = {
     models: { title: 'Models' },
     settings: { title: 'Settings' },
   },
+  settings: {
+    about: {
+      title: 'About this app',
+      iconLabel: 'Hibana icon',
+      version: 'Version {{version}}',
+      tagline: 'Try open-weight AI models on your own phone.',
+      website: 'Website',
+      sourceCode: 'Source code (MIT)',
+    },
+  },
   common: {
     comingSoon: 'Coming soon',
   },

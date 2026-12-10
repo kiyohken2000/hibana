@@ -1,19 +1,28 @@
 import React from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, TouchableOpacity } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import ScreenTemplate from '../../components/ScreenTemplate'
 import { colors, fontSize } from '../../theme'
 import LlamaSmokeTest from './dev/LlamaSmokeTest'
+import AboutSection from './AboutSection'
 
 export default function Settings() {
   const { t } = useTranslation()
+  const navigation = useNavigation()
   return (
     <ScreenTemplate>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.root}>
-          <Text style={styles.title}>{t('screens.settings.title')}</Text>
-          <Text style={styles.note}>{t('common.comingSoon')}</Text>
-        </View>
+        <Text style={styles.title}>{t('screens.settings.title')}</Text>
+        <AboutSection />
+        {__DEV__ && (
+          <TouchableOpacity
+            style={styles.labButton}
+            onPress={() => navigation.navigate('VerifyLab')}
+          >
+            <Text style={styles.labButtonText}>Open Verify Lab (dev)</Text>
+          </TouchableOpacity>
+        )}
         {__DEV__ && <LlamaSmokeTest />}
       </ScrollView>
     </ScreenTemplate>
@@ -22,17 +31,24 @@ export default function Settings() {
 
 const styles = StyleSheet.create({
   scroll: {
-    paddingVertical: 24,
-  },
-  root: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingTop: 12,
+    paddingBottom: 32,
   },
   title: {
     fontSize: fontSize.xxxLarge,
-    marginBottom: 8,
+    fontWeight: '700',
+    paddingHorizontal: 20,
   },
-  note: {
-    color: colors.gray,
+  labButton: {
+    alignSelf: 'center',
+    marginTop: 24,
+    backgroundColor: colors.darkPurple,
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  labButtonText: {
+    color: colors.white,
+    fontWeight: '600',
   },
 })

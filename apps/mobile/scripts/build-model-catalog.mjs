@@ -7,6 +7,13 @@
 //   node scripts/build-model-catalog.mjs --keep   # catalog.json にあるモデルはリビジョンを変えない
 //
 // 引き直してリビジョンが変わったモデルは、標準出力に出す（差し替えに気づくため）。
+//
+// catalog.sources.json の 1 件:
+//   engine:   'llama.rn'（既定）| 'executorch' | 'onnxruntime'
+//   revision: 省略すると main の今のコミット。タグ（executorch の 'v1.0.0' など）を書くと、そのタグのコミットに固定する
+//   files[].path: '/' で終わるとフォルダの中身を全部入れる。exclude に書いた接頭辞のものは除く
+//   licenseOverride: モデルカードにライセンスがない、または 'other' で中身が別に書いてあるとき
+//   name: llama.rn はファイル名だけ。ほかのエンジンはフォルダ構成を保つためリポジトリの中のパスにする
 
 import { readFile, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -36,6 +43,12 @@ async function repoInfo(repo) {
   return { sha: info.sha, license, gated: !!info.gated }
 }
 
+// タグやブランチ名をコミットハッシュにする
+async function resolveRevision(repo, rev) {
+  const info = await getJson(`${HF}/api/models/${repo}/revision/${encodeURIComponent(rev)}`)
+  return info.sha
+}
+
 async function filesAt(repo, revision) {
   const tree = await getJson(`${HF}/api/models/${repo}/tree/${revision}?recursive=true`)
   return new Map(tree.map((f) => [f.path, f]))
@@ -48,30 +61,44 @@ const prevById = new Map(previous.models.map((m) => [m.id, m]))
 const models = []
 for (const src of sources.models) {
   const prev = prevById.get(src.id)
+  const engine = src.engine ?? 'llama.rn'
   const info = await repoInfo(src.repo)
-  const revision = keep && prev?.repo === src.repo ? prev.revision : info.sha
+  const latest = src.revision ? await resolveRevision(src.repo, src.revision) : info.sha
+  const revision = keep && prev?.repo === src.repo && prev?.revisionTag === src.revision ? prev.revision : latest
   const tree = await filesAt(src.repo, revision)
-  const files = src.files.map((f) => {
-    const entry = tree.get(f.path)
-    if (!entry) throw new Error(`${src.id}: ${f.path} not found in ${src.repo}@${revision}`)
+  const excluded = (path) => (src.exclude ?? []).some((x) => path.startsWith(x))
+  const toFile = (role, path) => {
+    const entry = tree.get(path)
+    if (!entry || entry.type !== 'file') throw new Error(`${src.id}: ${path} not found in ${src.repo}@${revision}`)
     return {
-      role: f.role,
-      name: f.path.split('/').pop(),
-      url: `${HF}/${src.repo}/resolve/${revision}/${f.path}`,
+      role,
+      name: engine === 'llama.rn' ? path.split('/').pop() : path,
+      url: `${HF}/${src.repo}/resolve/${revision}/${path}`,
       bytes: entry.size,
       sha256: entry.lfs?.oid ?? null,
     }
+  }
+  const files = src.files.flatMap((f) => {
+    if (!f.path.endsWith('/')) return [toFile(f.role, f.path)]
+    const paths = [...tree.values()]
+      .filter((e) => e.type === 'file' && e.path.startsWith(f.path) && !excluded(e.path))
+      .map((e) => e.path)
+      .sort()
+    if (paths.length === 0) throw new Error(`${src.id}: nothing under ${f.path}`)
+    return paths.map((path) => toFile(f.role, path))
   })
   if (prev && prev.revision !== revision) {
     console.log(`changed: ${src.id} ${prev.revision} -> ${revision}`)
   }
-  const { files: _files, ...meta } = src
+  const { files: _files, exclude: _exclude, revision: revisionTag, licenseOverride, ...meta } = src
   if (info.gated) console.log(`warning: ${src.id} is gated (needs a login to download)`)
-  models.push({ ...meta, license: info.license, revision, files })
-  console.log(`ok: ${src.id} (${(files.reduce((s, f) => s + f.bytes, 0) / 1e9).toFixed(2)} GB, ${info.license})`)
+  const license = licenseOverride ?? info.license
+  if (!license || license === 'other') console.log(`warning: ${src.id} has no clear license (${license})`)
+  models.push({ ...meta, engine, license, revision, ...(revisionTag ? { revisionTag } : {}), files })
+  console.log(`ok: ${src.id} [${engine}] (${(files.reduce((s, f) => s + f.bytes, 0) / 1e9).toFixed(2)} GB, ${files.length} files, ${license})`)
 }
 
-const json = `${JSON.stringify({ version: 1, generatedAt: new Date().toISOString(), models }, null, 2)}\n`
+const json = `${JSON.stringify({ version: 2, generatedAt: new Date().toISOString(), models }, null, 2)}\n`
 await writeFile(OUT, json)
 await writeFile(PUBLIC_OUT, json)
 console.log(`wrote ${OUT}`)

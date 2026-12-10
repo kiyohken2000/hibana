@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["DeviceStatsModule"]
+  },
+  "android": {
+    "modules": ["net.votepurchase.hibana.devicestats.DeviceStatsModule"]
+  }
+}
