@@ -53,9 +53,9 @@ function SameModel({ r }) {
   useEffect(() => {
     fetch(`/api/rankings?kind=${r.kind}&model=${encodeURIComponent(r.model_id)}`)
       .then((res) => res.json())
-      .then((body) => setRows(body.ok && body.benchVersion === r.bench_version ? body.rows : []))
+      .then((body) => setRows(body.ok ? body.rows : []))
       .catch(() => setRows([]))
-  }, [r.kind, r.model_id, r.bench_version])
+  }, [r.kind, r.model_id])
   if (!rows?.length) return null
   const key = r.kind === 'decision' ? 'items_per_sec' : 'tg_short'
   return (
@@ -72,10 +72,16 @@ function SameModel({ r }) {
         </thead>
         <tbody>
           {rows.map((x) => (
-            <tr key={x.deviceId} className={x.deviceId === r.device_id ? 'mine' : undefined}>
+            <tr
+              key={`${x.deviceId}-${x.isDevice}`}
+              className={x.deviceId === r.device_id && x.isDevice === !!r.is_device ? 'mine' : undefined}
+            >
               <td>
                 {x.device ?? x.deviceId}
-                {x.deviceId === r.device_id && <span className="tag">{t('thisPhone')}</span>}
+                {!x.isDevice && <span className="tag">{t('simTag')}</span>}
+                {x.deviceId === r.device_id && x.isDevice === !!r.is_device && (
+                  <span className="tag">{t('thisPhone')}</span>
+                )}
               </td>
               <td className="num">{fmtRate(x[key])}</td>
               <td className="num">{x.count}</td>

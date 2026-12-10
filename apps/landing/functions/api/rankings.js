@@ -1,7 +1,7 @@
-// GET /api/rankings?kind=standard|decision[&model=<id>][&device=<deviceId>][&sim=1]
+// GET /api/rankings?kind=standard|decision[&model=<id>][&device=<deviceId>][&latest=1][&real=1]
 // 機種とモデルの組ごとに、中央値を返す（最大値ではなく中央値。企画書の「不正と外れ値」）。
-// ランキングに出すのは実機の結果だけ。sim=1 はシミュレーターの結果も混ぜる（開発で見るため）。
-// 比べるのは同じ版のベンチだけなので、その種類のいちばん新しい bench_version に絞る。
+// 既定では、シミュレーターの結果も、違う版のベンチの結果もまぜる（シミュレーターは別の行になる）。
+// latest=1: その種類のいちばん新しい bench_version だけ。real=1: 実機の結果だけ。
 import { json } from './results/_shared'
 
 const MAX_ROWS = 20000
@@ -22,15 +22,20 @@ export async function onRequestGet({ request, env }) {
   if (!env.DB) return json({ ok: false, error: 'D1 binding "DB" is missing' }, 500)
   const q = new URL(request.url).searchParams
   const kind = q.get('kind') === 'decision' ? 'decision' : 'standard'
-  const sim = q.get('sim') === '1'
+  const latestOnly = q.get('latest') === '1'
+  const realOnly = q.get('real') === '1'
   const ver = await env.DB.prepare('SELECT MAX(bench_version) AS v FROM hibana_bench_results WHERE kind = ?')
     .bind(kind)
     .first()
-  if (!ver?.v) return json({ ok: true, kind, benchVersion: null, rows: [] })
+  if (!ver?.v) return json({ ok: true, kind, latestVersion: null, rows: [] })
 
-  const where = ['kind = ?', 'bench_version = ?']
-  const args = [kind, ver.v]
-  if (!sim) where.push('is_device = 1')
+  const where = ['kind = ?']
+  const args = [kind]
+  if (latestOnly) {
+    where.push('bench_version = ?')
+    args.push(ver.v)
+  }
+  if (realOnly) where.push('is_device = 1')
   if (q.get('model')) {
     where.push('model_id = ?')
     args.push(q.get('model'))
@@ -40,7 +45,7 @@ export async function onRequestGet({ request, env }) {
     args.push(q.get('device'))
   }
   const { results } = await env.DB.prepare(
-    `SELECT model_id, model_name, model_quant, device, device_id, ram_bytes, is_device, runtime, attested, verified,
+    `SELECT bench_version, model_id, model_name, model_quant, device, device_id, ram_bytes, is_device, runtime, attested, verified,
        ${METRICS[kind].join(', ')}
      FROM hibana_bench_results WHERE ${where.join(' AND ')} ORDER BY created_at DESC LIMIT ${MAX_ROWS}`,
   )
@@ -66,11 +71,12 @@ export async function onRequestGet({ request, env }) {
       runtime: first.runtime,
       count: rs.length,
       verified: rs.filter((r) => r.verified).length,
+      versions: [...new Set(rs.map((r) => r.bench_version))].sort((a, b) => a - b),
     }
     for (const m of METRICS[kind]) out[m] = median(rs.map((r) => r[m]))
     return out
   })
   const sortKey = kind === 'decision' ? 'items_per_sec' : 'tg_short'
   rows.sort((a, b) => (b[sortKey] ?? -1) - (a[sortKey] ?? -1))
-  return json({ ok: true, kind, benchVersion: ver.v, rows })
+  return json({ ok: true, kind, latestVersion: ver.v, rows })
 }

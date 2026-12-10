@@ -1,5 +1,6 @@
 // ランキング: 機種とモデルの組ごとの中央値。種類（標準ベンチ / 決定モデル）と、モデルや機種で絞り込める。
-// URL の ?kind=decision&model=...&device=... をそのまま使うので、絞り込んだ表を共有できる。
+// 既定ではシミュレーターも違う版のベンチもまぜる。「同じ版どうしだけ」「実機だけ」は切り替えで選ぶ。
+// URL の ?kind=decision&model=...&device=...&latest=1&real=1 をそのまま使うので、絞り込んだ表を共有できる。
 import { useEffect, useMemo, useState } from 'react'
 import { t } from '../i18n'
 import { fmtBytes, fmtMs, fmtPct, fmtRate } from '../format'
@@ -26,7 +27,8 @@ function readQuery() {
     kind: q.get('kind') === 'decision' ? 'decision' : 'standard',
     model: q.get('model') ?? '',
     device: q.get('device') ?? '',
-    sim: q.get('sim') === '1',
+    latest: q.get('latest') === '1',
+    real: q.get('real') === '1',
   }
 }
 
@@ -41,7 +43,8 @@ export default function Rankings() {
     if (query.kind !== 'standard') q.set('kind', query.kind)
     if (query.model) q.set('model', query.model)
     if (query.device) q.set('device', query.device)
-    if (query.sim) q.set('sim', '1')
+    if (query.latest) q.set('latest', '1')
+    if (query.real) q.set('real', '1')
     const s = q.toString()
     history.replaceState(null, '', `/rankings${s ? `?${s}` : ''}`)
   }, [query])
@@ -50,11 +53,11 @@ export default function Rankings() {
   useEffect(() => {
     setData(null)
     setError(null)
-    fetch(`/api/rankings?kind=${query.kind}${query.sim ? '&sim=1' : ''}`)
+    fetch(`/api/rankings?kind=${query.kind}${query.latest ? '&latest=1' : ''}${query.real ? '&real=1' : ''}`)
       .then((r) => r.json())
       .then((body) => (body.ok ? setData(body) : setError(body.error)))
       .catch((e) => setError(String(e)))
-  }, [query.kind, query.sim])
+  }, [query.kind, query.latest, query.real])
 
   const options = useMemo(() => {
     const models = new Map()
@@ -112,7 +115,14 @@ export default function Rankings() {
             </option>
           ))}
         </select>
-        {data?.benchVersion != null && <span className="muted">{t('benchVersion', { v: data.benchVersion })}</span>}
+        <label className="check">
+          <input type="checkbox" checked={query.latest} onChange={(e) => set({ latest: e.target.checked })} />
+          {t('latestOnly', { v: data?.latestVersion ?? '—' })}
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={query.real} onChange={(e) => set({ real: e.target.checked })} />
+          {t('realOnly')}
+        </label>
       </div>
 
       {error ? (
@@ -129,6 +139,7 @@ export default function Rankings() {
                 <th>#</th>
                 <th>{t('device')}</th>
                 <th>{t('model')}</th>
+                <th className="num">{t('version')}</th>
                 {cols.map(([label]) => (
                   <th key={label} className="num">
                     {t(label)}
@@ -145,7 +156,7 @@ export default function Rankings() {
                     <button className="linkish" onClick={() => set({ device: r.deviceId })}>
                       {r.device ?? r.deviceId}
                     </button>
-                    {!r.isDevice && <span className="tag">sim</span>}
+                    {!r.isDevice && <span className="tag">{t('simTag')}</span>}
                     <div className="sub">
                       {r.deviceId}
                       {r.ramBytes ? ` · ${fmtBytes(r.ramBytes)}` : ''}
@@ -157,6 +168,7 @@ export default function Rankings() {
                     </button>
                     <div className="sub">{[r.quant, r.runtime].filter(Boolean).join(' · ')}</div>
                   </td>
+                  <td className="num muted">{(r.versions ?? []).map((v) => `v${v}`).join(', ')}</td>
                   {cols.map(([label, key, fmt]) => (
                     <td key={label} className="num">
                       {fmt(r[key])}

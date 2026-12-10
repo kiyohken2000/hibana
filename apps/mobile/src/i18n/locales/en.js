@@ -227,7 +227,7 @@ const en = {
     button: 'Submit to community results',
     title: 'Submit this result',
     lead: 'Submit this result to the Hibana site so it can be compared with other phones. Only the numbers and environment below are sent. No account needed.',
-    simulator: 'This was measured on a simulator. You can submit it, but it will not appear in the rankings.',
+    simulator: 'This was measured on a simulator. In the rankings it is marked as a simulator and listed apart from real phones.',
     fields: {
       device: 'Device',
       ram: 'RAM',

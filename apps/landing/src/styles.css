@@ -65,3 +65,4 @@ a { color: #ffb74d; }
 .table tr.mine td { background: #1a237e; }
 .linkish { background: none; border: none; padding: 0; color: #e8eaf6; font: inherit; cursor: pointer; text-align: left; }
 .linkish:hover { color: #ffb74d; text-decoration: underline; }
+.check { display: inline-flex; gap: 6px; align-items: center; font-size: 0.85rem; color: #c5cae9; cursor: pointer; }
