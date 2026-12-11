@@ -379,6 +379,7 @@ const ja = {
     perItem: '1 件あたり',
   },
   common: {
+    wifiHint: 'モデルは大きいので、Wi-Fi につないでからダウンロードするのがおすすめです。',
     comingSoon: '準備中',
     cancel: 'キャンセル',
     done: '完了',

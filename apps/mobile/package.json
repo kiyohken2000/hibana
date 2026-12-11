@@ -9,7 +9,7 @@
     "eject": "expo eject",
     "lint": "node_modules/.bin/eslint src/ --fix src/ --fix",
     "test": "node_modules/.bin/jest --passWithNoTests",
-    "postinstall": "node node_modules/llama.rn/install/download-native-artifacts.js && node node_modules/react-native-executorch/scripts/download-libs.js"
+    "postinstall": "patch-package && node node_modules/llama.rn/install/download-native-artifacts.js && node node_modules/react-native-executorch/scripts/download-libs.js && node scripts/fetch-onnxruntime-ios.js"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
@@ -68,6 +68,7 @@
     "llama.rn": "0.13.0-rc.13",
     "lottie-react-native": "~7.5.0",
     "moment": "^2.24.0",
+    "onnxruntime-react-native": "1.24.3",
     "prop-types": "^15.7.2",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -115,6 +116,7 @@
     "husky": "^4.2.5",
     "jest-expo": "~58.0.16",
     "lint-staged": "^10.2.0",
+    "patch-package": "8",
     "prettier": "^2.0.5",
     "pretty-quick": "^2.0.1",
     "react-test-renderer": "^16.13.1"

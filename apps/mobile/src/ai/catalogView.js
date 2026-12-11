@@ -5,12 +5,13 @@ import { ALL_MODELS, totalBytes } from './llama/models'
 const EXECUTORCH_GENRES = ['stt', 'tts', 'image-gen']
 
 // アプリの画面で選べるモデル。
-// - llama.rn のものと、executorch の文字起こしと読み上げ（ONNX Runtime の irodori-TTS は後で）
+// - llama.rn のものと、executorch の文字起こし・読み上げ・画像生成と、ONNX Runtime の irodori-TTS
 // - llama.cpp のパッチが要るもの（Unlimited-SVG）と、使う前に手続きが要るもの（PLaMo の登録）は出さない
 export const APP_MODELS = ALL_MODELS.filter(
   (m) =>
     (m.engine === 'llama.rn' ||
-      (m.engine === 'executorch' && EXECUTORCH_GENRES.includes(m.genre))) &&
+      (m.engine === 'executorch' && EXECUTORCH_GENRES.includes(m.genre)) ||
+      (m.engine === 'onnxruntime' && m.genre === 'tts')) &&
     !m.requiresPatch &&
     !m.licenseAction,
 )

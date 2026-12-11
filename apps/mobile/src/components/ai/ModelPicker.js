@@ -54,7 +54,9 @@ export default function ModelPicker({
           <Text style={styles.barLabel}>{label ?? t('picker.model')}</Text>
           <Text style={styles.barName} numberOfLines={1}>
             {model
-              ? `${model.displayName} · ${quantOf(model)} · ${modelSize(model)}`
+              ? [model.displayName, quantOf(model), modelSize(model)]
+                  .filter(Boolean)
+                  .join(' · ')
               : t('picker.none')}
           </Text>
         </View>

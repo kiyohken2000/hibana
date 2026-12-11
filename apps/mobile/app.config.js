@@ -1,7 +1,10 @@
 // Hibana の Expo 設定。
 // 秘密（API キーなど）はここに書かない。EAS の環境変数か Cloudflare の secrets に置く。
 
-const { withEntitlementsPlist } = require('expo/config-plugins')
+const fs = require('fs')
+const path = require('path')
+const { withDangerousMod, withEntitlementsPlist } = require('expo/config-plugins')
+const { mergeContents } = require('@expo/config-plugins/build/utils/generateCode')
 const en = require('./locales/en.json')
 
 // expo-notifications は入れただけで aps-environment を足す。使うまでは外す。
@@ -10,6 +13,27 @@ const withoutPushEntitlement = (config) =>
     delete c.modResults['aps-environment']
     return c
   })
+
+// onnxruntime-react-native が頼る onnxruntime-c pod を、NuGet から取り出したローカルのものに差し替える
+// （本来の取得先 download.onnxruntime.ai が使えないため。vendor/onnxruntime-c を参照）
+const withLocalOnnxruntime = (config) =>
+  withDangerousMod(config, [
+    'ios',
+    (c) => {
+      const podfile = path.join(c.modRequest.platformProjectRoot, 'Podfile')
+      const src = fs.readFileSync(podfile, 'utf8')
+      const { contents } = mergeContents({
+        src,
+        newSrc: "  pod 'onnxruntime-c', :path => '../vendor/onnxruntime-c'",
+        tag: 'hibana-onnxruntime-c',
+        anchor: /^target.+do$/,
+        offset: 1,
+        comment: '  #',
+      })
+      fs.writeFileSync(podfile, contents)
+      return c
+    },
+  ])
 
 const BUNDLE_ID = 'net.votepurchase.hibana'
 const BACKGROUND = '#000624'
@@ -128,8 +152,7 @@ module.exports = ({ config }) => ({
     ['llama.rn', { enableEntitlements: false }],
     '@kesha-antonov/react-native-background-downloader',
     withoutPushEntitlement,
-    // 外しているもの:
-    // - onnxruntime-react-native（検証 3）: 2026-12-10 時点で download.onnxruntime.ai が別ドメインの証明書を返し、pod を取れない
+    withLocalOnnxruntime,
     // 入れてあるが、使うときに足すもの:
     // - expo-notifications: aps-environment の entitlement が付く
     // - expo-tracking-transparency: 追跡の説明文が付く（使わないのに入れると審査で問われる）

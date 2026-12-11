@@ -9,6 +9,7 @@ import {
   useTextToSpeech,
 } from 'react-native-executorch'
 import { filePathFor, toNativePath } from '../llama/download'
+import { loadIrodori } from '../onnx/irodori'
 
 // 念のため止めておく（ローカルのパスしか渡さないので、もともと送られない）
 setTelemetryEnabled(false)
@@ -100,8 +101,14 @@ export const voicesOf = (model) =>
     .filter((f) => f.role === 'voice')
     .map((f) => baseName(f.name))
 
+export const isIrodori = (model) => model?.engine === 'onnxruntime'
+
 export const ttsLangsOf = (model) =>
-  model?.executorch === 'textToSpeech.KOKORO' ? KOKORO_LANGS : SUPERTONIC_LANGS
+  isIrodori(model)
+    ? ['ja']
+    : model?.executorch === 'textToSpeech.KOKORO'
+    ? KOKORO_LANGS
+    : SUPERTONIC_LANGS
 
 // 読み込みにかかった時間（設定を渡してから isReady になるまで）
 function useLoadMs(config, isReady) {
@@ -128,13 +135,52 @@ export function useStt(model, downloaded) {
   return { ...stt, loadMs: useLoadMs(config, stt.isReady) }
 }
 
+// irodori-TTS（ONNX Runtime）。useTextToSpeech と同じ形 { isReady, error, synthesize, synthesizeStop } で返す
+function useIrodoriTts(model, enabled) {
+  const [state, setState] = useState({
+    isReady: false,
+    error: null,
+    loadMs: null,
+  })
+  const engineRef = useRef(null)
+  useEffect(() => {
+    if (!enabled || !model) return undefined
+    let cancelled = false
+    setState({ isReady: false, error: null, loadMs: null })
+    loadIrodori(model)
+      .then((engine) => {
+        if (cancelled) return engine.release()
+        engineRef.current = engine
+        setState({ isReady: true, error: null, loadMs: engine.loadMs })
+        return null
+      })
+      .catch((e) => {
+        if (!cancelled) setState({ isReady: false, error: e, loadMs: null })
+      })
+    return () => {
+      cancelled = true
+      engineRef.current?.release()
+      engineRef.current = null
+    }
+  }, [enabled, model?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  return {
+    ...state,
+    synthesize: (text) => engineRef.current.synthesize(text),
+    synthesizeStop: () => engineRef.current?.synthesizeStop(),
+  }
+}
+
 export function useTts(model, downloaded) {
+  const irodori = isIrodori(model)
   const config = useMemo(
-    () => (model && downloaded ? ttsConfigFor(model) : undefined),
+    () => (model && downloaded && !irodori ? ttsConfigFor(model) : undefined),
     [model?.id, downloaded],
   ) // eslint-disable-line react-hooks/exhaustive-deps
   const tts = useTextToSpeech(config)
-  return { ...tts, loadMs: useLoadMs(config, tts.isReady) }
+  const loadMs = useLoadMs(config, tts.isReady)
+  const ort = useIrodoriTts(model, irodori && downloaded)
+  if (irodori) return ort
+  return { ...tts, loadMs }
 }
 
 // 1 回の読み上げ。チャンクをつないだ波形と、作るのにかかった時間を返す

@@ -17,7 +17,13 @@ import {
   toInitParams,
 } from '../llama/useLlamaRnLLM'
 import { DECIDE_LOAD_OPTIONS } from '../llama/zeroShot'
-import { isWhisper, sttConfigFor, ttsConfigFor } from '../executorch/speech'
+import {
+  isIrodori,
+  isWhisper,
+  sttConfigFor,
+  ttsConfigFor,
+} from '../executorch/speech'
+import { loadIrodori } from '../onnx/irodori'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -76,6 +82,10 @@ const LOADERS = {
     return { engine, release: async () => engine.dispose() }
   },
   async tts(model) {
+    if (isIrodori(model)) {
+      const engine = await loadIrodori(model)
+      return { engine, release: () => engine.release() }
+    }
     const config = ttsConfigFor(model)
     const engine =
       config.name === 'kokoro'

@@ -7,7 +7,12 @@ import * as FileSystem from 'expo-file-system/legacy'
 import ScreenTemplate from '../../components/ScreenTemplate'
 import ModelRow from '../../components/ai/ModelRow'
 import { colors, fontSize } from '../../theme'
-import { APP_MODELS, GENRE_ORDER, fmtBytes, modelsOfGenre } from '../../ai/catalogView'
+import {
+  APP_MODELS,
+  GENRE_ORDER,
+  fmtBytes,
+  modelsOfGenre,
+} from '../../ai/catalogView'
 import { useModelStatuses } from '../../ai/modelManager'
 
 export default function Models() {
@@ -59,6 +64,7 @@ export default function Models() {
                 free: fmtBytes(freeBytes),
               })}
             </Text>
+            <Text style={styles.summary}>{t('common.wifiHint')}</Text>
           </View>
         }
         renderSectionHeader={({ section }) => (

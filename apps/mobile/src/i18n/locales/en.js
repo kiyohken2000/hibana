@@ -379,6 +379,7 @@ const en = {
     perItem: 'Per item',
   },
   common: {
+    wifiHint: 'Models are large. We recommend connecting to Wi-Fi before downloading.',
     comingSoon: 'Coming soon',
     cancel: 'Cancel',
     done: 'Done',

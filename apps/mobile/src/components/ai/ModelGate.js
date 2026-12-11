@@ -1,6 +1,12 @@
 // モデルがまだ使えないときの案内（未ダウンロード、ダウンロード中、読み込み中、失敗）。
 import React from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { colors } from '../../theme'
 import { fmtBytes, modelSize } from '../../ai/catalogView'
@@ -19,28 +25,54 @@ export default function ModelGate({ model, status, llm }) {
   if (state !== 'downloaded') {
     const downloading = state === 'downloading'
     const progress =
-      status.expectedBytes > 0 ? (status.downloadedBytes ?? 0) / status.expectedBytes : 0
+      status.expectedBytes > 0
+        ? (status.downloadedBytes ?? 0) / status.expectedBytes
+        : 0
     const fit = canRunOnDevice(model)
     return (
       <View style={styles.box}>
         <Text style={styles.text}>
           {downloading
-            ? t('gate.downloading', { done: fmtBytes(status.downloadedBytes), total: modelSize(model) })
-            : t('gate.needDownload', { name: model.displayName, size: modelSize(model) })}
+            ? t('gate.downloading', {
+                done: fmtBytes(status.downloadedBytes),
+                total: modelSize(model),
+              })
+            : t('gate.needDownload', {
+                name: model.displayName,
+                size: modelSize(model),
+              })}
         </Text>
-        {!fit.ok && <Text style={styles.warn}>{t('models.needsRam', { gb: model.minRamGB })}</Text>}
+        {!downloading && (
+          <Text style={styles.hint}>{t('common.wifiHint')}</Text>
+        )}
+        {!fit.ok && (
+          <Text style={styles.warn}>
+            {t('models.needsRam', { gb: model.minRamGB })}
+          </Text>
+        )}
         {downloading && (
           <View style={styles.track}>
-            <View style={[styles.fill, { width: `${Math.min(1, progress) * 100}%` }]} />
+            <View
+              style={[
+                styles.fill,
+                { width: `${Math.min(1, progress) * 100}%` },
+              ]}
+            />
           </View>
         )}
         <Pressable
           testID={downloading ? 'gate-pause' : 'gate-download'}
-          onPress={() => (downloading ? pauseDownload(model) : startDownload(model))}
+          onPress={() =>
+            downloading ? pauseDownload(model) : startDownload(model)
+          }
           style={({ pressed }) => [styles.button, pressed && styles.pressed]}
         >
           <Text style={styles.buttonText}>
-            {downloading ? t('models.pause') : state === 'partial' ? t('models.resume') : t('models.download')}
+            {downloading
+              ? t('models.pause')
+              : state === 'partial'
+              ? t('models.resume')
+              : t('models.download')}
           </Text>
         </Pressable>
       </View>
@@ -50,7 +82,11 @@ export default function ModelGate({ model, status, llm }) {
   if (llm?.error) {
     return (
       <View style={styles.box}>
-        <Text style={styles.warn}>{t('gate.loadFailed', { error: llm.error?.message ?? String(llm.error) })}</Text>
+        <Text style={styles.warn}>
+          {t('gate.loadFailed', {
+            error: llm.error?.message ?? String(llm.error),
+          })}
+        </Text>
       </View>
     )
   }
@@ -58,7 +94,9 @@ export default function ModelGate({ model, status, llm }) {
     return (
       <View style={[styles.box, styles.row]}>
         <ActivityIndicator color={colors.purple} />
-        <Text style={styles.text}>{t('gate.loading', { name: model.displayName })}</Text>
+        <Text style={styles.text}>
+          {t('gate.loading', { name: model.displayName })}
+        </Text>
       </View>
     )
   }
@@ -76,8 +114,14 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   text: { fontSize: 14, color: colors.black, paddingHorizontal: 2 },
+  hint: { fontSize: 12, color: colors.grayPrimary, paddingHorizontal: 2 },
   warn: { fontSize: 13, color: colors.redSecondary },
-  track: { height: 4, borderRadius: 2, backgroundColor: colors.grayFifth, overflow: 'hidden' },
+  track: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.grayFifth,
+    overflow: 'hidden',
+  },
   fill: { height: 4, backgroundColor: colors.purple },
   button: {
     alignSelf: 'flex-start',

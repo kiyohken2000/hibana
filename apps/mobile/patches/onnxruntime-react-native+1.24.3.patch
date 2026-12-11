@@ -1,0 +1,73 @@
+diff --git a/node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.mm b/node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.mm
+index 8155f92..7131e74 100644
+--- a/node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.mm
++++ b/node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.mm
+@@ -5,11 +5,17 @@
+ #include "JsiMain.h"
+ 
+ #import <Foundation/Foundation.h>
+-#import <React/RCTBridge+Private.h>
++#import <React/RCTBridge.h>
+ #import <React/RCTUtils.h>
+ #import <ReactCommon/RCTTurboModule.h>
+ #import <jsi/jsi.h>
+ 
++// React Native 0.88 には RCTCxxBridge がない。llama.rn と同じく、runtime と jsCallInvoker を持つものとして読む
++@protocol OrtBridgeRuntimeAccess <NSObject>
++@property (nonatomic, readonly) void *runtime;
++@property (nonatomic, readonly) std::shared_ptr<facebook::react::CallInvoker> jsCallInvoker;
++@end
++
+ @implementation OnnxruntimeModule
+ 
+ @synthesize bridge = _bridge;
+@@ -27,17 +33,21 @@ RCT_EXPORT_MODULE(Onnxruntime)
+  */
+ RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) {
+   @try {
+-    RCTCxxBridge* cxxBridge = (RCTCxxBridge*)_bridge;
+-    if (cxxBridge == nil) {
++    RCTBridge* bridge = _bridge;
++    if (bridge == nil) {
+       return @false;
+     }
++    id<OrtBridgeRuntimeAccess> cxxBridge = (id<OrtBridgeRuntimeAccess>)[bridge valueForKey:@"batchedBridge"];
++    if (cxxBridge == nil) {
++      cxxBridge = (id<OrtBridgeRuntimeAccess>)bridge;
++    }
+ 
+     auto jsiRuntime = (facebook::jsi::Runtime*)cxxBridge.runtime;
+     if (jsiRuntime == nil) {
+       return @false;
+     }
+     auto& runtime = *jsiRuntime;
+-    auto jsiInvoker = _bridge.jsCallInvoker;
++    auto jsiInvoker = cxxBridge.jsCallInvoker;
+ 
+     env = onnxruntimejsi::install(runtime, jsiInvoker);
+ 
+diff --git a/node_modules/onnxruntime-react-native/lib/binding.ts b/node_modules/onnxruntime-react-native/lib/binding.ts
+index f5963a0..e1ee887 100644
+--- a/node_modules/onnxruntime-react-native/lib/binding.ts
++++ b/node_modules/onnxruntime-react-native/lib/binding.ts
+@@ -1,16 +1,17 @@
+ // Copyright (c) Microsoft Corporation. All rights reserved.
+ // Licensed under the MIT License.
+ 
+-import { NativeModules } from 'react-native';
++import { NativeModules, TurboModuleRegistry } from 'react-native';
+ import type { OrtApi as OrtApiType } from './api';
+ 
+-export const Module = NativeModules.Onnxruntime;
++// React Native 0.88（ブリッジなし）では NativeModules に出ないことがあるので、TurboModuleRegistry も見る
++export const Module = NativeModules.Onnxruntime ?? (TurboModuleRegistry.get('Onnxruntime') as any);
+ 
+ declare global {
+   var OrtApi: OrtApiType; // eslint-disable-line no-var
+ }
+ 
+-if (typeof globalThis.OrtApi === 'undefined') {
++if (typeof globalThis.OrtApi === 'undefined' && Module) {
+   Module.install();
+ }
+ 

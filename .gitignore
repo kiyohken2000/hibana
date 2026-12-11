@@ -27,3 +27,7 @@ build-*.tar.gz
 
 # 手元の一時ファイル
 _temp/
+
+# ONNX Runtime の iOS 版（scripts/fetch-onnxruntime-ios.js で NuGet から取る）
+/apps/mobile/vendor/onnxruntime-c/onnxruntime.xcframework
+/apps/mobile/vendor/onnxruntime-c/Headers

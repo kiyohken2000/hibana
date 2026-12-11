@@ -265,6 +265,9 @@ function RolePanel({ roles, t, open, onToggle }) {
               status={roles[k].status}
             />
           ))}
+          {missing.length > 0 && !downloading && (
+            <Text style={styles.wifiHint}>{t('common.wifiHint')}</Text>
+          )}
           {missing.length > 0 && (
             <Pressable
               testID="assistant-download-all"
@@ -978,6 +981,7 @@ const styles = StyleSheet.create({
   },
   fill: { height: 4, backgroundColor: colors.purple },
   progressText: { fontSize: 11, color: colors.grayPrimary },
+  wifiHint: { fontSize: 12, color: colors.grayPrimary, marginTop: 4 },
   downloadAllText: { color: colors.white, fontWeight: '700', fontSize: 15 },
   list: { padding: 12, gap: 8, flexGrow: 1 },
   empty: {
