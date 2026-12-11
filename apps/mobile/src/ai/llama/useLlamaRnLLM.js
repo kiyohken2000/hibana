@@ -5,6 +5,8 @@
 // - preventLoad が false になると読み込む。GGUF がなければ先にダウンロードする。
 // - preventLoad = true でコンテキストを解放する。
 // - generate() は毎回 1 回きり。呼ぶ側がメッセージの列を丸ごと渡す。
+//   generate(messages, { tools, full: true }) で道具を渡せる。full なら
+//   { text, content, toolCalls, interrupted } を返す（道具の呼び出しは llama.cpp がテンプレートに合わせて解析する）。
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { initLlama } from 'llama.rn'
@@ -172,7 +174,7 @@ export function useLlamaRnLLM({
   }, [])
 
   const generate = useCallback(
-    async (messages) => {
+    async (messages, { tools, full = false } = {}) => {
       const ctx = ctxRef.current
       if (!ctx) throw new Error('Model is not loaded')
       if (generationRef.current) throw new Error('Model is already generating')
@@ -194,6 +196,9 @@ export function useLlamaRnLLM({
           {
             messages,
             ...toCompletionParams(genConfigRef.current, model?.sampling),
+            ...(tools?.length
+              ? { tools, tool_choice: 'auto', parallel_tool_calls: false }
+              : {}),
             stop: STOP_WORDS,
           },
           (data) => {
@@ -212,13 +217,20 @@ export function useLlamaRnLLM({
           predictedPerSec: timings?.predicted_per_second ?? null,
           totalMs: Date.now() - startedAt,
         })
-        return (res?.text ?? res?.content ?? '').toString()
+        return res
       })()
       generationRef.current = run
       try {
-        const text = await run
+        const res = await run
+        const text = (res?.text ?? res?.content ?? '').toString()
         setResponse(text)
-        return text
+        if (!full) return text
+        return {
+          text,
+          content: res?.content ?? null,
+          toolCalls: res?.tool_calls ?? [],
+          interrupted: !!res?.interrupted,
+        }
       } finally {
         generationRef.current = null
         setIsGenerating(false)

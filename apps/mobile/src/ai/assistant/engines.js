@@ -164,7 +164,7 @@ export async function complete(
   ctx,
   model,
   messages,
-  { onToken, maxNewTokens = 1024 } = {},
+  { onToken, maxNewTokens = 1024, tools } = {},
 ) {
   let text = ''
   const t0 = Date.now()
@@ -173,6 +173,9 @@ export async function complete(
     {
       messages,
       ...toCompletionParams({ maxNewTokens }, model.sampling),
+      ...(tools?.length
+        ? { tools, tool_choice: 'auto', parallel_tool_calls: false }
+        : {}),
       stop: STOP_WORDS,
     },
     (data) => {
@@ -184,6 +187,9 @@ export async function complete(
   )
   return {
     text: String(res?.text ?? text),
+    content: res?.content ?? null,
+    toolCalls: res?.tool_calls ?? [],
+    interrupted: !!res?.interrupted,
     firstMs,
     ms: Date.now() - t0,
     tokPerSec: res?.timings?.predicted_per_second ?? null,

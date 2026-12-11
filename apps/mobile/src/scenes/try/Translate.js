@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next'
 import { useIsFocused } from '@react-navigation/native'
 import { useKeepAwake } from 'expo-keep-awake'
 import CopyButton from '../../components/ai/CopyButton'
+import AiNotice from '../../components/ai/AiNotice'
 import ScreenTemplate from '../../components/ScreenTemplate'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
@@ -264,6 +265,7 @@ export default function Translate() {
             </View>
           )}
         </View>
+        {!!output && <AiNotice />}
 
         <View style={styles.newsHeader}>
           <Text style={styles.sectionTitle}>{t('translate.news')}</Text>

@@ -1,0 +1,173 @@
+// エージェントのループ。モデルが道具を呼ぶ → 端末で動かす → 結果を会話に戻す、を答えが出るまで繰り返す。
+//
+// complete(messages, { tools }) は 1 回の生成で、{ content, text, toolCalls, interrupted } を返す
+// （useLlamaRnLLM の generate(messages, { tools, full: true })）。
+// onUpdate(steps) で、画面に出すステップの列を毎回まるごと渡す。
+import { stripThinking } from '../llama/thinking'
+import { TOOL_DEFS, TOOLS, runTool } from './tools'
+
+export const MAX_STEPS = 6
+
+// 小さいモデルは英語の指示のほうが道具を呼びやすい。答えの言語だけ合わせる。
+// 出典は画面が読んだ記事から出すので、モデルには書かせない（書かせると小さいモデルが出典だけを作り出す）
+const SYSTEM = [
+  'You are a research assistant. Use the tools to look things up before you answer.',
+  '- To learn a fact, call wiki_search, then call wiki_read on the best title to check numbers and dates.',
+  '- Do not answer from memory or search snippets alone.',
+  '- Always use calculator for arithmetic. Use now when you need today or this year.',
+  '- Call one tool at a time.',
+  '- When you have what you need, give a short final answer.',
+].join('\n')
+
+const ANSWER_IN = { ja: 'Write the final answer in Japanese.', en: 'Write the final answer in English.' }
+
+const WRAP_UP = {
+  ja: 'ここまでに分かったことだけで、日本語で答えてください。',
+  en: 'Answer now in English, using only what you have found so far.',
+}
+
+// 書式どおりに解析できなかったとき、本文に残った呼び出しを拾う（「形がゆるい」呼び出しとして数える）
+export function parseLooseToolCalls(text) {
+  const calls = []
+  const src = String(text ?? '')
+  const blocks = [...src.matchAll(/<tool_call>\s*([\s\S]*?)\s*(?:<\/tool_call>|$)/g)].map(
+    (m) => m[1],
+  )
+  if (!blocks.length) {
+    const bare = src.match(/\{[\s\S]*"name"\s*:[\s\S]*\}/)
+    if (bare) blocks.push(bare[0])
+  }
+  for (const block of blocks) {
+    try {
+      const obj = JSON.parse(block)
+      if (obj?.name) {
+        calls.push({
+          type: 'function',
+          function: {
+            name: obj.name,
+            arguments: JSON.stringify(obj.arguments ?? obj.parameters ?? {}),
+          },
+        })
+      }
+    } catch {
+      // 読めない呼び出しは捨てる
+    }
+  }
+  return calls
+}
+
+// 道具の呼び出しの本文（<tool_call>…）を、画面に出す文から外す
+// Qwen は <tool_call>…</tool_call>、LFM は <|tool_call_start|>…<|tool_call_end|> で書く
+export const stripToolCalls = (text) =>
+  stripThinking(String(text ?? ''))
+    .replace(/<tool_call>[\s\S]*?(<\/tool_call>|$)/g, '')
+    .replace(/<\|tool_call_start\|>[\s\S]*?(<\|tool_call_end\|>|$)/g, '')
+    .trim()
+
+function parseArgs(raw) {
+  if (raw && typeof raw === 'object') return raw
+  try {
+    const v = JSON.parse(raw || '{}')
+    return v && typeof v === 'object' ? v : null
+  } catch {
+    return null
+  }
+}
+
+// 名前が分かり、引数が JSON で、必須の引数がそろっていれば「正しい形」
+function checkCall(name, args) {
+  const def = TOOL_DEFS[name]
+  if (!def || !args) return false
+  return def.required.every((k) => args[k] != null && String(args[k]).trim() !== '')
+}
+
+export async function runAgent({
+  question,
+  lang = 'ja',
+  complete,
+  onUpdate,
+  isStopped = () => false,
+  maxSteps = MAX_STEPS,
+}) {
+  const startedAt = Date.now()
+  const messages = [
+    { role: 'system', content: `${SYSTEM}\n${ANSWER_IN[lang] ?? ANSWER_IN.en}` },
+    { role: 'user', content: question },
+  ]
+  const steps = []
+  const sources = []
+  const stats = { rounds: 0, calls: 0, validCalls: 0, networkCalls: 0 }
+  const push = (step) => {
+    steps.push(step)
+    onUpdate?.([...steps])
+    return steps.length - 1
+  }
+  const patch = (i, change) => {
+    steps[i] = { ...steps[i], ...change }
+    onUpdate?.([...steps])
+  }
+  const finish = (answer, extra = {}) => ({
+    answer,
+    sources,
+    steps,
+    stats: { ...stats, ms: Date.now() - startedAt },
+    ...extra,
+  })
+
+  for (let round = 0; round < maxSteps; round += 1) {
+    if (isStopped()) return finish(null, { stopped: true })
+    stats.rounds += 1
+    const res = await complete(messages, { tools: TOOLS })
+    if (res.interrupted || isStopped()) return finish(null, { stopped: true })
+
+    const parsed = res.toolCalls ?? []
+    const loose = parsed.length ? [] : parseLooseToolCalls(res.text)
+    const calls = (parsed.length ? parsed : loose).slice(0, 1)
+    // 解析できたときは content（呼び出しを除いた本文）だけを見る
+    const said = stripToolCalls(parsed.length ? res.content ?? '' : res.content ?? res.text)
+
+    if (!calls.length) {
+      return finish(said)
+    }
+    if (said) push({ kind: 'think', text: said })
+
+    const call = calls[0]
+    const id = call.id || `call_${round}`
+    const name = call.function?.name
+    const args = parseArgs(call.function?.arguments)
+    const valid = parsed.length > 0 && checkCall(name, args)
+    stats.calls += 1
+    if (valid) stats.validCalls += 1
+    const network = !!TOOL_DEFS[name]?.network
+    if (network) stats.networkCalls += 1
+
+    const i = push({ kind: 'tool', name, args: args ?? {}, valid, network, running: true })
+    const result = args
+      ? await runTool(name, args, { lang })
+      : { text: 'Error: the arguments were not valid JSON.', sources: [], error: true }
+    for (const s of result.sources ?? []) {
+      if (!sources.some((x) => x.url === s.url)) sources.push(s)
+    }
+    patch(i, { running: false, result: result.text, error: !!result.error })
+
+    messages.push({
+      role: 'assistant',
+      content: said,
+      tool_calls: [
+        {
+          type: 'function',
+          id,
+          function: { name, arguments: JSON.stringify(args ?? {}) },
+        },
+      ],
+    })
+    messages.push({ role: 'tool', tool_call_id: id, name, content: result.text })
+  }
+
+  // 上限まで回ったら、道具なしで答えさせる
+  if (isStopped()) return finish(null, { stopped: true })
+  messages.push({ role: 'user', content: WRAP_UP[lang] ?? WRAP_UP.en })
+  const res = await complete(messages, {})
+  if (res.interrupted) return finish(null, { stopped: true })
+  return finish(stripToolCalls(res.content ?? res.text), { capped: true })
+}

@@ -19,6 +19,7 @@ import ModelGate from '../../components/ai/ModelGate'
 import MetricsBar from '../../components/ai/MetricsBar'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
 import CopyButton from '../../components/ai/CopyButton'
+import AiNotice from '../../components/ai/AiNotice'
 import { colors } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { toNativePath, useLlamaRnLLM } from '../../ai/llama'
@@ -221,6 +222,7 @@ export default function Vision() {
             )}
           </View>
         )}
+        {!!shown && <AiNotice />}
       </ScrollView>
       <MetricsBar loadMs={llm.loadMs} stats={llm.lastStats} />
     </ScreenTemplate>

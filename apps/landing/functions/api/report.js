@@ -1,6 +1,6 @@
 // POST /api/report: アプリの ⚑ から、AI の生成物の通報を受けて hibana_reports に入れる。
 // 中身は JSON。長すぎるものは切り詰め、知らない値ははじく。端末の ID や IP は残さない。
-const SCREENS = ['chat', 'assistant', 'translate', 'vision', 'speak', 'draw']
+const SCREENS = ['chat', 'assistant', 'translate', 'vision', 'speak', 'draw', 'research']
 const KINDS = ['text', 'image', 'audio']
 const REASONS = ['offensive', 'sexual', 'dangerous', 'wrong', 'other']
 const MAX_BODY = 32 * 1024

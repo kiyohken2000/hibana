@@ -9,25 +9,35 @@ export const INTENTS = {
   translate: 'Translate a text into another language.',
 }
 
-const QUESTION =
-  'The user typed this message to an assistant that can talk, draw pictures, read text aloud and translate. What does the user want it to do?'
+// 調べもの。会話のモデルが道具を使えるときだけ選択肢に入れる
+export const RESEARCH_INTENT =
+  'Look up facts, numbers or dates about real places, people, things or events, or calculate with them.'
+
+const question = (research) =>
+  `The user typed this message to an assistant that can talk, ${
+    research ? 'look things up on Wikipedia, ' : ''
+  }draw pictures, read text aloud and translate. What does the user want it to do?`
 
 export const CONFIDENT = 0.5
 
 // d1 に聞く。{ intent, probabilities, confidence, ms }
-export async function routeText(ctx, text) {
+// research が true なら「調べる」も選択肢に入れる
+export async function routeText(ctx, text, { research = false } = {}) {
   const t0 = Date.now()
+  const criteria = research
+    ? { ...INTENTS, research: RESEARCH_INTENT }
+    : INTENTS
   const res = await ctx.decide({
     state: text,
     questions: {
-      q: { type: 'choice', instructions: QUESTION, criteria: INTENTS },
+      q: { type: 'choice', instructions: question(research), criteria },
     },
   })
   const a = res?.answers?.q ?? {}
   const probabilities = a.probabilities ?? {}
   const confidence = probabilities[a.choice] ?? a.confidence ?? 0
   return {
-    intent: confidence >= CONFIDENT && INTENTS[a.choice] ? a.choice : 'chat',
+    intent: confidence >= CONFIDENT && criteria[a.choice] ? a.choice : 'chat',
     picked: a.choice,
     probabilities,
     confidence,

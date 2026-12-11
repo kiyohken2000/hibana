@@ -32,6 +32,7 @@ import { pickImages } from '../../utils/pickImage'
 import { SMOKE_TEST_MODEL_ID } from '../../ai/llama/models'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
 import CopyButton from '../../components/ai/CopyButton'
+import AiNotice from '../../components/ai/AiNotice'
 import { stripThinking } from '../../ai/llama/thinking'
 import { followUpMessages, parseFollowUps } from '../../ai/assistant/followUps'
 
@@ -260,6 +261,7 @@ export default function Chat() {
         <ModelGate model={model} status={status} llm={llm} />
         {/* 数値は上に置く（下だと入力欄の近くで会話の邪魔になる） */}
         <MetricsBar loadMs={llm.loadMs} stats={llm.lastStats} />
+        <AiNotice style={styles.notice} />
         <FlatList
           ref={listRef}
           style={styles.flex}
@@ -438,7 +440,7 @@ const styles = StyleSheet.create({
   list: { padding: 12, gap: 8, flexGrow: 1 },
   empty: { textAlign: 'center', color: colors.grayPrimary, marginTop: 40 },
   suggestions: { marginTop: 20, gap: 10 },
-  chipRow: { flexGrow: 0 },
+  chipRow: { flexGrow: 0, flexShrink: 0 },
   chips: {
     gap: 8,
     paddingHorizontal: 12,
@@ -509,6 +511,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.graySixth,
   },
+  notice: { marginVertical: 2 },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',

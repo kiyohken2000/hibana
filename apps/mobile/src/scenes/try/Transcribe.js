@@ -36,6 +36,7 @@ import { startDownload, useModelStatus } from '../../ai/modelManager'
 import { resample, stopPlayback } from '../../utils/audio'
 import { DEFAULT_TTS_MODEL_ID, SPEAK_SAMPLES } from './Speak'
 import CopyButton from '../../components/ai/CopyButton'
+import AiNotice from '../../components/ai/AiNotice'
 
 const DEFAULT_STT_MODEL_ID = 'whisper-tiny'
 const LANGS = ['ja', 'en', 'ko', 'fr', 'es', 'de']
@@ -332,6 +333,7 @@ export default function Transcribe() {
             )}
           </View>
         )}
+        {!!result?.text && <AiNotice />}
         {!!error && <Text style={styles.error}>{error}</Text>}
 
         <Text style={styles.sectionTitle}>{t('transcribe.samples')}</Text>

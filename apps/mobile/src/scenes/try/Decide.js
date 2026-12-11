@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { useIsFocused } from '@react-navigation/native'
 import { useKeepAwake } from 'expo-keep-awake'
 import ScreenTemplate from '../../components/ScreenTemplate'
+import AiNotice from '../../components/ai/AiNotice'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import MetricsBar from '../../components/ai/MetricsBar'
@@ -398,6 +399,7 @@ export default function Decide() {
             </Pressable>
           </View>
         )}
+        <AiNotice />
       </ScrollView>
       <MetricsBar
         loadMs={llm.loadMs}

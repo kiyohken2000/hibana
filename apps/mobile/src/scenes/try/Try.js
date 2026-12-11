@@ -10,6 +10,7 @@ import { colors, fontSize } from '../../theme'
 export const TASKS = [
   { key: 'assistant', screen: 'Assistant', icon: '✨' },
   { key: 'chat', screen: 'Chat', icon: '💬' },
+  { key: 'research', screen: 'Research', icon: '🔎' },
   { key: 'translate', screen: 'Translate', icon: '🌐' },
   { key: 'vision', screen: 'Vision', icon: '📷' },
   { key: 'draw', screen: 'Draw', icon: '🎨' },

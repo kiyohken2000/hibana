@@ -9,6 +9,7 @@ import {
   ScrollView,
   Image,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   StyleSheet,
@@ -48,6 +49,7 @@ import { checkImageRequest } from '../../ai/assistant/guard'
 import { isAscii, writeImagePrompt } from '../../ai/assistant/imagePrompt'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
 import CopyButton from '../../components/ai/CopyButton'
+import AiNotice from '../../components/ai/AiNotice'
 import {
   STT_SAMPLE_RATE,
   isWhisper,
@@ -60,6 +62,8 @@ import { writeImageFile } from '../../utils/image'
 import { pickImages } from '../../utils/pickImage'
 import { MARKDOWN_STYLE, stripThinking } from './Chat'
 import { followUpMessages, parseFollowUps } from '../../ai/assistant/followUps'
+import { runAgent, stripToolCalls } from '../../ai/agent/runAgent'
+import { canResearch } from '../../ai/agent/models'
 
 // 役割ごとのジャンルと既定のモデル（シミュレーターでも動く小さいもの）
 const ROLES = {
@@ -169,6 +173,17 @@ function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
             markdownStyle={MARKDOWN_STYLE}
           />
         ))}
+      {!!msg.sources?.length && (
+        <View style={styles.sources} testID="assistant-sources">
+          {msg.sources.map((s) => (
+            <Pressable key={s.url} onPress={() => Linking.openURL(s.url)}>
+              <Text style={styles.sourceLink} numberOfLines={1}>
+                🌐 {s.title}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
       {!!msg.prompt && (
         <Text style={styles.prompt}>
           {t('assistant.prompt', { prompt: msg.prompt })}
@@ -334,6 +349,7 @@ export default function Assistant() {
   const lastWorkRef = useRef(null)
   const lastIntentRef = useRef(null)
   const lastExchangeRef = useRef(null)
+  const stoppedRef = useRef(false)
   const listRef = useRef(null)
   // 読み上げた声（メッセージの id ごと）。もう一度聞くために取っておく
   const spokenAudioRef = useRef({})
@@ -417,6 +433,64 @@ export default function Assistant() {
       name: model.displayName,
       loadMs: w.loadMs,
       ms: r.ms,
+    })
+  }
+
+  // 調べもの: 会話のモデルに Wikipedia と計算の道具を持たせて、答えが出るまで回す
+  const doResearch = async (id, question) => {
+    const model = need('chat')
+    update(id, {
+      status: t('assistant.status.loading', { name: model.displayName }),
+    })
+    const w = await getWorker('llm', model)
+    update(id, { status: t('assistant.status.thinking') })
+    const shown = new Set()
+    const res = await runAgent({
+      question,
+      lang: hasKana(question) ? 'ja' : 'en',
+      complete: (messages, { tools } = {}) =>
+        complete(w.ctx, model, messages, { tools, maxNewTokens: 512 }),
+      isStopped: () => stoppedRef.current,
+      onUpdate: (steps) => {
+        steps.forEach((s, i) => {
+          if (s.kind !== 'tool') return
+          if (s.running) {
+            update(id, {
+              status: `${s.network ? '🌐' : '📱'} ${t(
+                `research.tools.${s.name}`,
+                { defaultValue: s.name },
+              )}…`,
+            })
+          } else if (!shown.has(i)) {
+            shown.add(i)
+            const arg = Object.values(s.args ?? {})
+              .map(String)
+              .join(', ')
+            addStep(id, {
+              step: 'tool',
+              icon: s.network ? '🌐' : '📱',
+              tool: t(`research.tools.${s.name}`, { defaultValue: s.name }),
+              arg: arg.length > 40 ? `${arg.slice(0, 40)}…` : arg,
+            })
+            update(id, { status: t('assistant.status.thinking') })
+          }
+        })
+      },
+    })
+    if (res.stopped) {
+      update(id, { text: t('research.stopped') })
+      return
+    }
+    const answer = stripToolCalls(res.answer ?? '') || t('research.noAnswer')
+    update(id, { text: answer, sources: res.sources, model })
+    // 答えはここで初めて画面に入るので、候補づくりには文を直接渡す（messagesRef はまだ古い）
+    lastWorkRef.current = { model, ctx: w.ctx, reply: answer }
+    addStep(id, {
+      step: 'research',
+      name: model.displayName,
+      calls: res.stats.calls,
+      loadMs: w.loadMs,
+      ms: res.stats.ms,
     })
   }
 
@@ -539,6 +613,7 @@ export default function Assistant() {
   // 1 つのメッセージを処理する
   const handle = async ({ text, img, audio }) => {
     setBusy(true)
+    stoppedRef.current = false
     const userId = `u${Date.now()}`
     const replyId = `a${Date.now()}`
     setMessages((prev) => [
@@ -587,7 +662,9 @@ export default function Assistant() {
         const routerModel = need('router')
         update(replyId, { status: t('assistant.status.routing') })
         const r = await getRouter(routerModel)
-        const route = await routeText(r.ctx, said)
+        const route = await routeText(r.ctx, said, {
+          research: canResearch(roles.chat.model) && roles.chat.downloaded,
+        })
         intent = route.intent
         addStep(replyId, {
           step: 'route',
@@ -609,6 +686,7 @@ export default function Assistant() {
         .slice(-8)
       if (intent === 'vision') await doVision(replyId, said, img)
       else if (intent === 'draw') await doDraw(replyId, said)
+      else if (intent === 'research') await doResearch(replyId, said)
       else if (intent === 'speak') {
         const lastReply = [...messagesRef.current]
           .reverse()
@@ -649,8 +727,10 @@ export default function Assistant() {
     const work = lastWorkRef.current
     const ex = lastExchangeRef.current
     lastWorkRef.current = null
-    if (!work || !ex || (intent !== 'chat' && intent !== 'vision')) return
-    const reply = messagesRef.current.find((m) => m.id === ex.replyId)?.text
+    if (!work || !ex || !['chat', 'vision', 'research'].includes(intent))
+      return
+    const reply =
+      work.reply ?? messagesRef.current.find((m) => m.id === ex.replyId)?.text
     if (!reply) return
     setSuggesting(true)
     setBusy(true)
@@ -733,6 +813,7 @@ export default function Assistant() {
   }
 
   const stop = () => {
+    stoppedRef.current = true
     stopWorker()
     stopPlayback()
   }
@@ -753,6 +834,7 @@ export default function Assistant() {
           open={panelOpen}
           onToggle={() => setPanelOpen((v) => !v)}
         />
+        <AiNotice style={styles.notice} />
         <FlatList
           ref={listRef}
           data={messages}
@@ -833,6 +915,7 @@ export default function Assistant() {
             horizontal
             showsHorizontalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            style={styles.chipRow}
             contentContainerStyle={styles.chips}
             testID="assistant-suggestions"
           >
@@ -962,6 +1045,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.darkPurple,
   },
+  // 上の会話の一覧に押されて縮まないようにする（縮むと文字の上下が切れる）
+  chipRow: { flexGrow: 0, flexShrink: 0 },
   chips: {
     gap: 8,
     paddingHorizontal: 12,
@@ -1034,6 +1119,8 @@ const styles = StyleSheet.create({
   },
   prompt: { fontSize: 11, color: colors.grayPrimary, fontStyle: 'italic' },
   error: { fontSize: 13, color: colors.redSecondary },
+  sources: { marginTop: 6, gap: 2 },
+  sourceLink: { fontSize: 12, color: colors.purple },
   trace: {
     marginTop: 4,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -1061,6 +1148,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.grayPrimary,
   },
+  notice: { marginVertical: 2 },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
