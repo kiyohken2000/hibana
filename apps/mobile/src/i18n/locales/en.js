@@ -43,6 +43,7 @@ const en = {
     placeholder: 'Message',
     send: 'Send',
     empty: 'Ask anything. The answer is generated on this phone.',
+    next: ['Tell me more.', 'Sum it up in 3 lines.', 'Give me a concrete example.'],
     suggestions: [
       'Write one haiku for each of the four seasons.',
       'Give me three tips for cooking a great curry.',

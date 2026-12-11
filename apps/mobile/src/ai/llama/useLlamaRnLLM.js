@@ -78,6 +78,8 @@ export function useLlamaRnLLM({
 
   const ctxRef = useRef(null)
   const generationRef = useRef(null)
+  // 裏で作っているもの（入力候補など）。画面の返事とは別に、1 つだけ
+  const asideRef = useRef(null)
   const genConfigRef = useRef({})
   const lastTimingsRef = useRef(null)
   // 直前の生成の数値（最初のトークンまでの時間、速さ）
@@ -153,10 +155,12 @@ export function useLlamaRnLLM({
           console.warn('[llama.rn] release failed:', e?.message ?? e)
         })
       // 生成の途中で解放すると、使っている最中のモデルを消してしまう。先に止める。
-      const inFlight = generationRef.current
-      if (inFlight) {
-        Promise.resolve().then(() => ctx.stopCompletion()).catch(() => {})
-        inFlight.finally(release)
+      const inFlight = [generationRef.current, asideRef.current].filter(Boolean)
+      if (inFlight.length) {
+        Promise.resolve()
+          .then(() => ctx.stopCompletion())
+          .catch(() => {})
+        Promise.allSettled(inFlight).then(release)
       } else {
         release()
       }
@@ -172,6 +176,13 @@ export function useLlamaRnLLM({
       const ctx = ctxRef.current
       if (!ctx) throw new Error('Model is not loaded')
       if (generationRef.current) throw new Error('Model is already generating')
+      // 裏で作っているものがあれば止めて、終わるのを待つ（同じモデルで 2 つは同時に動かせない）
+      if (asideRef.current) {
+        await Promise.resolve()
+          .then(() => ctx.stopCompletion())
+          .catch(() => {})
+        await asideRef.current.catch(() => {})
+      }
 
       setResponse('')
       setIsGenerating(true)
@@ -217,7 +228,9 @@ export function useLlamaRnLLM({
   )
 
   const interrupt = useCallback(() => {
-    Promise.resolve().then(() => ctxRef.current?.stopCompletion()).catch(() => {})
+    Promise.resolve()
+      .then(() => ctxRef.current?.stopCompletion())
+      .catch(() => {})
   }, [])
 
   // 直前の生成の timings（prompt_n、prompt_per_second、predicted_n、predicted_per_second など）
@@ -232,6 +245,35 @@ export function useLlamaRnLLM({
   )
   // decide() など、フックが包んでいない API を直接使うため
   const getContext = useCallback(() => ctxRef.current, [])
+
+  // 画面の返事（response や lastStats）を変えずに、裏で 1 回作る。generate を呼ぶと止まる。
+  // 止められたときや作れなかったときは null を返す
+  const generateAside = useCallback(
+    async (messages, { maxNewTokens = 128 } = {}) => {
+      const ctx = ctxRef.current
+      if (!ctx || generationRef.current || asideRef.current) return null
+      const run = ctx.completion({
+        messages,
+        ...toCompletionParams(
+          { ...genConfigRef.current, maxNewTokens },
+          model?.sampling,
+        ),
+        stop: STOP_WORDS,
+      })
+      asideRef.current = run
+      try {
+        const res = await run
+        if (res?.interrupted) return null
+        return (res?.text ?? res?.content ?? '').toString()
+      } catch (e) {
+        console.warn('[llama.rn] aside failed:', e?.message ?? e)
+        return null
+      } finally {
+        asideRef.current = null
+      }
+    },
+    [model?.sampling],
+  )
 
   return {
     isReady,
@@ -249,5 +291,6 @@ export function useLlamaRnLLM({
     getGeneratedTokenCount,
     getPromptTokenCount,
     getContext,
+    generateAside,
   }
 }

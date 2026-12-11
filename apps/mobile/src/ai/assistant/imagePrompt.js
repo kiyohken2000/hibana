@@ -1,6 +1,6 @@
 // 画像生成は英語の説明が一番よく効く。英語でない頼みは、文章のモデルに英語の説明を 1 行書かせる。
 import { complete } from './engines'
-import { stripThinking } from '../../scenes/try/Chat'
+import { stripThinking } from '../llama/thinking'
 
 export const isAscii = (s) => /^[\x00-\x7F]*$/.test(s)
 

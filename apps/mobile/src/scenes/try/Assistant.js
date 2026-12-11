@@ -59,6 +59,7 @@ import { playSamples, resample, stopPlayback } from '../../utils/audio'
 import { writeImageFile } from '../../utils/image'
 import { pickImages } from '../../utils/pickImage'
 import { MARKDOWN_STYLE, stripThinking } from './Chat'
+import { followUpMessages, parseFollowUps } from '../../ai/assistant/followUps'
 
 // 役割ごとのジャンルと既定のモデル（シミュレーターでも動く小さいもの）
 const ROLES = {
@@ -657,29 +658,10 @@ export default function Assistant() {
       const r = await complete(
         work.ctx,
         work.model,
-        [
-          {
-            role: 'user',
-            content: `Here is a conversation.\nUser: ${
-              ex.said
-            }\nAssistant: ${reply.slice(
-              0,
-              1200,
-            )}\n\nWrite 3 short follow-up messages the user might send next, in the same language as the user. One per line, no numbering, no quotes.`,
-          },
-        ],
+        followUpMessages(ex.said, reply),
         { maxNewTokens: 90 },
       )
-      const lines = stripThinking(r.text)
-        .split('\n')
-        .map((l) =>
-          l
-            .replace(/^\s*([-*・•]|\d+[.)、．])\s*/, '')
-            .replace(/^["「]|["」]$/g, '')
-            .trim(),
-        )
-        .filter((l) => l.length > 1 && l.length < 80)
-        .slice(0, 3)
+      const lines = parseFollowUps(r.text)
       setSuggestions([...lines, ...pick])
     } catch (e) {
       console.warn('[assistant] suggestions:', e?.message ?? e)

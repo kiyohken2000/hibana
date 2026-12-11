@@ -2,11 +2,13 @@
 // 画像を読めるモデル（VLM）を選ぶと、写真を添えて話せる。
 import React, { useEffect, useRef, useState } from 'react'
 import {
+  ActivityIndicator,
   FlatList,
   Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -30,14 +32,11 @@ import { pickImages } from '../../utils/pickImage'
 import { SMOKE_TEST_MODEL_ID } from '../../ai/llama/models'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
 import CopyButton from '../../components/ai/CopyButton'
+import { stripThinking } from '../../ai/llama/thinking'
+import { followUpMessages, parseFollowUps } from '../../ai/assistant/followUps'
 
-// 思考の部分（<think>…</think>）は見せない。閉じていない途中のものも隠す。
-// テンプレートが <think> を先に入れるモデルでは、出力に閉じタグだけが出るので、その前を捨てる。
-export const stripThinking = (text) => {
-  const cut = text.lastIndexOf('</think>')
-  const rest = cut >= 0 ? text.slice(cut + '</think>'.length) : text
-  return rest.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trimStart()
-}
+// ほかの画面もここから読んでいる
+export { stripThinking }
 
 // 送るときの content。画像があれば image_url の部品を先に置く
 const toContent = (text, image) =>
@@ -141,6 +140,10 @@ export default function Chat() {
   const [input, setInput] = useState('')
   const [image, setImage] = useState(null)
   const listRef = useRef(null)
+  // 返事のあとの入力候補。決まった候補をすぐ出し、モデルが作った候補を裏で足す
+  const [followUps, setFollowUps] = useState([])
+  const [suggesting, setSuggesting] = useState(false)
+  const exchangeRef = useRef(0)
   // 書き終わると ⚑ の行が足されて吹き出しが少し伸びる。描き終わってからもう一度いちばん下へ
   useEffect(() => {
     if (llm.isGenerating) return undefined
@@ -161,7 +164,26 @@ export default function Chat() {
   useEffect(() => {
     setMessages([])
     setImage(null)
+    setFollowUps([])
+    exchangeRef.current += 1
   }, [model?.id])
+
+  const suggestNext = async (said, reply) => {
+    const fixed = t('chat.next', { returnObjects: true })
+    const base = Array.isArray(fixed) ? fixed : []
+    setFollowUps(base)
+    if (!said || !reply) return
+    const id = exchangeRef.current
+    setSuggesting(true)
+    const text = await llm.generateAside(followUpMessages(said, reply), {
+      maxNewTokens: 90,
+    })
+    // 待っているあいだに次を送ったなら、古い候補は出さない
+    if (id !== exchangeRef.current) return
+    setSuggesting(false)
+    const made = parseFollowUps(text).filter((l) => !base.includes(l))
+    if (made.length) setFollowUps([...made, ...base])
+  }
 
   const canSeeImages = llm.isReady && !!llm.multimodal?.vision
 
@@ -189,6 +211,9 @@ export default function Chat() {
     setMessages(next)
     setInput('')
     setImage(null)
+    setFollowUps([])
+    setSuggesting(false)
+    exchangeRef.current += 1
     try {
       // 通報して隠した返事は、続きの会話に入れない
       const reply = await llm.generate(
@@ -196,7 +221,9 @@ export default function Chat() {
           .filter((m) => !m.hidden)
           .map((m) => ({ role: m.role, content: toContent(m.text, m.image) })),
       )
-      setMessages([...next, { role: 'assistant', text: stripThinking(reply) }])
+      const answer = stripThinking(reply)
+      setMessages([...next, { role: 'assistant', text: answer }])
+      suggestNext(next[next.length - 1].text, answer)
     } catch (e) {
       setMessages([
         ...next,
@@ -231,6 +258,8 @@ export default function Chat() {
           status={status}
         />
         <ModelGate model={model} status={status} llm={llm} />
+        {/* 数値は上に置く（下だと入力欄の近くで会話の邪魔になる） */}
+        <MetricsBar loadMs={llm.loadMs} stats={llm.lastStats} />
         <FlatList
           ref={listRef}
           style={styles.flex}
@@ -297,7 +326,43 @@ export default function Chat() {
           }
           keyboardDismissMode="interactive"
         />
-        <MetricsBar loadMs={llm.loadMs} stats={llm.lastStats} />
+        {messages.length > 0 &&
+          !llm.isGenerating &&
+          (followUps.length > 0 || suggesting) && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={styles.chipRow}
+              contentContainerStyle={styles.chips}
+              testID="chat-followups"
+            >
+              {suggesting && (
+                <ActivityIndicator
+                  testID="chat-suggesting"
+                  size="small"
+                  color={colors.purple}
+                  style={styles.chipSpinner}
+                />
+              )}
+              {followUps.map((q, i) => (
+                <Pressable
+                  key={`${i}-${q}`}
+                  testID={`chat-followup-${i}`}
+                  onPress={() => send(q)}
+                  onLongPress={() => setInput(q)}
+                  style={({ pressed }) => [
+                    styles.chip,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.chipText} numberOfLines={1}>
+                    {q}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
         {!!image && (
           <View style={styles.attachment}>
             <Image source={{ uri: image.uri }} style={styles.attachmentImage} />
@@ -373,6 +438,24 @@ const styles = StyleSheet.create({
   list: { padding: 12, gap: 8, flexGrow: 1 },
   empty: { textAlign: 'center', color: colors.grayPrimary, marginTop: 40 },
   suggestions: { marginTop: 20, gap: 10 },
+  chipRow: { flexGrow: 0 },
+  chips: {
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    alignItems: 'center',
+  },
+  chip: {
+    maxWidth: 280,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.grayFourth,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  chipText: { fontSize: 14, color: colors.black },
+  chipSpinner: { marginRight: 4 },
+  pressed: { opacity: 0.6 },
   suggestion: {
     borderRadius: 14,
     borderWidth: 1,
