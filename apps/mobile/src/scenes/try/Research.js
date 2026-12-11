@@ -59,6 +59,13 @@ function StepCard({ step, index }) {
       </View>
     )
   }
+  if (step.kind === 'nudge') {
+    return (
+      <View style={styles.step} testID={`research-step-${index}`}>
+        <Text style={styles.warn}>👉 {t(`research.nudge.${step.reason}`)}</Text>
+      </View>
+    )
+  }
   if (step.kind === 'think') {
     return (
       <View style={styles.step} testID={`research-step-${index}`}>
@@ -85,8 +92,14 @@ function StepCard({ step, index }) {
       <Text style={styles.args} numberOfLines={2}>
         {argsLabel(step.args) || '—'}
       </Text>
-      {!step.valid && (
+      {!step.valid && !step.repaired && (
         <Text style={styles.warn}>{t('research.looseCall')}</Text>
+      )}
+      {step.repaired && (
+        <Text style={styles.warn}>{t('research.repaired')}</Text>
+      )}
+      {step.refused && (
+        <Text style={styles.warn}>{t('research.refused')}</Text>
       )}
       {step.skipped && (
         <Text style={styles.warn}>{t('research.skipped')}</Text>
@@ -358,6 +371,11 @@ export default function Research() {
                   t('research.statsRepeat', { count: stats.repeatNotes })}
                 {stats.trimmed > 0 &&
                   t('research.statsTrimmed', { count: stats.trimmed })}
+                {stats.repaired > 0 &&
+                  t('research.statsRepaired', { count: stats.repaired })}
+                {stats.nudges > 0 &&
+                  t('research.statsNudges', { count: stats.nudges })}
+                {stats.loopCut && t('research.statsLoopCut')}
               </Text>
             )}
           </View>

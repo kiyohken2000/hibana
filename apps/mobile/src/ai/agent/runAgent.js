@@ -6,8 +6,17 @@
 import { stripThinking } from '../llama/thinking'
 import { TOOL_DEFS, TOOLS, findUrls, runTool } from './tools'
 import { createGuard, estimateTokens, fitToContext } from './guard'
-import { parseLooseToolCalls as repairCalls } from './repair'
+import { parseLooseToolCalls as repairCalls, resolveToolName } from './repair'
 import { pickSkill, skillPrompt } from './skills'
+import { coerceArgs, missingArgsMessage, parseArgsLoose, unknownToolMessage } from './args'
+import {
+  ACK_NUDGE,
+  EMPTY_NUDGE,
+  EMPTY_START_NUDGE,
+  LAST_CALL_NOTE,
+  cutRepetition,
+  looksLikeAck,
+} from './answer'
 
 export const MAX_STEPS = 6
 
@@ -57,11 +66,18 @@ function parseArgs(raw) {
   }
 }
 
-// 名前が分かり、引数が JSON で、必須の引数がそろっていれば「正しい形」
+// 名前が分かり、引数が JSON で、必須の引数がそろっていれば「正しい形」（直す前の形で数える）
 function checkCall(name, args) {
   const def = TOOL_DEFS[name]
   if (!def || !args) return false
   return def.required.every((k) => args[k] != null && String(args[k]).trim() !== '')
+}
+
+// 答えの繰り返しを切る（answer.js）
+function cleanAnswer(text, stats) {
+  const out = cutRepetition(text)
+  if (out.cut) stats.loopCut = true
+  return out.text
 }
 
 export async function runAgent({
@@ -89,7 +105,22 @@ export async function runAgent({
   ]
   const steps = []
   const sources = []
-  const stats = { rounds: 0, calls: 0, validCalls: 0, networkCalls: 0, repeatNotes: 0, trimmed: 0, skill: skill?.id ?? null }
+  const stats = {
+    rounds: 0,
+    calls: 0,
+    validCalls: 0,
+    networkCalls: 0,
+    repeatNotes: 0,
+    trimmed: 0,
+    repaired: 0,
+    nudges: 0,
+    loopCut: false,
+    skill: skill?.id ?? null,
+  }
+  const toolNames = tools.map((d) => d.function.name)
+  // 一押しは種類ごとに 1 回まで
+  const nudged = new Set()
+  let lastCallNoted = false
   const guard = createGuard()
   // read_url で開いてよい URL: 質問に書いてあるものと、読んだページのリンク一覧に載っていたもの
   const allowedUrls = new Set(findUrls(question))
@@ -135,28 +166,65 @@ export async function runAgent({
     const said = stripToolCalls(parsed.length ? res.content ?? '' : res.content ?? res.text)
 
     if (!calls.length) {
-      return finish(said)
+      // 答えが空、または「調べます」だけで止まったら、1 回だけ続きを促す（Hermes Agent）
+      const usedTools = messages.some((m) => m.role === 'tool')
+      const nudge = !said
+        ? usedTools
+          ? EMPTY_NUDGE
+          : EMPTY_START_NUDGE
+        : !usedTools && looksLikeAck(said)
+          ? ACK_NUDGE
+          : null
+      if (nudge && !nudged.has(nudge) && round < maxSteps - 1) {
+        nudged.add(nudge)
+        stats.nudges += 1
+        if (said) push({ kind: 'think', text: said })
+        push({ kind: 'nudge', reason: said ? 'ack' : 'empty' })
+        if (said) messages.push({ role: 'assistant', content: said })
+        messages.push({ role: 'user', content: nudge })
+        continue
+      }
+      return finish(cleanAnswer(said, stats))
     }
     if (said) push({ kind: 'think', text: said })
 
     const call = calls[0]
     const id = call.id || `call_${round}`
-    const name = call.function?.name
-    const args = parseArgs(call.function?.arguments)
-    const valid = parsed.length > 0 && checkCall(name, args)
+    const rawName = call.function?.name
+    // functions.wiki_search や大文字まじりの名前も、知っている道具に合わせる
+    const name = resolveToolName(rawName, Object.keys(TOOL_DEFS)) ?? rawName
+    const rawArgs = parseArgs(call.function?.arguments)
+    const valid = parsed.length > 0 && checkCall(name, rawArgs)
+    // 崩れた JSON や引数の名前・型を直す（args.js）
+    const looseArgs = rawArgs ?? parseArgsLoose(call.function?.arguments)
+    const fixed = looseArgs && TOOL_DEFS[name]
+      ? coerceArgs(TOOL_DEFS[name], looseArgs)
+      : { args: looseArgs, fixes: [] }
+    const args = fixed.args
+    const repaired = (!rawArgs && !!args) || fixed.fixes.length > 0
+    if (repaired) stats.repaired += 1
     stats.calls += 1
     if (valid) stats.validCalls += 1
     const network = !!TOOL_DEFS[name]?.network
     if (network) stats.networkCalls += 1
 
-    const i = push({ kind: 'tool', name, args: args ?? {}, valid, network, running: true })
-    // 同じ呼び出しで結果がもう分かっているときは、実行しない
-    const gate = args ? guard.before(name, args) : { run: true }
+    const i = push({ kind: 'tool', name, args: args ?? {}, valid, repaired, network, running: true })
+    // 知らない道具・足りない引数は実行せずに直し方を返す。同じ呼び出しで結果がもう分かっているときも実行しない
+    const refusal = !toolNames.includes(name)
+      ? unknownToolMessage(name, toolNames)
+      : args
+        ? missingArgsMessage(name, TOOL_DEFS[name], args)
+        : null
+    const gate = refusal ? { run: true } : args ? guard.before(name, args) : { run: true }
     let content
     let display
     let error = false
     let hint = false
-    if (!gate.run) {
+    if (refusal) {
+      if (network) stats.networkCalls -= 1
+      content = refusal
+      error = true
+    } else if (!gate.run) {
       if (network) stats.networkCalls -= 1
       stats.repeatNotes += 1
       content = gate.content
@@ -172,7 +240,7 @@ export async function runAgent({
       const checked = args ? guard.after(name, args, result) : { content: result.text }
       content = checked.content
       hint = !!checked.hint
-      if (hint) stats.repeatNotes += 1
+      if (hint || checked.same) stats.repeatNotes += 1
       display = result.display ?? result.text
       error = !!result.error
     }
@@ -182,6 +250,7 @@ export async function runAgent({
       error,
       skipped: !gate.run,
       hint,
+      refused: !!refusal,
     })
 
     messages.push({
@@ -195,6 +264,11 @@ export async function runAgent({
         },
       ],
     })
+    // 残りが 1 回になったら、そのことを結果のあとに書いておく（Hermes Agent の iteration budget warning）
+    if (!lastCallNoted && round === maxSteps - 2) {
+      lastCallNoted = true
+      content = `${content}\n\n${LAST_CALL_NOTE}`
+    }
     messages.push({ role: 'tool', tool_call_id: id, name, content })
   }
 
@@ -203,5 +277,5 @@ export async function runAgent({
   messages.push({ role: 'user', content: WRAP_UP[lang] ?? WRAP_UP.en })
   const res = await complete(fit(), {})
   if (res.interrupted) return finish(null, { stopped: true })
-  return finish(stripToolCalls(res.content ?? res.text), { capped: true })
+  return finish(cleanAnswer(stripToolCalls(res.content ?? res.text), stats), { capped: true })
 }

@@ -5,6 +5,8 @@
 // - 同じ呼び出しが 3 回目なら「やり方を変えるか、答えるか」と伝える
 // - 同じ呼び出しが失敗したら 1 回だけやり直させ、3 回目は実行しない
 // - 1 つの道具が引数を変えても続けて失敗したら、道具ごとの立て直し方を伝える
+// - 引数が違っても、前と一字一句同じ長い結果なら、中身を繰り返さずに「上と同じ」とだけ返す
+//   （Hermes Agent の identical result stub。同じ記事を別の題名で読み直したときに文脈を食わない）
 // - 会話が文脈の長さを超えそうなら、古い道具の結果から切り詰める
 
 // 時刻のように、呼ぶたびに答えが変わる道具は何度呼んでもよい
@@ -12,6 +14,9 @@ const REPEATABLE = new Set(['now'])
 
 export const STEER_AT = 3
 const FAILURE_HINT_AT = 3
+// これより短い結果は、同じでもそのまま返す
+const SAME_RESULT_MIN_CHARS = 512
+const ARGS_PREVIEW_CHARS = 80
 
 const CHANGE_COURSE =
   'Repeating it will not change the outcome. Change your approach (different arguments or a different tool) or answer the user with what you already have.'
@@ -39,6 +44,8 @@ export function createGuard() {
   const seen = new Map()
   // 道具 → 失敗した引数の集まり
   const failures = new Map()
+  // 結果の本文 → それを返した呼び出しの説明
+  const results = new Map()
   let lastSig = null
   let streak = 0
 
@@ -79,6 +86,19 @@ export function createGuard() {
       seen.set(sig, { count: prev?.count ?? 1, text: result.text, error: !!result.error })
       let content = result.text
       let hint = false
+      let same = false
+      if (!result.error && String(result.text ?? '').length >= SAME_RESULT_MIN_CHARS) {
+        const earlier = results.get(result.text)
+        if (earlier && earlier.sig !== sig) {
+          same = true
+          content = `Same result as your earlier call ${earlier.label}. It is above; use it instead of calling again.`
+        } else if (!earlier) {
+          results.set(result.text, {
+            sig,
+            label: `${name}(${canonical(args ?? {}).slice(0, ARGS_PREVIEW_CHARS)})`,
+          })
+        }
+      }
       if (result.error) {
         const set = failures.get(name) ?? new Set()
         set.add(sig)
@@ -90,7 +110,7 @@ export function createGuard() {
       } else {
         failures.delete(name)
       }
-      return { content, hint }
+      return { content, hint, same }
     },
   }
 }
