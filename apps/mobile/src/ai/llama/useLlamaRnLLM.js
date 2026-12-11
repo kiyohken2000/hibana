@@ -174,7 +174,8 @@ export function useLlamaRnLLM({
   }, [])
 
   const generate = useCallback(
-    async (messages, { tools, full = false } = {}) => {
+    // responseFormat: llama.rn の response_format（json_schema で出力の形を文法で縛る）
+    async (messages, { tools, full = false, responseFormat } = {}) => {
       const ctx = ctxRef.current
       if (!ctx) throw new Error('Model is not loaded')
       if (generationRef.current) throw new Error('Model is already generating')
@@ -199,6 +200,7 @@ export function useLlamaRnLLM({
             ...(tools?.length
               ? { tools, tool_choice: 'auto', parallel_tool_calls: false }
               : {}),
+            ...(responseFormat ? { response_format: responseFormat } : {}),
             stop: STOP_WORDS,
           },
           (data) => {

@@ -13,6 +13,7 @@ export const TASKS = [
   { key: 'research', screen: 'Research', icon: '🔎' },
   { key: 'translate', screen: 'Translate', icon: '🌐' },
   { key: 'vision', screen: 'Vision', icon: '📷' },
+  { key: 'extract', screen: 'Extract', icon: '🧾' },
   { key: 'draw', screen: 'Draw', icon: '🎨' },
   { key: 'decide', screen: 'Decide', icon: '🗂️' },
   { key: 'speak', screen: 'Speak', icon: '🔊' },
