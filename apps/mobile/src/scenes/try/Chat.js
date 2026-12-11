@@ -5,7 +5,6 @@ import {
   FlatList,
   Image,
   KeyboardAvoidingView,
-  ActivityIndicator,
   Platform,
   Pressable,
   StyleSheet,
@@ -23,6 +22,7 @@ import ScreenTemplate from '../../components/ScreenTemplate'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import MetricsBar from '../../components/ai/MetricsBar'
+import { TypingIndicator } from 'react-native-chat-typing-indicator'
 import { colors } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { toNativePath, useLlamaRnLLM } from '../../ai/llama'
@@ -81,11 +81,14 @@ function Bubble({ role, text, image, thinking, hidden, report }) {
   return (
     <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
       {thinking && (
-        <ActivityIndicator
-          testID="chat-thinking"
-          size="small"
-          color={colors.purple}
-        />
+        <View testID="chat-thinking">
+          <TypingIndicator
+            dotColor={colors.grayPrimary}
+            dotRadius={3.5}
+            dotMargin={3}
+            style={styles.typing}
+          />
+        </View>
       )}
       {!!image && (
         <Image source={{ uri: image.uri }} style={styles.bubbleImage} />
@@ -128,6 +131,15 @@ export default function Chat() {
   const [input, setInput] = useState('')
   const [image, setImage] = useState(null)
   const listRef = useRef(null)
+  // 書き終わると ⚑ の行が足されて吹き出しが少し伸びる。描き終わってからもう一度いちばん下へ
+  useEffect(() => {
+    if (llm.isGenerating) return undefined
+    const id = setTimeout(
+      () => listRef.current?.scrollToEnd({ animated: true }),
+      150,
+    )
+    return () => clearTimeout(id)
+  }, [llm.isGenerating])
 
   useEffect(() => {
     llm.configure({
@@ -249,6 +261,8 @@ export default function Chat() {
           onContentSizeChange={() =>
             listRef.current?.scrollToEnd({ animated: false })
           }
+          // キーボードや添えた写真で見える高さが変わったときも、最後の吹き出しを見せる
+          onLayout={() => listRef.current?.scrollToEnd({ animated: false })}
           ListEmptyComponent={
             llm.isReady ? (
               <View>
@@ -344,6 +358,7 @@ export default function Chat() {
 }
 
 const styles = StyleSheet.create({
+  typing: { padding: 4 },
   flex: { flex: 1 },
   list: { padding: 12, gap: 8, flexGrow: 1 },
   empty: { textAlign: 'center', color: colors.grayPrimary, marginTop: 40 },

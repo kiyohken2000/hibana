@@ -28,6 +28,8 @@ import {
 } from 'expo-audio'
 import ScreenTemplate from '../../components/ScreenTemplate'
 import ModelPicker from '../../components/ai/ModelPicker'
+import ImageViewer from '../../components/ai/ImageViewer'
+import { TypingIndicator } from 'react-native-chat-typing-indicator'
 import { colors } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { fmtBytes } from '../../ai/catalogView'
@@ -43,6 +45,7 @@ import {
 } from '../../ai/assistant/engines'
 import { routeText, textToSpeak } from '../../ai/assistant/router'
 import { checkImageRequest } from '../../ai/assistant/guard'
+import { isAscii, writeImagePrompt } from '../../ai/assistant/imagePrompt'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
 import {
   STT_SAMPLE_RATE,
@@ -70,7 +73,6 @@ const ROLES = {
 const ROLE_KEYS = Object.keys(ROLES)
 
 const hasKana = (s) => /[぀-ヿ]/.test(s)
-const isAscii = (s) => /^[\x00-\x7F]*$/.test(s)
 const fmtSec = (ms) =>
   ms == null
     ? ''
@@ -127,18 +129,23 @@ function Bubble({ msg, t, onSpeak, busy, report }) {
     >
       {msg.pending && !msg.text && !msg.image && (
         <View style={styles.pendingRow}>
-          <ActivityIndicator
-            testID="assistant-busy"
-            size="small"
-            color={colors.purple}
-          />
+          <View testID="assistant-busy">
+            <TypingIndicator
+              dotColor={colors.grayPrimary}
+              dotRadius={3.5}
+              dotMargin={3}
+              style={styles.typing}
+            />
+          </View>
           {!!msg.status && <Text style={styles.status}>{msg.status}</Text>}
         </View>
       )}
       {!!msg.image && (
-        <Image
-          source={{ uri: msg.image.uri }}
+        <ImageViewer
+          uri={msg.image.uri}
           style={msg.drawn ? styles.drawn : styles.bubbleImage}
+          savable={!!msg.drawn}
+          testID={msg.drawn ? 'assistant-drawn' : undefined}
         />
       )}
       {!!msg.voice && (
@@ -426,22 +433,8 @@ export default function Assistant() {
       const chatModel = need('chat')
       update(id, { status: t('assistant.status.prompting') })
       const w = await getWorker('llm', chatModel)
-      const r = await complete(
-        w.ctx,
-        chatModel,
-        [
-          {
-            role: 'user',
-            content: `Write one short English prompt for an image generator that describes this picture request. Output only the prompt, no quotes.\n\n${text}`,
-          },
-        ],
-        { maxNewTokens: 80 },
-      )
-      prompt =
-        stripThinking(r.text)
-          .split('\n')[0]
-          .replace(/^["']|["']$/g, '')
-          .trim() || text
+      const r = await writeImagePrompt(w.ctx, chatModel, text)
+      prompt = r.prompt
       addStep(id, {
         step: 'prompt',
         name: chatModel.displayName,
@@ -767,6 +760,8 @@ export default function Assistant() {
           onContentSizeChange={() =>
             listRef.current?.scrollToEnd({ animated: true })
           }
+          // キーボードや添えた写真で見える高さが変わったときも、最後の吹き出しを見せる
+          onLayout={() => listRef.current?.scrollToEnd({ animated: false })}
           renderItem={({ item, index }) => (
             <Bubble
               msg={item}
@@ -935,6 +930,7 @@ export default function Assistant() {
 }
 
 const styles = StyleSheet.create({
+  typing: { padding: 4 },
   flex: { flex: 1 },
   panel: {
     borderBottomWidth: StyleSheet.hairlineWidth,

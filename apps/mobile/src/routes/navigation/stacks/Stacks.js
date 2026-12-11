@@ -15,6 +15,7 @@ import Translate from '../../../scenes/try/Translate'
 import Vision from '../../../scenes/try/Vision'
 import Decide from '../../../scenes/try/Decide'
 import Speak from '../../../scenes/try/Speak'
+import Draw from '../../../scenes/try/Draw'
 import Transcribe from '../../../scenes/try/Transcribe'
 
 const Stack = createStackNavigator()
@@ -52,6 +53,7 @@ export const TryStacks = createTabStack('Try', Try, 'screens.try.title', [
   { name: 'Chat', component: Chat, titleKey: 'try.tasks.chat.title' },
   { name: 'Translate', component: Translate, titleKey: 'try.tasks.translate.title' },
   { name: 'Vision', component: Vision, titleKey: 'try.tasks.vision.title' },
+  { name: 'Draw', component: Draw, titleKey: 'try.tasks.draw.title' },
   { name: 'Decide', component: Decide, titleKey: 'try.tasks.decide.title' },
   { name: 'Speak', component: Speak, titleKey: 'try.tasks.speak.title' },
   { name: 'Transcribe', component: Transcribe, titleKey: 'try.tasks.transcribe.title' },

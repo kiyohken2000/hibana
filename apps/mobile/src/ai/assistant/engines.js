@@ -20,6 +20,34 @@ import { DECIDE_LOAD_OPTIONS } from '../llama/zeroShot'
 import { isWhisper, sttConfigFor, ttsConfigFor } from '../executorch/speech'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// 生成中に release すると llama.rn が落ちる（画面を離れたときなど）。
+// 走っている呼び出しを数えておき、外す前に止めて終わるのを待つ。
+const RUNNING_CALLS = ['completion', 'decide', 'rerank', 'embedding']
+const tracked = (raw) => {
+  const running = new Set()
+  const ctx = new Proxy(raw, {
+    get(target, key) {
+      const value = target[key]
+      if (typeof value !== 'function') return value
+      if (!RUNNING_CALLS.includes(key)) return value.bind(target)
+      return (...args) => {
+        const p = value.apply(target, args)
+        running.add(p)
+        p.catch(() => {}).finally(() => running.delete(p))
+        return p
+      }
+    },
+  })
+  const release = async () => {
+    if (running.size) {
+      await raw.stopCompletion?.().catch(() => {})
+      await Promise.allSettled([...running])
+    }
+    await raw.release()
+  }
+  return { ctx, release }
+}
 const pathOf = (model, role) =>
   toNativePath(
     filePathFor(
@@ -31,14 +59,14 @@ const pathOf = (model, role) =>
 // 種類ごとの読み込みと解放
 const LOADERS = {
   async llm(model) {
-    const ctx = await initLlama(toInitParams(model))
+    const raw = await initLlama(toInitParams(model))
     const mmproj = mmprojPathFor(model)
     if (mmproj)
-      await ctx.initMultimodal({
+      await raw.initMultimodal({
         path: toNativePath(mmproj),
         use_gpu: MMPROJ_USE_GPU,
       })
-    return { ctx, release: () => ctx.release() }
+    return tracked(raw)
   },
   async stt(model) {
     const config = sttConfigFor(model)
@@ -79,12 +107,14 @@ const serial = (fn) => {
 export const getRouter = (model) =>
   serial(async () => {
     if (router?.model.id === model.id) return { ctx: router.ctx, loadMs: null }
-    if (router) await router.ctx.release().catch(() => {})
+    if (router) await router.release().catch(() => {})
     router = null
     const t0 = Date.now()
-    const ctx = await initLlama(toInitParams(model, DECIDE_LOAD_OPTIONS))
-    router = { model, ctx }
-    return { ctx, loadMs: Date.now() - t0 }
+    const loaded = tracked(
+      await initLlama(toInitParams(model, DECIDE_LOAD_OPTIONS)),
+    )
+    router = { model, ...loaded }
+    return { ctx: loaded.ctx, loadMs: Date.now() - t0 }
   })
 
 // 仕事をするモデル。違うものが載っていれば先に外す
@@ -114,7 +144,7 @@ export const loadedWorker = () =>
 export const releaseAll = () =>
   serial(async () => {
     if (worker) await worker.release().catch(() => {})
-    if (router) await router.ctx.release().catch(() => {})
+    if (router) await router.release().catch(() => {})
     worker = null
     router = null
   })

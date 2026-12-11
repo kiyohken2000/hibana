@@ -12,6 +12,7 @@ export const TASKS = [
   { key: 'chat', screen: 'Chat', icon: '💬' },
   { key: 'translate', screen: 'Translate', icon: '🌐' },
   { key: 'vision', screen: 'Vision', icon: '📷' },
+  { key: 'draw', screen: 'Draw', icon: '🎨' },
   { key: 'decide', screen: 'Decide', icon: '🗂️' },
   { key: 'speak', screen: 'Speak', icon: '🔊' },
   { key: 'transcribe', screen: 'Transcribe', icon: '🎙️' },

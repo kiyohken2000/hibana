@@ -7563,6 +7563,11 @@ react-native-blob-util@^1.2.0:
   dependencies:
     base-64 "1.0.0"
 
+react-native-chat-typing-indicator@1.0.0:
+  version "1.0.0"
+  resolved "https://registry.yarnpkg.com/react-native-chat-typing-indicator/-/react-native-chat-typing-indicator-1.0.0.tgz#8eb0b045d7c7264e0581c2cff5ad77867ea3dc1e"
+  integrity sha512-MfYpfE2D4H0Gi3A9ROqqgEJ8waz7do1d9giaMxu6+joRJZOFjLumkdSDzfsW90W/zIolBQXd2/5zz4CoVLZQ8g==
+
 react-native-communications@^2.2.1:
   version "2.2.1"
   resolved "https://registry.yarnpkg.com/react-native-communications/-/react-native-communications-2.2.1.tgz#7883b56b20a002eeb790c113f8616ea8692ca795"
