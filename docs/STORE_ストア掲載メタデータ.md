@@ -85,7 +85,7 @@ AI,LLM,ローカルAI,オンデバイス,オフライン,チャット,翻訳,画
 AI,LLM,local,on-device,offline,chat,translate,image,transcribe,benchmark,Gemma,Qwen,agent,private
 ```
 
-### 1.5 説明（4000 文字まで）
+### 1.5 概要（4000 文字まで。英語版の画面では Description）
 
 ```
 Hibana は、オープンな AI モデルを自分のスマホの中で動かして、いまどこまでできるのかを確かめるアプリです。推論はすべて端末の中で行います。
@@ -293,7 +293,7 @@ Try open AI models on your own phone. Chat, translate, photos, voice and drawing
 
 ### 2.3 詳しい説明（4000 文字まで）
 
-App Store の「1.5 説明」と同じ文面を使う（日本語・英語とも）。
+App Store の「1.5 概要」と同じ文面を使う（日本語・英語とも）。
 
 ### 2.4 カテゴリ
 
@@ -407,7 +407,7 @@ cd docs/store && for l in ja en; do "/Applications/Google Chrome.app/Contents/Ma
 - [ ] App Store Connect と Play Console にアプリを作る（バンドル ID とパッケージ名が `net.votepurchase.hibana`）
 - [ ] プライバシーポリシーと利用規約の URL が開ける
 - [ ] retwpay@gmail.com で受信できる
-- [ ] 説明文、サブタイトル、キーワードを本人が読んで決める
+- [ ] 概要、サブタイトル、キーワードを本人が読んで決める
 - [ ] 年齢区分の質問票に答え、App Store は 18+、Google Play は対象年齢 18 歳以上にする
 - [ ] App Privacy とデータ セーフティを、この資料とプライバシーポリシーに合わせて答える
 - [ ] スクリーンショットを各ストアのサイズに書き出す
