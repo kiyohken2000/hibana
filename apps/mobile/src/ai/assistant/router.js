@@ -11,11 +11,11 @@ export const INTENTS = {
 
 // 調べもの。会話のモデルが道具を使えるときだけ選択肢に入れる
 export const RESEARCH_INTENT =
-  'Look up facts, numbers or dates about real places, people, things or events, or calculate with them.'
+  'Look up facts, numbers or dates about real places, people, things or events, calculate with them, or read a web page at a URL.'
 
 const question = (research, draw) =>
   `The user typed this message to an assistant that can talk, ${
-    research ? 'look things up on Wikipedia, ' : ''
+    research ? 'look things up on Wikipedia, read web pages, ' : ''
   }${draw ? 'draw pictures, ' : ''}read text aloud and translate. What does the user want it to do?`
 
 export const CONFIDENT = 0.5

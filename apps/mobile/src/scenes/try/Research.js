@@ -36,6 +36,7 @@ const DEFAULT_MODEL_ID = 'qwen3.5-2b-q4km'
 const TOOL_ICONS = {
   wiki_search: '🔎',
   wiki_read: '📖',
+  read_url: '🔗',
   calculator: '🧮',
   now: '🕒',
   weather: '🌤',

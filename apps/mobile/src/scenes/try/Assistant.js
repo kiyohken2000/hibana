@@ -83,6 +83,7 @@ import { pickImages } from '../../utils/pickImage'
 import { MARKDOWN_STYLE, stripThinking } from './Chat'
 import { followUpMessages, parseFollowUps } from '../../ai/assistant/followUps'
 import { runAgent, stripToolCalls } from '../../ai/agent/runAgent'
+import { findUrl } from '../../ai/agent/tools'
 import { canResearch } from '../../ai/agent/models'
 
 // 役割ごとのジャンルと既定のモデル（シミュレーターでも動く小さいもの）
@@ -785,6 +786,9 @@ export default function Assistant() {
           loadMs: r.loadMs,
           ms: route.ms,
         })
+      } else if (findUrl(said) && canResearch(roles.chat.model) && roles.chat.downloaded) {
+        // URL が書いてあれば、振り分けずにそのページを読みに行く
+        intent = 'research'
       } else {
         const routerModel = need('router')
         update(replyId, { status: t('assistant.status.routing') })
