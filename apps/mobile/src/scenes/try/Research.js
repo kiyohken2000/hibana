@@ -31,7 +31,14 @@ import { AGENT_MODEL_IDS } from '../../ai/agent/models'
 
 const DEFAULT_MODEL_ID = 'qwen3.5-2b-q4km'
 
-const TOOL_ICONS = { wiki_search: '🔎', wiki_read: '📖', calculator: '🧮', now: '🕒' }
+const TOOL_ICONS = {
+  wiki_search: '🔎',
+  wiki_read: '📖',
+  calculator: '🧮',
+  now: '🕒',
+  weather: '🌤',
+  nearby: '📍',
+}
 
 const argsLabel = (args) =>
   Object.values(args ?? {})

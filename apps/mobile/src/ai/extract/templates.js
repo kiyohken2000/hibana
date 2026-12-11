@@ -134,3 +134,44 @@ export function csvOf(key, data, labels) {
   }
   return null
 }
+
+const mdCell = (v) => String(v ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')
+const mdTable = (head, rows) =>
+  [head, head.map(() => '---'), ...rows].map((r) => `| ${r.map(mdCell).join(' | ')} |`).join('\n')
+const yenOf = (n) => (Number.isFinite(n) ? `¥${n.toLocaleString('ja-JP')}` : '—')
+
+// チャットの吹き出しに出す形（Markdown）。labels は extract.fields の訳
+export function markdownOf(key, data, labels) {
+  if (!data) return ''
+  const arr = (v) => (Array.isArray(v) ? v : [])
+  if (key === 'receipt') {
+    return [
+      `**${labels.store}**: ${data.store || '—'}　**${labels.date}**: ${data.date || '—'}`,
+      '',
+      mdTable(
+        [labels.item, labels.price],
+        [...arr(data.items).map((it) => [it?.name, yenOf(it?.price)]), [`**${labels.total}**`, `**${yenOf(data.total)}**`]],
+      ),
+    ].join('\n')
+  }
+  if (key === 'card') {
+    return ['name', 'company', 'title', 'phone', 'email', 'address']
+      .map((k) => `- **${labels[k]}**: ${data[k] || '—'}`)
+      .join('\n')
+  }
+  if (key === 'list') {
+    return [
+      data.title ? `**${data.title}**` : null,
+      ...arr(data.items).map((it) => `- ${it?.name ?? ''}${it?.quantity ? `（${it.quantity}）` : ''}`),
+    ]
+      .filter((l) => l !== null)
+      .join('\n')
+  }
+  if (key === 'table') {
+    const cols = arr(data.columns)
+    return [data.title ? `**${data.title}**` : null, '', mdTable(cols, arr(data.rows))]
+      .filter((l) => l !== null)
+      .join('\n')
+  }
+  return ''
+}

@@ -164,7 +164,7 @@ export async function complete(
   ctx,
   model,
   messages,
-  { onToken, maxNewTokens = 1024, tools } = {},
+  { onToken, maxNewTokens = 1024, tools, responseFormat } = {},
 ) {
   let text = ''
   const t0 = Date.now()
@@ -176,6 +176,7 @@ export async function complete(
       ...(tools?.length
         ? { tools, tool_choice: 'auto', parallel_tool_calls: false }
         : {}),
+      ...(responseFormat ? { response_format: responseFormat } : {}),
       stop: STOP_WORDS,
     },
     (data) => {

@@ -20,6 +20,46 @@ const question = (research) =>
 
 export const CONFIDENT = 0.5
 
+// 写真が添えてあるときの選択肢。読み取りの 4 つは「読み取り」画面と同じ型（src/ai/extract/templates.js）
+export const IMAGE_INTENTS = {
+  vision:
+    'Answer a question about the photo, describe it, or read or translate the text in it as plain text.',
+  receipt: 'Read a receipt in the photo into structured data: store, items with prices, and the total.',
+  card: 'Read a business card in the photo into structured data: name, company, title, phone, email, address.',
+  list: 'Read a note or list in the photo into structured items.',
+  table: 'Read a table in the photo into rows and columns, as a table or CSV.',
+}
+
+// 写真といっしょに来た文で、ふつうに写真を読むか、決まった形で読み取るかを選ぶ。
+// 文がない、または自信が低いときは、ふつうに読む
+export async function routeImageText(ctx, text) {
+  const t0 = Date.now()
+  if (!String(text ?? '').trim()) {
+    return { intent: 'vision', picked: null, probabilities: {}, confidence: 1, ms: 0 }
+  }
+  const res = await ctx.decide({
+    state: text,
+    questions: {
+      q: {
+        type: 'choice',
+        instructions:
+          'The user attached a photo and typed this message to an assistant that can look at photos and turn receipts, business cards, notes and tables into structured data. What does the user want it to do?',
+        criteria: IMAGE_INTENTS,
+      },
+    },
+  })
+  const a = res?.answers?.q ?? {}
+  const probabilities = a.probabilities ?? {}
+  const confidence = probabilities[a.choice] ?? a.confidence ?? 0
+  return {
+    intent: confidence >= CONFIDENT && IMAGE_INTENTS[a.choice] ? a.choice : 'vision',
+    picked: a.choice,
+    probabilities,
+    confidence,
+    ms: Date.now() - t0,
+  }
+}
+
 // d1 に聞く。{ intent, probabilities, confidence, ms }
 // research が true なら「調べる」も選択肢に入れる
 export async function routeText(ctx, text, { research = false } = {}) {

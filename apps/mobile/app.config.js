@@ -77,6 +77,8 @@ module.exports = ({ config }) => ({
       NSPhotoLibraryUsageDescription: en.ios.NSPhotoLibraryUsageDescription,
       NSPhotoLibraryAddUsageDescription:
         en.ios.NSPhotoLibraryAddUsageDescription,
+      NSLocationWhenInUseUsageDescription:
+        en.ios.NSLocationWhenInUseUsageDescription,
     },
     // com.apple.developer.kernel.increased-memory-limit は検証 1 で要るとわかってから、確認のうえで足す。
   },
@@ -89,7 +91,7 @@ module.exports = ({ config }) => ({
       monochromeImage:
         './assets/images/icon/hibana-adaptive-monochrome-1024.png',
     },
-    permissions: ['VIBRATE', 'CAMERA', 'RECORD_AUDIO'],
+    permissions: ['VIBRATE', 'CAMERA', 'RECORD_AUDIO', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'],
   },
   plugins: [
     'expo-font',
@@ -139,6 +141,17 @@ module.exports = ({ config }) => ({
         photosPermission: en.ios.NSPhotoLibraryUsageDescription,
         savePhotosPermission: en.ios.NSPhotoLibraryAddUsageDescription,
         granularPermissions: [],
+      },
+    ],
+    // 使っている間の位置だけ。常時の位置、動きの検出、一時的な高精度は使わないので説明文を入れない
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission: en.ios.NSLocationWhenInUseUsageDescription,
+        locationAlwaysAndWhenInUsePermission: false,
+        locationAlwaysPermission: false,
+        motionUsagePermission: false,
+        locationFullAccuracyPermission: false,
       },
     ],
     'expo-background-task',

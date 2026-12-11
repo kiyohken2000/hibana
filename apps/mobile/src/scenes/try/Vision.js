@@ -1,4 +1,8 @@
 // 「これ何？」: 写真に質問する（VLM）。画像を読む時間は「最初の出力まで」に出る。
+// 📍 をオンにすると、撮った場所の近くの名所を Wikipedia で集め、候補として質問に添える。
+// 撮った場所は写真の位置情報から読む。カメラで撮った直後なら現在地を使う。
+// 位置のないライブラリの写真には現在地を当てない（別の場所の写真に、近くの名所の名前を付けてしまうため）。
+// 小さい VLM は写真だけでは建物の名前を当てにくいので、位置で補う。
 import React, { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
@@ -25,12 +29,27 @@ import { useGenreModel } from '../../ai/useGenreModel'
 import { toNativePath, useLlamaRnLLM } from '../../ai/llama'
 import { pickImages } from '../../utils/pickImage'
 import { stripThinking } from './Chat'
+import { getHere, nearbyPlaces, usePlaceSetting } from '../../ai/place'
+import * as Location from 'expo-location'
 
 const PRESETS = ['what', 'read', 'translate']
+const NEARBY_RADIUS = 500
+const NEARBY_LIMIT = 6
+
+// 質問に添える近くの名所（小さいモデルが読みやすいよう短く）
+function nearbyHint(near, t) {
+  if (!near?.list?.length) return ''
+  const names = near.list.map((p) => t('vision.place.item', { title: p.title, meters: p.meters }))
+  return t('vision.place.hint', {
+    area: near.area ?? t('vision.place.unknownArea'),
+    names: names.join(t('vision.place.sep')),
+  })
+}
 
 export default function Vision() {
   useKeepAwake()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language?.startsWith('ja') ? 'ja' : 'en'
   const { models, model, select, status, downloaded } = useGenreModel(
     'vlm',
     'lfm2.5-vl-450m-q4km',
@@ -42,6 +61,10 @@ export default function Vision() {
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
   const [hidden, setHidden] = useState(false)
+  const [placeOn, setPlaceOn] = usePlaceSetting()
+  // { from: 'photo' | 'here', area, list, loading, error }
+  const [near, setNear] = useState(null)
+  const nearIdRef = useRef(0)
   const askedRef = useRef('')
   const scrollRef = useRef(null)
 
@@ -51,12 +74,42 @@ export default function Vision() {
     })
   }, [llm.configure]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 撮った場所が写真にあればそこ、カメラで撮った直後なら現在地の近くを探す
+  const lookAround = async (picked) => {
+    const id = ++nearIdRef.current
+    if (!picked.location && !picked.justTaken) {
+      setNear({ noLocation: true })
+      return
+    }
+    setNear({ loading: true })
+    try {
+      const from = picked.location ? 'photo' : 'here'
+      const coords = picked.location ?? (await getHere({ lang }))
+      const [addr] = picked.location
+        ? await Location.reverseGeocodeAsync(coords).catch(() => [])
+        : [null]
+      const area = picked.location
+        ? [addr?.city ?? addr?.subregion, addr?.district].filter(Boolean).join(lang === 'ja' ? '' : ', ') ||
+          addr?.name ||
+          null
+        : coords.area
+      const list = await nearbyPlaces(coords, { lang, radius: NEARBY_RADIUS, limit: NEARBY_LIMIT })
+      if (id === nearIdRef.current) setNear({ from, area, list })
+    } catch (e) {
+      if (id === nearIdRef.current) setNear({ error: e?.message ?? String(e) })
+    }
+  }
+
   const choose = async (source) => {
     try {
-      const [picked] = await pickImages({ source })
+      const [picked] = await pickImages({ source, withLocation: placeOn })
       if (picked) {
+        if (source === 'camera') picked.justTaken = true
         setImage(picked)
         setAnswer('')
+        nearIdRef.current += 1
+        setNear(null)
+        if (placeOn) lookAround(picked)
       }
     } catch (e) {
       setAnswer(`⚠️ ${e?.message ?? e}`)
@@ -64,11 +117,26 @@ export default function Vision() {
   }
 
   const visionOk = llm.multimodal?.vision !== false
-  const canAsk = llm.isReady && !!image && visionOk && !llm.isGenerating
+  // 近くの名所を探しているあいだは待つ（候補なしで聞いてしまわないように）
+  const canAsk =
+    llm.isReady && !!image && visionOk && !llm.isGenerating && !(placeOn && near?.loading)
+
+  const togglePlace = async () => {
+    const next = !placeOn
+    const ok = await setPlaceOn(next)
+    if (!ok) {
+      setNear({ error: t('place.denied') })
+      return
+    }
+    nearIdRef.current += 1
+    setNear(null)
+    if (next && image) lookAround(image)
+  }
 
   const ask = async (text) => {
     const q = (text ?? question).trim()
     if (!q || !canAsk) return
+    const hint = placeOn ? nearbyHint(near, t) : ''
     setAnswer('')
     setHidden(false)
     askedRef.current = q
@@ -78,7 +146,7 @@ export default function Vision() {
           role: 'user',
           content: [
             { type: 'image_url', image_url: { url: toNativePath(image.uri) } },
-            { type: 'text', text: q },
+            { type: 'text', text: hint ? `${q}\n\n${hint}` : q },
           ],
         },
       ])
@@ -134,11 +202,49 @@ export default function Vision() {
             <Text style={styles.secondaryText}>{t('vision.camera')}</Text>
           </Pressable>
         </View>
+        <Pressable
+          testID="vision-place"
+          onPress={togglePlace}
+          style={[styles.placeChip, placeOn && styles.placeChipOn]}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: placeOn }}
+        >
+          <Text style={[styles.placeChipText, placeOn && styles.placeChipTextOn]}>
+            📍 {t(placeOn ? 'vision.place.on' : 'vision.place.off')}
+          </Text>
+        </Pressable>
+        {placeOn && image && near && (
+          <View style={styles.near} testID="vision-nearby">
+            {near.loading ? (
+              <ActivityIndicator size="small" color={colors.purple} />
+            ) : near.error ? (
+              <Text style={styles.warn}>{near.error}</Text>
+            ) : near.noLocation ? (
+              <Text style={styles.nearList}>{t('vision.place.noLocation')}</Text>
+            ) : (
+              <>
+                <Text style={styles.nearHead}>
+                  {t(near.from === 'photo' ? 'vision.place.fromPhoto' : 'vision.place.fromHere', {
+                    area: near.area ?? t('vision.place.unknownArea'),
+                  })}
+                </Text>
+                <Text style={styles.nearList}>
+                  {near.list.length
+                    ? near.list
+                        .map((p) => t('vision.place.item', { title: p.title, meters: p.meters }))
+                        .join(t('vision.place.sep'))
+                    : t('vision.place.none')}
+                </Text>
+                <Text style={styles.nearNote}>🌐 {t('vision.place.note')}</Text>
+              </>
+            )}
+          </View>
+        )}
         {llm.isReady && !visionOk && (
           <Text style={styles.warn}>{t('vision.noVision')}</Text>
         )}
         <View style={styles.presets}>
-          {PRESETS.map((p) => (
+          {[...(placeOn && near?.list?.length ? ['where'] : []), ...PRESETS].map((p) => (
             <Pressable
               key={p}
               testID={`vision-preset-${p}`}
@@ -283,6 +389,20 @@ const styles = StyleSheet.create({
   stop: { backgroundColor: colors.pink },
   disabled: { opacity: 0.35 },
   warn: { color: colors.redSecondary, fontSize: 13 },
+  placeChip: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
+    backgroundColor: colors.graySixth,
+  },
+  placeChipOn: { backgroundColor: colors.darkPurple },
+  placeChipText: { fontSize: 13, fontWeight: '600', color: colors.darkPurple },
+  placeChipTextOn: { color: colors.white },
+  near: { borderRadius: 12, backgroundColor: colors.graySixth, padding: 10, gap: 4 },
+  nearHead: { fontSize: 13, fontWeight: '600', color: colors.darkPurple },
+  nearList: { fontSize: 13, lineHeight: 19, color: colors.black },
+  nearNote: { fontSize: 11, color: colors.grayPrimary },
   answer: {
     borderRadius: 12,
     backgroundColor: colors.lightGrayPurple,

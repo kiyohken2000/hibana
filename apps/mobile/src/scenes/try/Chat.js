@@ -33,6 +33,7 @@ import { SMOKE_TEST_MODEL_ID } from '../../ai/llama/models'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
 import CopyButton from '../../components/ai/CopyButton'
 import AiNotice from '../../components/ai/AiNotice'
+import { contextFor } from '../../ai/place'
 import { stripThinking } from '../../ai/llama/thinking'
 import { followUpMessages, parseFollowUps } from '../../ai/assistant/followUps'
 
@@ -70,7 +71,9 @@ export const MARKDOWN_STYLE = {
 }
 
 // report: { getReport, onReported }。AI の返事に ⚑ を出す。hidden なら中身の代わりに一行だけ出す
-function Bubble({ role, text, image, thinking, hidden, report }) {
+// place: 返事に現在地や天気を使ったときの { area, weather } か { error }
+function Bubble({ role, text, image, thinking, hidden, report, place }) {
+  const { t } = useTranslation()
   const mine = role === 'user'
   if (hidden) {
     return (
@@ -116,6 +119,15 @@ function Bubble({ role, text, image, thinking, hidden, report }) {
             markdownStyle={MARKDOWN_STYLE}
           />
         ))}
+      {!!place && (
+        <Text style={styles.placeNote} testID="chat-place-note">
+          {place.error
+            ? t('place.failed')
+            : t(place.weather ? 'place.usedWeather' : 'place.used', {
+                area: place.area ?? t('place.unknownArea'),
+              })}
+        </Text>
+      )}
       {!!report && (
         <View style={styles.actions}>
           {!!text && <CopyButton testID="chat-copy" text={text} />}
@@ -216,14 +228,23 @@ export default function Chat() {
     setSuggesting(false)
     exchangeRef.current += 1
     try {
+      // 天気や近くのことを聞かれたときだけ、現在地（と天気）を調べて渡す
+      const here = text
+        ? await contextFor(text, { lang: /[぀-ヿ]/.test(text) ? 'ja' : 'en' })
+        : null
+      const place = here
+        ? here.error
+          ? { error: here.error }
+          : { area: here.here.area, weather: !!here.weather }
+        : null
       // 通報して隠した返事は、続きの会話に入れない
-      const reply = await llm.generate(
-        next
-          .filter((m) => !m.hidden)
-          .map((m) => ({ role: m.role, content: toContent(m.text, m.image) })),
-      )
+      const msgs = next
+        .filter((m) => !m.hidden)
+        .map((m) => ({ role: m.role, content: toContent(m.text, m.image) }))
+      if (here?.system) msgs.unshift({ role: 'system', content: here.system })
+      const reply = await llm.generate(msgs)
       const answer = stripThinking(reply)
-      setMessages([...next, { role: 'assistant', text: answer }])
+      setMessages([...next, { role: 'assistant', text: answer, place }])
       suggestNext(next[next.length - 1].text, answer)
     } catch (e) {
       setMessages([
@@ -274,6 +295,7 @@ export default function Chat() {
               image={item.image}
               thinking={item.thinking}
               hidden={item.hidden}
+              place={item.place}
               report={
                 item.role === 'assistant' &&
                 !item.thinking &&
@@ -435,6 +457,7 @@ export default function Chat() {
 }
 
 const styles = StyleSheet.create({
+  placeNote: { fontSize: 11, lineHeight: 15, color: colors.grayPrimary, marginTop: 4 },
   typing: { padding: 4 },
   flex: { flex: 1 },
   list: { padding: 12, gap: 8, flexGrow: 1 },

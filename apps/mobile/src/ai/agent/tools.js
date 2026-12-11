@@ -1,10 +1,12 @@
 // 「調べもの」のエージェントが使う道具。
 // - wiki_search、wiki_read は Wikipedia に問い合わせる（ここだけ端末の外に出る）
+// - weather は MET Norway、nearby は Wikipedia に座標を送る（初めて使うときに位置の許可を求める）
 // - calculator、now は端末の中だけで動く
 //
 // TOOLS は llama.rn にそのまま渡す（OpenAI と同じ形）。runTool が実際に動かす。
 
 import * as Application from 'expo-application'
+import { findPlace, getHere, getWeather, nearbyPlaces, weatherText } from '../place'
 
 const READ_CHARS = 1500
 
@@ -158,6 +160,48 @@ function now(_, { lang }) {
   return { text: `${local} (year ${d.getFullYear()})`, sources: [] }
 }
 
+const NO_LOCATION =
+  'The current place is unknown because location is not allowed. Ask the user to name a place.'
+
+async function hereOrNull(lang) {
+  try {
+    return await getHere({ lang })
+  } catch {
+    return null
+  }
+}
+
+// place があればその地名の天気、なければ現在地の天気
+async function weather({ place }, { lang }) {
+  let where
+  if (place && String(place).trim()) {
+    where = await findPlace(String(place).trim(), { lang })
+    if (!where) return { text: `No place found for "${place}".`, sources: [] }
+  } else {
+    where = await hereOrNull(lang)
+    if (!where) return { text: NO_LOCATION, sources: [] }
+  }
+  const w = await getWeather(where, { lang })
+  return {
+    text: weatherText(w, where.area),
+    sources: [{ title: `MET Norway (${where.area ?? place ?? ''})`, url: 'https://www.met.no/en' }],
+  }
+}
+
+async function nearby(_, { lang }) {
+  const here = await hereOrNull(lang)
+  if (!here) return { text: NO_LOCATION, sources: [] }
+  const list = await nearbyPlaces(here, { lang })
+  if (!list.length) return { text: 'No Wikipedia articles within 1 km.', sources: [] }
+  return {
+    text: [
+      here.area ? `Around ${here.area}:` : 'Nearby:',
+      ...list.map((p, i) => `${i + 1}. ${p.title} (${p.meters} m)`),
+    ].join('\n'),
+    sources: [],
+  }
+}
+
 export const TOOL_DEFS = {
   wiki_search: {
     network: true,
@@ -184,6 +228,30 @@ export const TOOL_DEFS = {
         properties: { title: { type: 'string', description: 'Article title' } },
         required: ['title'],
       },
+    },
+  },
+  weather: {
+    network: true,
+    required: [],
+    run: weather,
+    spec: {
+      description:
+        'Get the current weather and the forecast for today and tomorrow. Without place, uses where the user is now.',
+      parameters: {
+        type: 'object',
+        properties: {
+          place: { type: 'string', description: 'A city or place name. Leave out for here.' },
+        },
+      },
+    },
+  },
+  nearby: {
+    network: true,
+    required: [],
+    run: nearby,
+    spec: {
+      description: 'List Wikipedia articles about places within 1 km of the user, with distances.',
+      parameters: { type: 'object', properties: {} },
     },
   },
   calculator: {

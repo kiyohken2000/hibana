@@ -15,6 +15,7 @@ const SYSTEM = [
   '- To learn a fact, call wiki_search, then call wiki_read on the best title to check numbers and dates.',
   '- Do not answer from memory or search snippets alone.',
   '- Always use calculator for arithmetic. Use now when you need today or this year.',
+  '- Use weather for the weather or forecast, and nearby for places around the user.',
   '- Call one tool at a time.',
   '- When you have what you need, give a short final answer.',
 ].join('\n')
@@ -83,6 +84,7 @@ function checkCall(name, args) {
 
 export async function runAgent({
   question,
+  context,
   lang = 'ja',
   complete,
   onUpdate,
@@ -91,7 +93,10 @@ export async function runAgent({
 }) {
   const startedAt = Date.now()
   const messages = [
-    { role: 'system', content: `${SYSTEM}\n${ANSWER_IN[lang] ?? ANSWER_IN.en}` },
+    {
+      role: 'system',
+      content: [SYSTEM, ANSWER_IN[lang] ?? ANSWER_IN.en, context].filter(Boolean).join('\n'),
+    },
     { role: 'user', content: question },
   ]
   const steps = []

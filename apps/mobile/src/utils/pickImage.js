@@ -15,23 +15,55 @@ async function shrink(asset) {
   return { uri: saved.uri, width: saved.width, height: saved.height }
 }
 
+// 写真の EXIF から撮った場所を読む。iOS は {GPS} の中、Android は GPSLatitude などが平らに入る
+export function exifLocation(exif) {
+  if (!exif) return null
+  const gps = exif['{GPS}']
+  const lat = gps?.Latitude ?? exif.GPSLatitude
+  const lon = gps?.Longitude ?? exif.GPSLongitude
+  const latRef = gps?.LatitudeRef ?? exif.GPSLatitudeRef
+  const lonRef = gps?.LongitudeRef ?? exif.GPSLongitudeRef
+  const latitude = Number(lat)
+  const longitude = Number(lon)
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null
+  if (latitude === 0 && longitude === 0) return null
+  return {
+    latitude: latRef === 'S' ? -Math.abs(latitude) : latitude,
+    longitude: lonRef === 'W' ? -Math.abs(longitude) : longitude,
+  }
+}
+
 // source: 'library' | 'camera'。multiple は写真を選ぶときだけ効く。取り消したら []。
-export async function pickImages({ source = 'library', multiple = false, limit = 20 } = {}) {
+// withLocation なら EXIF を読み、撮った場所が分かれば location に入れる（縮めた画像には EXIF が残らないため）
+export async function pickImages({
+  source = 'library',
+  multiple = false,
+  limit = 20,
+  withLocation = false,
+} = {}) {
   let result
   if (source === 'camera') {
     const perm = await ImagePicker.requestCameraPermissionsAsync()
     if (!perm.granted) return []
-    result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 })
+    result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ['images'],
+      quality: 1,
+      exif: withLocation,
+    })
   } else {
     result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       quality: 1,
       allowsMultipleSelection: multiple,
       selectionLimit: multiple ? limit : 1,
+      exif: withLocation,
     })
   }
   if (result.canceled) return []
   const out = []
-  for (const asset of result.assets) out.push(await shrink(asset))
+  for (const asset of result.assets) {
+    const small = await shrink(asset)
+    out.push(withLocation ? { ...small, location: exifLocation(asset.exif) } : small)
+  }
   return out
 }

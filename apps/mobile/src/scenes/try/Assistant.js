@@ -44,12 +44,27 @@ import {
   releaseAll,
   stopWorker,
 } from '../../ai/assistant/engines'
-import { routeText, textToSpeak } from '../../ai/assistant/router'
+import {
+  IMAGE_INTENTS,
+  routeImageText,
+  routeText,
+  textToSpeak,
+} from '../../ai/assistant/router'
+import {
+  TEMPLATES,
+  markdownOf,
+  parseJson,
+  receiptCheck,
+  responseFormatOf,
+  templateOf,
+} from '../../ai/extract/templates'
+import { Asset } from 'expo-asset'
 import { checkImageRequest } from '../../ai/assistant/guard'
 import { isAscii, writeImagePrompt } from '../../ai/assistant/imagePrompt'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
 import CopyButton from '../../components/ai/CopyButton'
 import AiNotice from '../../components/ai/AiNotice'
+import { contextFor } from '../../ai/place'
 import {
   STT_SAMPLE_RATE,
   isWhisper,
@@ -171,6 +186,8 @@ function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
           <EnrichedMarkdownText
             markdown={msg.text}
             markdownStyle={MARKDOWN_STYLE}
+            // 読み取りの結果は表を出すので GitHub 形式で描く
+            flavor={msg.extracted ? 'github' : undefined}
           />
         ))}
       {!!msg.sources?.length && (
@@ -437,7 +454,7 @@ export default function Assistant() {
   }
 
   // 調べもの: 会話のモデルに Wikipedia と計算の道具を持たせて、答えが出るまで回す
-  const doResearch = async (id, question) => {
+  const doResearch = async (id, question, context) => {
     const model = need('chat')
     update(id, {
       status: t('assistant.status.loading', { name: model.displayName }),
@@ -447,6 +464,7 @@ export default function Assistant() {
     const shown = new Set()
     const res = await runAgent({
       question,
+      context,
       lang: hasKana(question) ? 'ja' : 'en',
       complete: (messages, { tools } = {}) =>
         complete(w.ctx, model, messages, { tools, maxNewTokens: 512 }),
@@ -482,7 +500,15 @@ export default function Assistant() {
       return
     }
     const answer = stripToolCalls(res.answer ?? '') || t('research.noAnswer')
-    update(id, { text: answer, sources: res.sources, model })
+    // 近くの名所のリンクを先に入れていれば、残して足す
+    update(id, (m) => ({
+      text: answer,
+      sources: [
+        ...(m.sources ?? []),
+        ...res.sources.filter((x) => !(m.sources ?? []).some((y) => y.url === x.url)),
+      ],
+      model,
+    }))
     // 答えはここで初めて画面に入るので、候補づくりには文を直接渡す（messagesRef はまだ古い）
     lastWorkRef.current = { model, ctx: w.ctx, reply: answer }
     addStep(id, {
@@ -514,6 +540,47 @@ export default function Assistant() {
     addStep(id, {
       step: 'vision',
       name: model.displayName,
+      loadMs: w.loadMs,
+      ms: r.ms,
+    })
+  }
+
+  // 読み取り: 「読み取り」画面と同じ型で、写真から決まった形の JSON を作り、表にして見せる
+  const doExtract = async (id, img, kind) => {
+    const model = need('vision')
+    update(id, {
+      status: t('assistant.status.loading', { name: model.displayName }),
+    })
+    const w = await getWorker('llm', model)
+    update(id, { status: t('assistant.status.extracting') })
+    const content = [
+      { type: 'image_url', image_url: { url: toNativePath(img.uri) } },
+      { type: 'text', text: t(`extract.prompts.${kind}`) },
+    ]
+    const r = await complete(w.ctx, model, [{ role: 'user', content }], {
+      maxNewTokens: 768,
+      responseFormat: responseFormatOf(templateOf(kind)),
+    })
+    const raw = stripThinking(r.text).trim()
+    const data = parseJson(raw)
+    if (!data) throw new Error(t('extract.badJson'))
+    const labels = t('extract.fields', { returnObjects: true })
+    const lines = [markdownOf(kind, data, labels)]
+    if (kind === 'receipt') {
+      const check = receiptCheck(data)
+      lines.push(
+        '',
+        check.ok
+          ? `✅ ${t('assistant.extractCheckOk')}`
+          : `⚠️ ${t('assistant.extractCheckNg', { sum: check.sum.toLocaleString('ja-JP') })}`,
+      )
+    }
+    // JSON は吹き出しでは読みにくいので出さない（「読み取り」画面で見られる）
+    update(id, { text: lines.join('\n'), extracted: kind, model })
+    addStep(id, {
+      step: 'extract',
+      name: model.displayName,
+      kind: t(`extract.kinds.${kind}`),
       loadMs: w.loadMs,
       ms: r.ms,
     })
@@ -610,6 +677,28 @@ export default function Assistant() {
     await playSamples(r.audio, r.sampleRate)
   }
 
+  // 天気や近くのことを聞かれたときだけ、現在地（と天気）を調べる。取れなくても会話は続ける
+  const hereFor = async (id, said) => {
+    const c = await contextFor(said, {
+      lang: hasKana(said) ? 'ja' : 'en',
+      nearby: true,
+    })
+    if (!c) return null
+    if (c.error) {
+      addStep(id, { step: 'placeFailed' })
+      return c
+    }
+    const area = c.here.area ?? t('place.unknownArea')
+    addStep(id, { step: c.weather ? 'placeWeather' : 'place', area })
+    if (c.nearby) addStep(id, { step: 'placeNearby', count: c.nearby.length })
+    // 名所はリンクとして返事の下に出す（調べものの出典と同じ形）
+    if (c.nearby?.length)
+      update(id, {
+        sources: c.nearby.slice(0, 5).map((p) => ({ title: p.title, url: p.url })),
+      })
+    return c
+  }
+
   // 1 つのメッセージを処理する
   const handle = async ({ text, img, audio }) => {
     setBusy(true)
@@ -656,8 +745,23 @@ export default function Assistant() {
 
       // 振り分け
       let intent = 'vision'
-      if (img) {
+      if (img && !said?.trim()) {
         addStep(replyId, { step: 'routeImage' })
+      } else if (img) {
+        // 写真と文: ふつうに読むか、レシートや名刺などとして読み取るか
+        const routerModel = need('router')
+        update(replyId, { status: t('assistant.status.routing') })
+        const r = await getRouter(routerModel)
+        const route = await routeImageText(r.ctx, said)
+        intent = route.intent
+        addStep(replyId, {
+          step: 'route',
+          name: routerModel.displayName,
+          intent: t(`assistant.intents.${intent}`),
+          pct: Math.round(route.confidence * 100),
+          loadMs: r.loadMs,
+          ms: route.ms,
+        })
       } else {
         const routerModel = need('router')
         update(replyId, { status: t('assistant.status.routing') })
@@ -685,8 +789,10 @@ export default function Assistant() {
         .filter((m) => m.role === 'user' || m.role === 'assistant')
         .slice(-8)
       if (intent === 'vision') await doVision(replyId, said, img)
+      else if (img && IMAGE_INTENTS[intent]) await doExtract(replyId, img, intent)
       else if (intent === 'draw') await doDraw(replyId, said)
-      else if (intent === 'research') await doResearch(replyId, said)
+      else if (intent === 'research')
+        await doResearch(replyId, said, (await hereFor(replyId, said))?.system)
       else if (intent === 'speak') {
         const lastReply = [...messagesRef.current]
           .reverse()
@@ -702,7 +808,7 @@ export default function Assistant() {
             hasKana(said) ? 'English' : 'Japanese'
           }. If the user names a target language, use that one. Output only the translation.`,
         )
-      } else await doChat(replyId, history)
+      } else await doChat(replyId, history, (await hereFor(replyId, said))?.system)
       lastIntentRef.current = intent
       lastExchangeRef.current = { said, replyId }
     } catch (e) {
@@ -759,6 +865,17 @@ export default function Assistant() {
     setInput('')
     setImage(null)
     handle({ text, img })
+  }
+
+  // 見本の写真つきの例（読み取り）。写真は「読み取り」画面の見本を使う
+  const sendSample = async (ex) => {
+    if (busy) return
+    const tp = TEMPLATES.find((x) => x.key === ex.sample)
+    if (!tp) return
+    const asset = Asset.fromModule(tp.sample)
+    await asset.downloadAsync()
+    setSuggestions([])
+    handle({ text: ex.text, img: { uri: asset.localUri ?? asset.uri } })
   }
 
   // 返事の 🔊: 振り分けずに、その文を読み上げる
@@ -895,7 +1012,7 @@ export default function Assistant() {
                     key={i}
                     testID={`assistant-example-${i}`}
                     disabled={!allReady}
-                    onPress={() => send(ex.text)}
+                    onPress={() => (ex.sample ? sendSample(ex) : send(ex.text))}
                     style={({ pressed }) => [
                       styles.example,
                       !allReady && styles.disabled,
