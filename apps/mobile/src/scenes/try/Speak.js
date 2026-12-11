@@ -10,6 +10,9 @@ import {
   TextInput,
   View,
 } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
+import Toast from 'react-native-toast-message'
+import { useKeepAwake } from 'expo-keep-awake'
 import { useTranslation } from 'react-i18next'
 import ScreenTemplate from '../../components/ScreenTemplate'
 import ModelPicker from '../../components/ai/ModelPicker'
@@ -19,12 +22,15 @@ import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
 import { colors } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import {
+  isIrodori,
   synthesizeAll,
   ttsLangsOf,
   useTts,
   voicesOf,
 } from '../../ai/executorch/speech'
 import { playSamples, stopPlayback } from '../../utils/audio'
+import { saveVoiceVideo } from '../../utils/saveVoiceVideo'
+import { isAvailable as videoAvailable } from '../../../modules/still-video'
 import { useNews } from '../../news/useNews'
 
 export const DEFAULT_TTS_MODEL_ID = 'supertonic'
@@ -39,7 +45,43 @@ export const SPEAK_SAMPLES = {
   de: 'Hallo. Diese Stimme entsteht auf diesem Telefon, ganz ohne Internet.',
 }
 
+// irodori の声の説明（モデルには日本語の文で渡す）。key は画面の名前（speak.voices.<key>）に使う
+export const IRODORI_VOICES = [
+  { key: 'none', caption: '' },
+  {
+    key: 'brightWoman',
+    caption: '明るく元気な若い女性の声で、はきはきと話す。',
+  },
+  {
+    key: 'calmMan',
+    caption: '落ち着いた低い声の男性が、ゆっくりと穏やかに話す。',
+  },
+  {
+    key: 'announcer',
+    caption:
+      'ニュースを読むアナウンサーのように、はっきりと聞き取りやすく話す。',
+  },
+  {
+    key: 'gentle',
+    caption: 'やさしく柔らかい声で、語りかけるように静かに話す。',
+  },
+  {
+    key: 'whisper',
+    caption: '耳元でささやくような、小さく息の多い声で話す。',
+  },
+  {
+    key: 'energetic',
+    caption: 'テンションが高く、楽しそうに弾んだ声で話す。',
+  },
+]
+
 // 文字の種類から言語をおおまかに当てる（自由入力のとき）
+// 声を作っているあいだと、動画を作っているあいだは画面を消さない
+function KeepAwake() {
+  useKeepAwake()
+  return null
+}
+
 const guessLang = (text, langs) => {
   if (/[぀-ヿ]/.test(text) && langs.includes('ja')) return 'ja'
   if (/[가-힯]/.test(text) && langs.includes('ko')) return 'ko'
@@ -57,12 +99,23 @@ export default function Speak() {
   const langs = ttsLangsOf(model)
   const voices = voicesOf(model)
   const [voice, setVoice] = useState(null)
+  const irodori = isIrodori(model)
+  // irodori の声の説明。preset は IRODORI_VOICES の key、'custom' なら captionText を使う
+  const [preset, setPreset] = useState('none')
+  const [captionOpen, setCaptionOpen] = useState(false)
+  const [captionText, setCaptionText] = useState('')
+  const caption =
+    preset === 'custom'
+      ? captionText.trim()
+      : IRODORI_VOICES.find((v) => v.key === preset)?.caption ?? ''
   const [busyKey, setBusyKey] = useState(null)
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
   const [customOpen, setCustomOpen] = useState(false)
   const [text, setText] = useState('')
   const stoppedRef = useRef(false)
+  // 最後に作った声（もう一度聞くため）。大きいので state には入れない
+  const lastAudioRef = useRef(null)
 
   // モデルを変えたら声を選び直す
   useEffect(() => {
@@ -78,18 +131,52 @@ export default function Speak() {
     setBusyKey(key)
     setError(null)
     setResult({ key, text: body, lang })
+    lastAudioRef.current = null
     try {
       const r = await synthesizeAll(tts, model, body, {
-        voice: voice ?? voices[0],
+        voice: irodori ? caption : voice ?? voices[0],
         lang,
       })
       if (stoppedRef.current) return
-      setResult({ key, text: body, lang, ...r, audio: undefined })
+      lastAudioRef.current = { audio: r.audio, sampleRate: r.sampleRate }
+      setResult({
+        key,
+        text: body,
+        lang,
+        caption: irodori ? caption : '',
+        ...r,
+        audio: undefined,
+      })
       await playSamples(r.audio, r.sampleRate)
     } catch (e) {
       setError(e?.message ?? String(e))
     } finally {
       setBusyKey(null)
+    }
+  }
+
+  const [saving, setSaving] = useState(false)
+  const saveVideo = async () => {
+    if (!lastAudioRef.current || saving) return
+    setSaving(true)
+    try {
+      const r = await saveVoiceVideo(
+        lastAudioRef.current.audio,
+        lastAudioRef.current.sampleRate,
+      )
+      Toast.show({
+        type: r === 'saved' ? 'success' : 'error',
+        text1: r === 'saved' ? t('speak.videoSaved') : t('speak.videoDenied'),
+        visibilityTime: 2500,
+      })
+    } catch (e) {
+      Toast.show({
+        type: 'error',
+        text1: t('speak.videoFailed'),
+        text2: e?.message ?? String(e),
+      })
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -111,6 +198,7 @@ export default function Speak() {
 
   return (
     <ScreenTemplate edges={['right', 'left']}>
+      {(!!busyKey || saving) && <KeepAwake />}
       <ModelPicker
         models={models}
         model={model}
@@ -142,6 +230,61 @@ export default function Speak() {
             ))}
           </View>
         )}
+        {irodori && (
+          <View style={styles.voiceBox}>
+            <View style={styles.chips}>
+              <Text style={styles.label}>{t('speak.voice')}</Text>
+              {IRODORI_VOICES.map((v) => (
+                <Pressable
+                  key={v.key}
+                  testID={`speak-caption-${v.key}`}
+                  disabled={!!busyKey}
+                  onPress={() => {
+                    setPreset(v.key)
+                    setCaptionOpen(false)
+                  }}
+                  style={[styles.chip, preset === v.key && styles.chipOn]}
+                >
+                  <Text
+                    style={[
+                      styles.chipText,
+                      preset === v.key && styles.chipTextOn,
+                    ]}
+                  >
+                    {t(`speak.voices.${v.key}`)}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            {!!caption && preset !== 'custom' && (
+              <Text style={styles.captionNote} testID="speak-caption-text">
+                {t('speak.captionShown', { caption })}
+              </Text>
+            )}
+            <Pressable
+              testID="speak-caption-toggle"
+              onPress={() => {
+                setCaptionOpen((o) => !o)
+                setPreset('custom')
+              }}
+            >
+              <Text style={styles.link}>
+                {captionOpen ? '▾' : '▸'} {t('speak.captionCustom')}
+              </Text>
+            </Pressable>
+            {captionOpen && (
+              <TextInput
+                testID="speak-caption-input"
+                value={captionText}
+                onChangeText={setCaptionText}
+                placeholder={t('speak.captionPlaceholder')}
+                multiline
+                style={styles.input}
+              />
+            )}
+            <Text style={styles.captionNote}>{t('speak.captionNote')}</Text>
+          </View>
+        )}
 
         {!!result && (
           <View style={styles.resultCard} testID="speak-result">
@@ -149,6 +292,11 @@ export default function Speak() {
               <ReportedNote />
             ) : (
               <Text style={styles.resultText}>{result.text}</Text>
+            )}
+            {!!result.caption && !result.hidden && (
+              <Text style={styles.meta}>
+                {t('speak.captionShown', { caption: result.caption })}
+              </Text>
             )}
             {busyKey ? (
               <View style={styles.row}>
@@ -179,7 +327,9 @@ export default function Speak() {
                       screen: 'speak',
                       kind: 'audio',
                       output: result.text,
-                      input: result.text,
+                      input: result.caption
+                        ? `${result.text}\n[${result.caption}]`
+                        : result.text,
                       model,
                     })}
                     onReported={() => {
@@ -190,6 +340,48 @@ export default function Speak() {
                 )}
               </View>
             ) : null}
+            {!busyKey && !result.hidden && !!lastAudioRef.current && (
+              <View style={styles.actionRow}>
+                <Pressable
+                  testID="speak-replay"
+                  onPress={() =>
+                    playSamples(
+                      lastAudioRef.current.audio,
+                      lastAudioRef.current.sampleRate,
+                    ).catch((e) => setError(e?.message ?? String(e)))
+                  }
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  style={styles.replay}
+                >
+                  <Ionicons name="play" size={14} color={colors.purple} />
+                  <Text style={styles.replayText}>{t('speak.replay')}</Text>
+                </Pressable>
+                {videoAvailable && (
+                  <Pressable
+                    testID="speak-save-video"
+                    onPress={saveVideo}
+                    disabled={saving}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    style={styles.replay}
+                  >
+                    {saving ? (
+                      <ActivityIndicator size="small" color={colors.purple} />
+                    ) : (
+                      <Ionicons
+                        name="download-outline"
+                        size={15}
+                        color={colors.purple}
+                      />
+                    )}
+                    <Text style={styles.replayText}>
+                      {saving ? t('speak.savingVideo') : t('speak.saveVideo')}
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
+            )}
           </View>
         )}
         {!!error && (
@@ -296,6 +488,11 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   label: { fontSize: 13, color: colors.grayPrimary, marginRight: 4 },
+  voiceBox: { gap: 8 },
+  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
+  replay: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  replayText: { fontSize: 13, color: colors.purple, fontWeight: '600' },
+  captionNote: { fontSize: 12, color: colors.grayPrimary, lineHeight: 17 },
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',

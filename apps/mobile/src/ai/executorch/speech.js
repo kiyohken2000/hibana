@@ -165,7 +165,7 @@ function useIrodoriTts(model, enabled) {
   }, [enabled, model?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   return {
     ...state,
-    synthesize: (text) => engineRef.current.synthesize(text),
+    synthesize: (text, options) => engineRef.current.synthesize(text, options),
     synthesizeStop: () => engineRef.current?.synthesizeStop(),
   }
 }
@@ -191,7 +191,12 @@ export async function synthesizeAll(
   { voice, lang, onChunk } = {},
 ) {
   const kokoro = model.executorch === 'textToSpeech.KOKORO'
-  const options = kokoro ? { voice } : { voiceStyle: voice, lang }
+  // irodori は声の一覧がなく、voice に声の説明の文を入れる
+  const options = isIrodori(model)
+    ? { caption: voice }
+    : kokoro
+    ? { voice }
+    : { voiceStyle: voice, lang }
   const parts = []
   let sampleRate = kokoro ? 24000 : 44100
   const t0 = Date.now()

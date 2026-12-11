@@ -29,6 +29,7 @@ import { toNativePath, useLlamaRnLLM } from '../../ai/llama'
 import { pickImages } from '../../utils/pickImage'
 import { SMOKE_TEST_MODEL_ID } from '../../ai/llama/models'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
+import CopyButton from '../../components/ai/CopyButton'
 
 // 思考の部分（<think>…</think>）は見せない。閉じていない途中のものも隠す。
 // テンプレートが <think> を先に入れるモデルでは、出力に閉じタグだけが出るので、その前を捨てる。
@@ -95,9 +96,19 @@ function Bubble({ role, text, image, thinking, hidden, report }) {
       )}
       {!!text &&
         (mine ? (
-          <Text style={[styles.bubbleText, styles.mineText]} selectable>
-            {text}
-          </Text>
+          <>
+            <Text style={[styles.bubbleText, styles.mineText]} selectable>
+              {text}
+            </Text>
+            <View style={styles.actions}>
+              <CopyButton
+                testID="chat-copy-mine"
+                text={text}
+                color={colors.white}
+                doneColor={colors.white}
+              />
+            </View>
+          </>
         ) : (
           // モデルの答えは Markdown（太字、箇条書き、コード）で返ってくることが多い
           <EnrichedMarkdownText
@@ -106,11 +117,10 @@ function Bubble({ role, text, image, thinking, hidden, report }) {
           />
         ))}
       {!!report && (
-        <ReportButton
-          testID="chat-report"
-          style={styles.reportFlag}
-          {...report}
-        />
+        <View style={styles.actions}>
+          {!!text && <CopyButton testID="chat-copy" text={text} />}
+          <ReportButton testID="chat-report" {...report} />
+        </View>
       )}
     </View>
   )
@@ -371,7 +381,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   suggestionText: { fontSize: 15, color: colors.black },
-  reportFlag: { alignSelf: 'flex-end', marginTop: 2 },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: 16,
+    marginTop: 2,
+  },
   bubble: {
     maxWidth: '85%',
     borderRadius: 14,

@@ -47,6 +47,7 @@ import { routeText, textToSpeak } from '../../ai/assistant/router'
 import { checkImageRequest } from '../../ai/assistant/guard'
 import { isAscii, writeImagePrompt } from '../../ai/assistant/imagePrompt'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
+import CopyButton from '../../components/ai/CopyButton'
 import {
   STT_SAMPLE_RATE,
   isWhisper,
@@ -113,7 +114,7 @@ function Trace({ trace, t }) {
   )
 }
 
-function Bubble({ msg, t, onSpeak, busy, report }) {
+function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
   const mine = msg.role === 'user'
   if (msg.hidden) {
     return (
@@ -176,7 +177,19 @@ function Bubble({ msg, t, onSpeak, busy, report }) {
       {!mine && <Trace trace={msg.trace} t={t} />}
       {!mine && !msg.pending && (!!msg.text || !!msg.image) && (
         <View style={styles.replyActions}>
+          {!!msg.text && <CopyButton testID="assistant-copy" text={msg.text} />}
           {!!report && <ReportButton testID="assistant-report" {...report} />}
+          {!!msg.spoken && !!onReplay && (
+            <Pressable
+              testID="assistant-replay"
+              onPress={onReplay}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('speak.replay')}
+            >
+              <Ionicons name="play-outline" size={18} color={colors.purple} />
+            </Pressable>
+          )}
           {!!msg.text && !msg.spoken && (
             <Pressable
               onPress={() => onSpeak(msg.text)}
@@ -321,6 +334,8 @@ export default function Assistant() {
   const lastIntentRef = useRef(null)
   const lastExchangeRef = useRef(null)
   const listRef = useRef(null)
+  // 読み上げた声（メッセージの id ごと）。もう一度聞くために取っておく
+  const spokenAudioRef = useRef({})
   const messagesRef = useRef([])
   messagesRef.current = messages
 
@@ -508,6 +523,7 @@ export default function Assistant() {
       voice: voicesOf(model)[0],
       lang,
     })
+    spokenAudioRef.current[id] = { audio: r.audio, sampleRate: r.sampleRate }
     update(id, { text, spoken: true, model })
     addStep(id, {
       step: 'speak',
@@ -770,6 +786,14 @@ export default function Assistant() {
               msg={item}
               t={t}
               onSpeak={speakReply}
+              onReplay={
+                spokenAudioRef.current[item.id]
+                  ? () => {
+                      const a = spokenAudioRef.current[item.id]
+                      playSamples(a.audio, a.sampleRate).catch(() => {})
+                    }
+                  : null
+              }
               busy={busy}
               report={
                 item.role === 'assistant' && !item.pending

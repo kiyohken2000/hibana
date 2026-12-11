@@ -28,7 +28,7 @@ export function encodeWav(samples, sampleRate) {
   return bytes
 }
 
-function toBase64(bytes) {
+export function toBase64(bytes) {
   let s = ''
   const step = 0x8000
   for (let i = 0; i < bytes.length; i += step) {

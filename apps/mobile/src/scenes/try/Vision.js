@@ -18,6 +18,7 @@ import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import MetricsBar from '../../components/ai/MetricsBar'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
+import CopyButton from '../../components/ai/CopyButton'
 import { colors } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { toNativePath, useLlamaRnLLM } from '../../ai/llama'
@@ -203,18 +204,20 @@ export default function Vision() {
               </Text>
             )}
             {!llm.isGenerating && !hidden && (
-              <ReportButton
-                testID="vision-report"
-                style={styles.reportFlag}
-                getReport={() => ({
-                  screen: 'vision',
-                  kind: 'text',
-                  output: answer,
-                  input: askedRef.current,
-                  model,
-                })}
-                onReported={() => setHidden(true)}
-              />
+              <View style={styles.actions}>
+                <CopyButton testID="vision-copy" text={answer} />
+                <ReportButton
+                  testID="vision-report"
+                  getReport={() => ({
+                    screen: 'vision',
+                    kind: 'text',
+                    output: answer,
+                    input: askedRef.current,
+                    model,
+                  })}
+                  onReported={() => setHidden(true)}
+                />
+              </View>
             )}
           </View>
         )}
@@ -283,6 +286,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.lightGrayPurple,
     padding: 12,
   },
-  reportFlag: { alignSelf: 'flex-end', marginTop: 6 },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: 16,
+    marginTop: 6,
+  },
   answerText: { fontSize: 16, lineHeight: 23, color: colors.black },
 })

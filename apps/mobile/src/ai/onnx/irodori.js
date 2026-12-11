@@ -159,11 +159,23 @@ const ortApi = () => {
 // ---- 数値 ----
 const f32 = (data, dims) => new (ortApi().Tensor)('float32', data, dims)
 const ones = (n) => new Float32Array(n).fill(1)
-function randn(n) {
+// 乱数の元を固定する（mulberry32）。同じ文と同じ声の説明なら、毎回同じ声になる
+const SEED = 12345
+function seeded(seed) {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let x = a
+    x = Math.imul(x ^ (x >>> 15), x | 1)
+    x ^= x + Math.imul(x ^ (x >>> 7), x | 61)
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296
+  }
+}
+function randn(n, random) {
   const out = new Float32Array(n)
   for (let i = 0; i < n; i += 2) {
-    const u = Math.random() || 1e-12
-    const v = Math.random()
+    const u = random() || 1e-12
+    const v = random()
     const r = Math.sqrt(-2 * Math.log(u))
     out[i] = r * Math.cos(2 * Math.PI * v)
     if (i + 1 < n) out[i + 1] = r * Math.sin(2 * Math.PI * v)
@@ -243,8 +255,31 @@ export async function loadIrodori(model, { threads = 4 } = {}) {
   })
   let stopped = false
 
+  // 声の説明（「落ち着いた低い声の男性」など）。本文と同じ文章のエンコーダーで読み、caption_state を使う。
+  // 同じ説明が続くことが多いので、最後の 1 つを取っておく
+  let cachedCaption = { text: null, state: null }
+  async function encodeCaption(caption) {
+    const text = caption?.trim()
+    if (!text) return null
+    if (cachedCaption.text === text) return cachedCaption.state
+    const ids = tokenize(tok, text)
+    if (ids.length <= 1) return null
+    if (ids.length > MAX_TOKENS)
+      throw new Error('irodori: voice description is too long')
+    const out = await s.text_encoder.run({
+      input_ids: new (ortApi().Tensor)(
+        'int64',
+        BigInt64Array.from(ids.map(BigInt)),
+        [1, ids.length],
+      ),
+      mask: f32(ones(ids.length), [1, ids.length]),
+    })
+    cachedCaption = { text, state: out.caption_state }
+    return out.caption_state
+  }
+
   // 1 文を声にする。返り値は 48 kHz の波形と、段ごとの時間
-  async function speakSentence(sentence) {
+  async function speakSentence(sentence, caption, random) {
     let ids = tokenize(tok, sentence)
     const cond = forConditioning(sentence, ids.length)
     if (cond !== sentence) ids = tokenize(tok, cond)
@@ -254,17 +289,27 @@ export async function loadIrodori(model, { threads = 4 } = {}) {
     const ms = {}
     let mark = Date.now()
     const textOut = await s.text_encoder.run({
-      input_ids: new (ortApi().Tensor)('int64', BigInt64Array.from(ids.map(BigInt)), [
-        1,
-        L,
-      ]),
+      input_ids: new (ortApi().Tensor)(
+        'int64',
+        BigInt64Array.from(ids.map(BigInt)),
+        [1, L],
+      ),
       mask: f32(ones(L), [1, L]),
     })
     ms.text = Date.now() - mark
     const textState = textOut.text_state
-    const captionState = textOut.caption_state
     const textMask = f32(ones(L), [1, L])
-    const captionMask = f32(new Float32Array(L), [1, L]) // 話し方の指示なし
+    mark = Date.now()
+    const described = await encodeCaption(caption)
+    ms.caption = Date.now() - mark
+    // 説明がなければ、本文の caption_state を中身なし（mask 0、has_caption 0）で渡す
+    const captionState = described ?? textOut.caption_state
+    const Lc = captionState.dims[1]
+    const captionMask = f32(described ? ones(Lc) : new Float32Array(Lc), [
+      1,
+      Lc,
+    ])
+    const hasCaption = f32(new Float32Array([described ? 1 : 0]), [1])
 
     mark = Date.now()
     const dur = await s.duration.run({
@@ -274,7 +319,7 @@ export async function loadIrodori(model, { threads = 4 } = {}) {
       has_speaker: f32(new Float32Array([0]), [1]),
       caption_state: captionState,
       caption_mask: captionMask,
-      has_caption: f32(new Float32Array([0]), [1]),
+      has_caption: hasCaption,
     })
     const predicted = Math.expm1(dur.log_frames.data[0])
     if (!Number.isFinite(predicted)) throw new Error('irodori: bad duration')
@@ -295,7 +340,7 @@ export async function loadIrodori(model, { threads = 4 } = {}) {
 
     mark = Date.now()
     const schedule = useFrontLoaded(cond, frames) ? FRONT_LOADED : LINEAR
-    let latent = randn(frames * LATENT_DIM)
+    let latent = randn(frames * LATENT_DIM, random)
     const fixed = {
       ...ctx,
       text_mask: f32(
@@ -307,7 +352,14 @@ export async function loadIrodori(model, { threads = 4 } = {}) {
         [1, condLen],
       ),
       speaker_mask: noRef.speaker_mask,
-      caption_mask: f32(new Float32Array(condLen), [1, condLen]),
+      caption_mask: f32(
+        (() => {
+          const m = new Float32Array(condLen)
+          if (described) m.fill(1, 0, Lc)
+          return m
+        })(),
+        [1, condLen],
+      ),
       speaker_kv_scales: f32(ones(12), [12]),
     }
     for (const step of schedule) {
@@ -338,11 +390,13 @@ export async function loadIrodori(model, { threads = 4 } = {}) {
   return {
     loadMs: Date.now() - t0,
     // executorch の useTextToSpeech と同じ形（文ごとに波形を返す）
-    async *synthesize(text) {
+    // options.caption: 声の説明。空なら説明なし
+    async *synthesize(text, { caption } = {}) {
       stopped = false
+      const random = seeded(SEED)
       for (const sentence of splitSentences(text)) {
         if (stopped) return
-        const r = await speakSentence(sentence)
+        const r = await speakSentence(sentence, caption, random)
         if (r) yield r
       }
     },

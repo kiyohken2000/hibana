@@ -1,0 +1,8 @@
+{
+  "name": "still-video",
+  "version": "0.1.0",
+  "description": "Make an mp4 from one still image and a WAV file, for saving Hibana's synthesized voices",
+  "main": "index.js",
+  "license": "MIT",
+  "private": true
+}

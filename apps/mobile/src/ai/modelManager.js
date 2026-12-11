@@ -108,3 +108,10 @@ export function useModelStatus(model) {
   }, [model?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   return model ? all[model.id] ?? { state: 'unknown' } : null
 }
+
+// どれか 1 つでもダウンロード中か（画面を消さないために使う）
+const anyDownloading = () =>
+  Object.values(snapshot).some((s) => s.state === 'downloading')
+export function useAnyDownloading() {
+  return useSyncExternalStore(subscribe, anyDownloading)
+}

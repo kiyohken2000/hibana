@@ -35,6 +35,7 @@ import { modelSize } from '../../ai/catalogView'
 import { startDownload, useModelStatus } from '../../ai/modelManager'
 import { resample, stopPlayback } from '../../utils/audio'
 import { DEFAULT_TTS_MODEL_ID, SPEAK_SAMPLES } from './Speak'
+import CopyButton from '../../components/ai/CopyButton'
 
 const DEFAULT_STT_MODEL_ID = 'whisper-tiny'
 const LANGS = ['ja', 'en', 'ko', 'fr', 'es', 'de']
@@ -308,18 +309,26 @@ export default function Transcribe() {
               </Text>
             )}
             {!!result?.ms && (
-              <Text style={styles.meta} testID="transcribe-meta">
-                {t('transcribe.meta', {
-                  seconds: result.seconds.toFixed(1),
-                  ms: (result.ms / 1000).toFixed(1),
-                  rtf: (result.seconds / (result.ms / 1000)).toFixed(1),
-                })}
-                {accuracy != null
-                  ? ` · ${t('transcribe.accuracy', {
-                      pct: Math.round(accuracy * 100),
-                    })}`
-                  : ''}
-              </Text>
+              <View style={styles.metaRow}>
+                <Text
+                  style={[styles.meta, styles.grow]}
+                  testID="transcribe-meta"
+                >
+                  {t('transcribe.meta', {
+                    seconds: result.seconds.toFixed(1),
+                    ms: (result.ms / 1000).toFixed(1),
+                    rtf: (result.seconds / (result.ms / 1000)).toFixed(1),
+                  })}
+                  {accuracy != null
+                    ? ` · ${t('transcribe.accuracy', {
+                        pct: Math.round(accuracy * 100),
+                      })}`
+                    : ''}
+                </Text>
+                {!!result?.text && (
+                  <CopyButton testID="transcribe-copy" text={result.text} />
+                )}
+              </View>
             )}
           </View>
         )}
@@ -382,6 +391,8 @@ export default function Transcribe() {
 }
 
 const styles = StyleSheet.create({
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  grow: { flex: 1 },
   scroll: { padding: 12, gap: 10, paddingBottom: 40 },
   lead: { fontSize: 14, color: colors.grayPrimary, lineHeight: 20 },
   sectionTitle: {

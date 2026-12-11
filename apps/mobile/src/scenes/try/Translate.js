@@ -14,7 +14,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useIsFocused } from '@react-navigation/native'
 import { useKeepAwake } from 'expo-keep-awake'
-import * as Clipboard from 'expo-clipboard'
+import CopyButton from '../../components/ai/CopyButton'
 import ScreenTemplate from '../../components/ScreenTemplate'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
@@ -260,13 +260,7 @@ export default function Translate() {
                 })}
                 onReported={() => setHidden(true)}
               />
-              <Pressable
-                testID="translate-copy"
-                onPress={() => Clipboard.setStringAsync(output)}
-                hitSlop={8}
-              >
-                <Text style={styles.copy}>{t('common.copy')}</Text>
-              </Pressable>
+              <CopyButton testID="translate-copy" text={output} />
             </View>
           )}
         </View>
@@ -367,7 +361,6 @@ const styles = StyleSheet.create({
     gap: 16,
     marginTop: 8,
   },
-  copy: { color: colors.bluePrimary, fontSize: 13 },
   targets: {
     flexDirection: 'row',
     flexWrap: 'wrap',
