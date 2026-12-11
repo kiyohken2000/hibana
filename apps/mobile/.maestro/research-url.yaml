@@ -1,0 +1,42 @@
+# 調べもの画面で「URL のページを読む」見本を動かす（LFM3 1.7B を使う。先にダウンロードしておく）。
+#   maestro --device <UDID> test apps/mobile/.maestro/research-url.yaml
+appId: net.votepurchase.hibana
+---
+- runFlow:
+    when:
+      visible:
+        id: preset-skip
+    commands:
+      - tapOn:
+          id: preset-skip
+- tapOn: ".*1 of 5"
+- scrollUntilVisible:
+    element:
+      id: task-research
+- tapOn:
+    id: task-research
+- tapOn:
+    id: model-picker
+- tapOn: "LFM3 1.7B.*"
+- scrollUntilVisible:
+    element: ".*https://.*wiki.*"
+- takeScreenshot: research-url-0-ready
+- tapOn: ".*https://.*wiki.*"
+- extendedWaitUntil:
+    visible:
+      id: research-step-0
+    timeout: 300000
+- takeScreenshot: research-url-1-step
+- extendedWaitUntil:
+    visible:
+      id: research-stats
+    timeout: 600000
+- scrollUntilVisible:
+    element:
+      id: research-answer
+    direction: UP
+- takeScreenshot: research-url-2-answer
+- scrollUntilVisible:
+    element:
+      id: research-stats
+- takeScreenshot: research-url-3-stats

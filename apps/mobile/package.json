@@ -22,6 +22,7 @@
     "@shopify/flash-list": "2.3.3",
     "@shopify/react-native-skia": "2.14.0",
     "axios": "^0.21.2",
+    "encoding-japanese": "2.5.0",
     "expo": "58.1.2",
     "expo-application": "~58.1.2",
     "expo-asset": "~58.0.21",

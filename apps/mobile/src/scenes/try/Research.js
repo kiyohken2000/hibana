@@ -50,6 +50,15 @@ const argsLabel = (args) =>
 
 function StepCard({ step, index }) {
   const { t } = useTranslation()
+  if (step.kind === 'skill') {
+    return (
+      <View style={styles.step} testID={`research-step-${index}`}>
+        <Text style={styles.stepLabel}>
+          📋 {t('research.skill', { name: t(`research.skills.${step.id}`) })}
+        </Text>
+      </View>
+    )
+  }
   if (step.kind === 'think') {
     return (
       <View style={styles.step} testID={`research-step-${index}`}>
@@ -79,6 +88,10 @@ function StepCard({ step, index }) {
       {!step.valid && (
         <Text style={styles.warn}>{t('research.looseCall')}</Text>
       )}
+      {step.skipped && (
+        <Text style={styles.warn}>{t('research.skipped')}</Text>
+      )}
+      {step.hint && <Text style={styles.warn}>{t('research.hint')}</Text>}
       {step.running ? (
         <ActivityIndicator
           size="small"
@@ -311,7 +324,7 @@ export default function Research() {
                 )}
                 {result.sources.map((s) => (
                   <Pressable key={s.url} onPress={() => Linking.openURL(s.url)}>
-                    <Text style={styles.source}>🔗 {s.title}（Wikipedia）</Text>
+                    <Text style={styles.source}>🔗 {s.title}</Text>
                   </Pressable>
                 ))}
                 {!!result.answer && (
@@ -341,6 +354,10 @@ export default function Research() {
                   calls: stats.calls,
                   network: stats.networkCalls,
                 })}
+                {stats.repeatNotes > 0 &&
+                  t('research.statsRepeat', { count: stats.repeatNotes })}
+                {stats.trimmed > 0 &&
+                  t('research.statsTrimmed', { count: stats.trimmed })}
               </Text>
             )}
           </View>
