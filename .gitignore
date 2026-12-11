@@ -38,3 +38,6 @@ _temp/
 # ローカルの環境変数（RevenueCat のキーなど）。EAS には eas env で同じものを入れる
 .env
 .env.local
+
+# Gradle caches from Android builds
+.gradle/
