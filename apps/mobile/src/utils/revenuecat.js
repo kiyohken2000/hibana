@@ -17,6 +17,11 @@ export default function initRevenueCat() {
   configured = true
   try {
     Purchases.setLogLevel(__DEV__ ? LOG_LEVEL.WARN : LOG_LEVEL.ERROR)
+    // No offerings are set up (no in-app purchases), so the SDK logs a
+    // harmless "Error fetching offerings". Keep it out of the red LogBox.
+    Purchases.setLogHandler((_level, message) => {
+      if (__DEV__) console.log(`[RevenueCat] ${message}`)
+    })
     Purchases.configure({ apiKey: API_KEY })
   } catch (e) {
     console.warn(`[revenuecat] configure failed: ${e?.message ?? e}`)

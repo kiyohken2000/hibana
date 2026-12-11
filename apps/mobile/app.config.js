@@ -162,7 +162,8 @@ module.exports = ({ config }) => ({
       },
     ],
     'expo-image',
-    'expo-secure-store',
+    // Face ID は使わない（汎用の説明文が Info.plist に残らないようにする）
+    ['expo-secure-store', { faceIDPermission: false }],
     'expo-sharing',
     'expo-sqlite',
     'expo-video',

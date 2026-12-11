@@ -1807,22 +1807,22 @@
     redux-thunk "^2.4.2"
     reselect "^4.1.8"
 
-"@revenuecat/purchases-js-hybrid-mappings@21.3.0":
-  version "21.3.0"
-  resolved "https://registry.yarnpkg.com/@revenuecat/purchases-js-hybrid-mappings/-/purchases-js-hybrid-mappings-21.3.0.tgz#6914cafd7e1496c80ee0255bb52df86470b53c09"
-  integrity sha512-kLlrEddTxj/R0NtlVdyntOfeUueGq4kxM9/gmDh0wIvZUs9rI/QNIjp36+L2yJbnZEi/N6XaY591FJi2wv+DJw==
+"@revenuecat/purchases-js-hybrid-mappings@20.16.0":
+  version "20.16.0"
+  resolved "https://registry.yarnpkg.com/@revenuecat/purchases-js-hybrid-mappings/-/purchases-js-hybrid-mappings-20.16.0.tgz#934c028ee087ad071befaddca84f42da7cccdf04"
+  integrity sha512-j0gd0c+1WNAXMs1Gjy1X0kwBupKcc9tJfub9wkvJuOcq3iFqsm7KJQt2/5rcAl6qA720/4HUSUhG/bA8LPVweA==
   dependencies:
-    "@revenuecat/purchases-js" "1.79.0"
+    "@revenuecat/purchases-js" "1.78.1"
 
-"@revenuecat/purchases-js@1.79.0":
-  version "1.79.0"
-  resolved "https://registry.yarnpkg.com/@revenuecat/purchases-js/-/purchases-js-1.79.0.tgz#cb341c92ce94e61467c5cf3f632eee50116a90a4"
-  integrity sha512-An89OVsLbWdfq6V5ta51LFhuUainLJf2m3JXyjJNfzo1/B1HBpiLaectV4tGrA/qqu2BsBxmQn7rLTV8vHlhjA==
+"@revenuecat/purchases-js@1.78.1":
+  version "1.78.1"
+  resolved "https://registry.yarnpkg.com/@revenuecat/purchases-js/-/purchases-js-1.78.1.tgz#a460d8773ab637e4d5e55b859cb2d3ad3c3200aa"
+  integrity sha512-ezNgnA3Y2lng21o3eDl3bpEdxQePC7ecvxXXoztMqBDj47UPaU0CoB8u2wBo8Vt2iJMGW6aFkXBjjkCG0jI4Ow==
 
-"@revenuecat/purchases-typescript-internal@21.3.0":
-  version "21.3.0"
-  resolved "https://registry.yarnpkg.com/@revenuecat/purchases-typescript-internal/-/purchases-typescript-internal-21.3.0.tgz#405ca2df09691f75e259d210697338965ecc3cad"
-  integrity sha512-mTjqnuwcC+c52v6RBW7vQfzYGzJgcFB1b1YlnEzqJsWq2aZnBQjsCygMiJYJyCp0Z6KVRZhA8MOk21GnJ99ygA==
+"@revenuecat/purchases-typescript-internal@20.16.0":
+  version "20.16.0"
+  resolved "https://registry.yarnpkg.com/@revenuecat/purchases-typescript-internal/-/purchases-typescript-internal-20.16.0.tgz#61307be3c755c604546815bc0caf7d6bf3aaa7b7"
+  integrity sha512-9j5Hkz5dUQOmngs1ADO67alR2j9pO3DwEgtcAwtuo6tSMCOquQaXve3IiM4eQgT2vAjOHzh9NdhLDfAuaL0/Pw==
 
 "@rtsao/scc@^1.1.0":
   version "1.1.0"
@@ -7762,13 +7762,13 @@ react-native-parsed-text@^0.0.22:
   dependencies:
     prop-types "^15.7.x"
 
-react-native-purchases@12.1.0:
-  version "12.1.0"
-  resolved "https://registry.yarnpkg.com/react-native-purchases/-/react-native-purchases-12.1.0.tgz#1ef6966fe4c3b7a638046b8310bf6d5d3da5a0f9"
-  integrity sha512-rTHedmF8t6G9GSWPOmANhp5H1X8HKFw+Otg5Yjb03SIN2JY6bqo6/XoUtO7U7cFmrLwF6IMoWNWvX1dewOVlZw==
+react-native-purchases@11.1.1:
+  version "11.1.1"
+  resolved "https://registry.yarnpkg.com/react-native-purchases/-/react-native-purchases-11.1.1.tgz#20213bffad32aae97cd555b94915cc8c65f937ed"
+  integrity sha512-+FS5azrkK+54AqybEsf0o2ncKq3HfRPde3nJi9LSdcYrTCQ7jV9lhIH0nPg2uvnBax4nkMnJC7QkGSBGGbefFQ==
   dependencies:
-    "@revenuecat/purchases-js-hybrid-mappings" "21.3.0"
-    "@revenuecat/purchases-typescript-internal" "21.3.0"
+    "@revenuecat/purchases-js-hybrid-mappings" "20.16.0"
+    "@revenuecat/purchases-typescript-internal" "20.16.0"
 
 react-native-reanimated@4.7.1:
   version "4.7.1"

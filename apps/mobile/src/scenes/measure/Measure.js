@@ -168,7 +168,7 @@ export default function Measure() {
 
         {running ? (
           <View style={styles.progress}>
-            <Mascot mood="wait" size={72} style={styles.mascot} />
+            <Mascot mood="wait" size={120} style={styles.mascot} />
             {steps.map((s, i) => (
               <View key={s} style={styles.stepRow}>
                 {i < stepIndex ? (
@@ -210,12 +210,12 @@ export default function Measure() {
         )}
         {!!error && (
           <>
-            <Mascot mood="error" size={72} style={styles.mascot} />
+            <Mascot mood="error" size={120} style={styles.mascot} />
             <Text style={styles.error}>{t('measure.failed', { error })}</Text>
           </>
         )}
         {!!latest && !running && (
-          <Mascot mood="done" size={72} style={styles.mascot} />
+          <Mascot mood="done" size={120} style={styles.mascot} />
         )}
         {!!latest && (
           <BenchResultCard
