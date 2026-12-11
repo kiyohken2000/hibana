@@ -3,8 +3,9 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import ScreenTemplate from '../../components/ScreenTemplate'
-import { colors, fontSize } from '../../theme'
+import { colors, fontSize, themed } from '../../theme'
 import AboutSection from './AboutSection'
+import AppearanceSection from './AppearanceSection'
 import LocationSection from './LocationSection'
 import MascotSection from './MascotSection'
 
@@ -16,6 +17,7 @@ export default function Settings() {
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>{t('screens.settings.title')}</Text>
         <LocationSection />
+        <AppearanceSection />
         <MascotSection />
         <AboutSection />
         {__DEV__ && (
@@ -31,7 +33,7 @@ export default function Settings() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   scroll: {
     paddingTop: 12,
     paddingBottom: 32,
@@ -53,4 +55,4 @@ const styles = StyleSheet.create({
     color: colors.white,
     fontWeight: '600',
   },
-})
+}))

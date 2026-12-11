@@ -25,11 +25,12 @@ import MetricsBar from '../../components/ai/MetricsBar'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
 import CopyButton from '../../components/ai/CopyButton'
 import AiNotice from '../../components/ai/AiNotice'
-import { colors } from '../../theme'
+import { EnrichedMarkdownText } from 'react-native-enriched-markdown'
+import { colors, themed, resolveThemed } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { toNativePath, useLlamaRnLLM } from '../../ai/llama'
 import { pickImages } from '../../utils/pickImage'
-import { stripThinking } from './Chat'
+import { MARKDOWN_STYLE, stripThinking } from './Chat'
 import {
   getHere,
   nearbyPlaces,
@@ -66,6 +67,7 @@ export default function Vision() {
   const isFocused = useIsFocused()
   const llm = useLlamaRnLLM({ model, preventLoad: !downloaded || !isFocused })
   const [image, setImage] = useState(null)
+  const [picking, setPicking] = useState(false) // 選んだ写真を読み込んでいるあいだ
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
   const [hidden, setHidden] = useState(false)
@@ -118,6 +120,7 @@ export default function Vision() {
   }
 
   const choose = async (source) => {
+    setPicking(true)
     try {
       const [picked] = await pickImages({ source, withLocation: placeOn })
       if (picked) {
@@ -130,6 +133,8 @@ export default function Vision() {
       }
     } catch (e) {
       setAnswer(`⚠️ ${e?.message ?? e}`)
+    } finally {
+      setPicking(false)
     }
   }
 
@@ -196,7 +201,11 @@ export default function Vision() {
           shown && scrollRef.current?.scrollToEnd({ animated: true })
         }
       >
-        {image ? (
+        {picking ? (
+          <View style={styles.placeholder} testID="vision-picking">
+            <ActivityIndicator color={colors.purple} />
+          </View>
+        ) : image ? (
           <Image
             source={{ uri: image.uri }}
             style={styles.image}
@@ -211,6 +220,7 @@ export default function Vision() {
           <Pressable
             testID="vision-library"
             onPress={() => choose('library')}
+            disabled={picking}
             style={styles.secondary}
           >
             <Text style={styles.secondaryText}>{t('vision.library')}</Text>
@@ -218,6 +228,7 @@ export default function Vision() {
           <Pressable
             testID="vision-camera"
             onPress={() => choose('camera')}
+            disabled={picking}
             style={styles.secondary}
           >
             <Text style={styles.secondaryText}>{t('vision.camera')}</Text>
@@ -349,9 +360,13 @@ export default function Vision() {
             {hidden ? (
               <ReportedNote />
             ) : (
-              <Text testID="vision-answer" style={styles.answerText} selectable>
-                {shown}
-              </Text>
+              // モデルの答えは Markdown（太字、箇条書き）で返ってくることが多い
+              <View testID="vision-answer">
+                <EnrichedMarkdownText
+                  markdown={shown}
+                  markdownStyle={resolveThemed(VISION_MARKDOWN)}
+                />
+              </View>
             )}
             {!llm.isGenerating && !hidden && (
               <View style={styles.actions}>
@@ -378,7 +393,17 @@ export default function Vision() {
   )
 }
 
-const styles = StyleSheet.create({
+// 話すの Markdown の見た目を、この画面の文字の大きさ（16）に合わせる
+const VISION_MARKDOWN = themed(() => {
+  const base = resolveThemed(MARKDOWN_STYLE)
+  return {
+    ...base,
+    paragraph: { ...base.paragraph, fontSize: 16, lineHeight: 23 },
+    list: { ...base.list, fontSize: 16, lineHeight: 23 },
+  }
+})
+
+const styles = themed((colors) => StyleSheet.create({
   thinkingRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   thinkingText: { fontSize: 14, color: colors.grayPrimary },
   scroll: { padding: 12, gap: 10 },
@@ -404,7 +429,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.graySixth,
   },
-  secondaryText: { fontWeight: '600', color: colors.darkPurple },
+  secondaryText: { fontWeight: '600', color: colors.accentText },
   presets: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
     paddingHorizontal: 12,
@@ -412,7 +437,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colors.lightGrayPurple,
   },
-  chipText: { fontSize: 13, color: colors.darkPurple, fontWeight: '600' },
+  chipText: { fontSize: 13, color: colors.accentText, fontWeight: '600' },
   input: {
     flex: 1,
     height: 42,
@@ -440,7 +465,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.graySixth,
   },
   placeChipOn: { backgroundColor: colors.darkPurple },
-  placeChipText: { fontSize: 13, fontWeight: '600', color: colors.darkPurple },
+  placeChipText: { fontSize: 13, fontWeight: '600', color: colors.accentText },
   placeChipTextOn: { color: colors.white },
   near: {
     borderRadius: 12,
@@ -448,7 +473,7 @@ const styles = StyleSheet.create({
     padding: 10,
     gap: 4,
   },
-  nearHead: { fontSize: 13, fontWeight: '600', color: colors.darkPurple },
+  nearHead: { fontSize: 13, fontWeight: '600', color: colors.accentText },
   nearList: { fontSize: 13, lineHeight: 19, color: colors.black },
   nearNote: { fontSize: 11, color: colors.grayPrimary },
   answer: {
@@ -463,5 +488,4 @@ const styles = StyleSheet.create({
     gap: 16,
     marginTop: 6,
   },
-  answerText: { fontSize: 16, lineHeight: 23, color: colors.black },
-})
+}))

@@ -63,6 +63,8 @@ export const recommendedPreset = () =>
 let running = null // { key, stopped }
 
 export async function downloadPreset(preset, statuses) {
+  // 同じセットを続けて押したときは、走っているものに任せる
+  if (running?.key === preset.key && !running.stopped) return
   if (running) running.stopped = true
   const run = { key: preset.key, stopped: false }
   running = run

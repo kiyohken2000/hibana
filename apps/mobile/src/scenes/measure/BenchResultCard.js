@@ -2,7 +2,7 @@
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 import SubmitResult from './SubmitResult'
 
 const fmtMs = (ms) =>
@@ -178,17 +178,17 @@ export default function BenchResultCard({ result, onChanged }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   card: {
     borderRadius: 14,
     backgroundColor: colors.lightGrayPurple,
     padding: 14,
   },
-  headline: { fontSize: 14, fontWeight: '600', color: colors.darkPurple },
+  headline: { fontSize: 14, fontWeight: '600', color: colors.accentText },
   big: {
     fontSize: 34,
     fontWeight: '800',
-    color: colors.darkPurple,
+    color: colors.accentText,
     marginTop: 2,
     fontVariant: ['tabular-nums'],
   },
@@ -212,4 +212,4 @@ const styles = StyleSheet.create({
   },
   strong: { fontWeight: '700' },
   note: { fontSize: 11, color: colors.grayPrimary, marginTop: 8 },
-})
+}))

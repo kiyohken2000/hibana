@@ -22,7 +22,7 @@ import ReplyAvatar from '../../components/ai/ReplyAvatar'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import MetricsBar from '../../components/ai/MetricsBar'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import {
   STT_SAMPLE_RATE,
@@ -396,7 +396,7 @@ export default function Transcribe() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   grow: { flex: 1 },
   scroll: { padding: 12, gap: 10, paddingBottom: 40 },
@@ -460,4 +460,4 @@ const styles = StyleSheet.create({
   link: { fontSize: 14, color: colors.bluePrimary },
   disabled: { opacity: 0.4 },
   pressed: { opacity: 0.6 },
-})
+}))

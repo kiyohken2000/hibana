@@ -2,7 +2,7 @@
 import React from 'react'
 import { StyleSheet, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 
 export default function AiNotice({ style }) {
   const { t } = useTranslation()
@@ -13,7 +13,7 @@ export default function AiNotice({ style }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   text: {
     fontSize: 11,
     lineHeight: 15,
@@ -22,4 +22,4 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginVertical: 6,
   },
-})
+}))

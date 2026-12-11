@@ -1,7 +1,7 @@
 import React, { useRef } from 'react'
 import { StyleSheet, Dimensions, View } from "react-native"
 import LottieView from "lottie-react-native"
-import { colors } from '../theme';
+import { colors, themed } from '../theme';
 
 export default function LoadingScreen() {
   const animation = useRef(null);
@@ -19,7 +19,7 @@ export default function LoadingScreen() {
 }
 
 const { height, width } = Dimensions.get('window')
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   animation: {
     width: width * 0.25,
     height: height * 0.25,
@@ -28,6 +28,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: colors.white
+    backgroundColor: colors.background
   }
-});
+}));

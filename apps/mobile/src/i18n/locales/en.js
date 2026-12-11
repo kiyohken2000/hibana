@@ -21,6 +21,13 @@ const en = {
       allow: 'Allow location',
       openSettings: 'Allow in the Settings app',
     },
+    appearance: {
+      title: 'Appearance',
+      system: 'System',
+      light: 'Light',
+      dark: 'Dark',
+      hint: 'Switching rebuilds the screens, so an open chat is cleared.',
+    },
     mascot: {
       title: 'Mascot',
       show: 'Show Nimonyan',

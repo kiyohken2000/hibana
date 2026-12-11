@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 import Mascot from '../Mascot'
 import { fmtBytes, modelSize } from '../../ai/catalogView'
 import { canRunOnDevice } from '../../ai/llama/models'
@@ -106,7 +106,7 @@ export default function ModelGate({ model, status, llm }) {
   return null
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   box: {
     marginHorizontal: 12,
     marginBottom: 8,
@@ -137,4 +137,4 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.6 },
   buttonText: { color: colors.white, fontWeight: '600' },
-})
+}))

@@ -10,7 +10,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 import { modelSize, quantOf } from '../../ai/catalogView'
 import { useModelStatuses } from '../../ai/modelManager'
 import ModelRow from './ModelRow'
@@ -107,7 +107,7 @@ export default function ModelPicker({
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   barName: { fontSize: 15, fontWeight: '600', color: colors.black },
   barState: { fontSize: 12, color: colors.purple },
   chevron: { fontSize: 14, color: colors.grayPrimary },
-  sheet: { flex: 1, backgroundColor: colors.white },
+  sheet: { flex: 1, backgroundColor: colors.surface },
   sheetHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -150,4 +150,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 6,
   },
-})
+}))

@@ -19,7 +19,7 @@ import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import ImageViewer from '../../components/ai/ImageViewer'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { SMOKE_TEST_MODEL_ID } from '../../ai/llama/models'
 import { getWorker, releaseAll } from '../../ai/assistant/engines'
@@ -343,7 +343,7 @@ export default function Draw() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   scroll: { padding: 12, gap: 10, paddingBottom: 40 },
   lead: { fontSize: 14, color: colors.grayPrimary, lineHeight: 20 },
   sectionTitle: {
@@ -403,4 +403,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.darkPurple,
   },
   buttonText: { color: colors.white, fontWeight: '600', fontSize: 15 },
-})
+}))

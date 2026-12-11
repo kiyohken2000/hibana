@@ -1,6 +1,6 @@
 import React, { useState, useContext, useEffect } from 'react'
 import { TextInput, StyleSheet } from 'react-native'
-import { colors } from '../theme'
+import { colors, themed } from '../theme'
 
 export default function TextInputBox(props) {
   const { 
@@ -29,14 +29,14 @@ export default function TextInputBox(props) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   input: {
     height: 48,
     borderRadius: 5,
     overflow: 'hidden',
-    backgroundColor: 'white',
+    backgroundColor: colors.surface,
     paddingLeft: 16,
     borderWidth: 1,
     borderColor: colors.grayPrimary,
   },
-})
+}))

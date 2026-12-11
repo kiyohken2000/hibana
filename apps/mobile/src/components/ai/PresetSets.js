@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 import { fmtBytes, modelSize } from '../../ai/catalogView'
 import { useModelStatuses } from '../../ai/modelManager'
 import {
@@ -158,10 +158,10 @@ export default function PresetSets({ onStarted }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   wrap: { gap: 10 },
   card: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.grayFourth,
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   meta: { fontSize: 12, color: colors.grayPrimary, marginTop: 6 },
   warn: { fontSize: 12, color: colors.redSecondary, marginTop: 4 },
   contentsToggle: { marginTop: 8, alignSelf: 'flex-start' },
-  contentsToggleText: { fontSize: 13, fontWeight: '600', color: colors.darkPurple },
+  contentsToggleText: { fontSize: 13, fontWeight: '600', color: colors.accentText },
   modelLine: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -222,4 +222,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   actionText: { fontSize: 14, fontWeight: '600', color: colors.white },
   actionTextSecondary: { color: colors.black },
-})
+}))

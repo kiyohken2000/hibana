@@ -3,7 +3,7 @@
 import React from 'react'
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 import { canRunOnDevice } from '../../ai/llama/models'
 import { fmtBytes, modelSize, noteOf, quantOf } from '../../ai/catalogView'
 import {
@@ -157,14 +157,14 @@ export default function ModelRow({ model, status, selected, onSelect }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.grayFifth,
   },
@@ -197,4 +197,4 @@ const styles = StyleSheet.create({
   actionText: { fontSize: 13, fontWeight: '600', color: colors.black },
   actionTextPrimary: { color: colors.white },
   actionTextDanger: { color: colors.redPrimary },
-})
+}))

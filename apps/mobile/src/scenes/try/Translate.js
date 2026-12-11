@@ -21,7 +21,7 @@ import ReplyAvatar from '../../components/ai/ReplyAvatar'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import MetricsBar from '../../components/ai/MetricsBar'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { useLlamaRnLLM } from '../../ai/llama'
 import { stripThinking } from './Chat'
@@ -326,7 +326,7 @@ export default function Translate() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   thinking: { alignSelf: 'flex-start', marginVertical: 2 },
   scroll: { padding: 12, gap: 10 },
   pressed: { opacity: 0.6 },
@@ -392,4 +392,4 @@ const styles = StyleSheet.create({
   stop: { backgroundColor: colors.pink },
   disabled: { opacity: 0.35 },
   buttonText: { color: colors.white, fontWeight: '600', fontSize: 15 },
-})
+}))

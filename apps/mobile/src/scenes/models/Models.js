@@ -7,7 +7,7 @@ import * as FileSystem from 'expo-file-system/legacy'
 import ScreenTemplate from '../../components/ScreenTemplate'
 import ModelRow from '../../components/ai/ModelRow'
 import PresetSets from '../../components/ai/PresetSets'
-import { colors, fontSize } from '../../theme'
+import { colors, fontSize, themed } from '../../theme'
 import {
   APP_MODELS,
   GENRE_ORDER,
@@ -85,7 +85,7 @@ export default function Models() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   content: { paddingBottom: 32 },
   header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
   title: { fontSize: fontSize.xxxLarge, fontWeight: '700' },
@@ -100,4 +100,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 6,
   },
-})
+}))

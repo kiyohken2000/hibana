@@ -24,7 +24,7 @@ import MetricsBar from '../../components/ai/MetricsBar'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
 import CopyButton from '../../components/ai/CopyButton'
 import AiNotice from '../../components/ai/AiNotice'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { toNativePath, useLlamaRnLLM } from '../../ai/llama'
 import { pickImages } from '../../utils/pickImage'
@@ -151,6 +151,7 @@ export default function Extract() {
   const llm = useLlamaRnLLM({ model, preventLoad: !downloaded || !isFocused })
   const [kind, setKind] = useState('receipt')
   const [image, setImage] = useState(null) // { uri, display }
+  const [picking, setPicking] = useState(false) // 選んだ写真を読み込んでいるあいだ
   const [raw, setRaw] = useState('')
   const [data, setData] = useState(null)
   const [showJson, setShowJson] = useState(false)
@@ -220,6 +221,7 @@ export default function Extract() {
   }
 
   const choose = async (source) => {
+    setPicking(true)
     try {
       const [picked] = await pickImages({ source })
       if (picked) {
@@ -228,6 +230,8 @@ export default function Extract() {
       }
     } catch (e) {
       setError(`⚠️ ${e?.message ?? e}`)
+    } finally {
+      setPicking(false)
     }
   }
 
@@ -341,7 +345,12 @@ export default function Extract() {
           </Pressable>
         </View>
 
-        {image && (
+        {picking && (
+          <View style={styles.picking} testID="extract-picking">
+            <ActivityIndicator color={colors.purple} />
+          </View>
+        )}
+        {image && !picking && (
           <Image
             source={image.display}
             style={styles.image}
@@ -448,7 +457,14 @@ export default function Extract() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
+  picking: {
+    height: 120,
+    borderRadius: 12,
+    backgroundColor: colors.graySixth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   scroll: { padding: 12, gap: 10, paddingBottom: 32 },
   lead: { fontSize: 13, color: colors.grayPrimary, lineHeight: 19 },
   section: {
@@ -468,7 +484,7 @@ const styles = StyleSheet.create({
   sampleText: {
     fontSize: 11,
     fontWeight: '600',
-    color: colors.darkPurple,
+    color: colors.accentText,
     textAlign: 'center',
     paddingVertical: 5,
   },
@@ -480,7 +496,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.graySixth,
   },
   chipOn: { backgroundColor: colors.darkPurple },
-  chipText: { fontSize: 13, color: colors.darkPurple, fontWeight: '600' },
+  chipText: { fontSize: 13, color: colors.accentText, fontWeight: '600' },
   chipTextOn: { color: colors.white },
   row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   secondary: {
@@ -490,7 +506,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.graySixth,
   },
-  secondaryText: { fontWeight: '600', color: colors.darkPurple },
+  secondaryText: { fontWeight: '600', color: colors.accentText },
   image: {
     width: '100%',
     height: 220,
@@ -545,7 +561,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   bold: { fontWeight: '700' },
   check: { fontSize: 13, marginTop: 8 },
-  checkOk: { color: '#2e7d32' },
+  checkOk: { color: colors.success },
   checkNg: { color: colors.redSecondary },
   link: { fontSize: 13, color: colors.purple, fontWeight: '600' },
   actions: {
@@ -554,4 +570,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 16,
   },
-})
+}))

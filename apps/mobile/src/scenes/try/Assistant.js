@@ -32,7 +32,7 @@ import ReplyAvatar from '../../components/ai/ReplyAvatar'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ImageViewer from '../../components/ai/ImageViewer'
 import { TypingIndicator } from 'react-native-chat-typing-indicator'
-import { colors } from '../../theme'
+import { colors, themed, resolveThemed } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { fmtBytes } from '../../ai/catalogView'
 import {
@@ -194,7 +194,7 @@ function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
         ) : (
           <EnrichedMarkdownText
             markdown={msg.text}
-            markdownStyle={MARKDOWN_STYLE}
+            markdownStyle={resolveThemed(MARKDOWN_STYLE)}
             // 読み取りの結果は表を出すので GitHub 形式で描く
             flavor={msg.extracted ? 'github' : undefined}
           />
@@ -370,6 +370,7 @@ export default function Assistant() {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [image, setImage] = useState(null)
+  const [picking, setPicking] = useState(false) // 選んだ写真を読み込んでいるあいだ
   const [busy, setBusy] = useState(false)
   const [recording, setRecording] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
@@ -949,8 +950,15 @@ export default function Assistant() {
   }
 
   const attach = async () => {
-    const picked = await pickImages()
-    if (picked[0]) setImage(picked[0])
+    setPicking(true)
+    try {
+      const picked = await pickImages()
+      if (picked[0]) setImage(picked[0])
+    } catch (e) {
+      console.warn('[assistant] pick image failed:', e?.message ?? e)
+    } finally {
+      setPicking(false)
+    }
   }
 
   const stop = () => {
@@ -1112,14 +1120,18 @@ export default function Assistant() {
           <Pressable
             testID="assistant-attach"
             onPress={attach}
-            disabled={busy}
+            disabled={busy || picking}
             style={styles.round}
           >
-            <Ionicons
-              name="image-outline"
-              size={20}
-              color={colors.darkPurple}
-            />
+            {picking ? (
+              <ActivityIndicator size="small" color={colors.purple} />
+            ) : (
+              <Ionicons
+                name="image-outline"
+                size={20}
+                color={colors.accentText}
+              />
+            )}
           </Pressable>
           <Pressable
             testID="assistant-mic"
@@ -1171,7 +1183,7 @@ export default function Assistant() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   typing: { padding: 4 },
   flex: { flex: 1 },
   panel: {
@@ -1306,7 +1318,7 @@ const styles = StyleSheet.create({
     padding: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.grayFifth,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
   },
   round: {
     width: 40,
@@ -1331,4 +1343,4 @@ const styles = StyleSheet.create({
   },
   disabled: { opacity: 0.4 },
   pressed: { opacity: 0.6 },
-})
+}))

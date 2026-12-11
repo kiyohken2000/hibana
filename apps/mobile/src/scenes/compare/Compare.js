@@ -2,7 +2,7 @@ import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import ScreenTemplate from '../../components/ScreenTemplate'
-import { colors, fontSize } from '../../theme'
+import { colors, fontSize, themed } from '../../theme'
 
 export default function Compare() {
   const { t } = useTranslation()
@@ -16,7 +16,7 @@ export default function Compare() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   root: {
     flex: 1,
     alignItems: 'center',
@@ -29,4 +29,4 @@ const styles = StyleSheet.create({
   note: {
     color: colors.gray,
   },
-})
+}))

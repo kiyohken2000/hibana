@@ -14,7 +14,7 @@ import AiNotice from '../../components/ai/AiNotice'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import MetricsBar from '../../components/ai/MetricsBar'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { hasMmproj, toNativePath, useLlamaRnLLM } from '../../ai/llama'
 import { pickImages } from '../../utils/pickImage'
@@ -412,7 +412,7 @@ export default function Decide() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   scroll: { padding: 12, gap: 8 },
   lead: { fontSize: 14, color: colors.grayPrimary, lineHeight: 20 },
   sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.black, marginTop: 10 },
@@ -434,8 +434,8 @@ const styles = StyleSheet.create({
   waitingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
   waiting: { fontSize: 13, color: colors.white },
   counts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
-  countChip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: colors.white },
-  countText: { fontSize: 13, fontWeight: '600', color: colors.darkPurple },
+  countChip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: colors.surface },
+  countText: { fontSize: 13, fontWeight: '600', color: colors.accentText },
   customToggle: { marginTop: 10, paddingVertical: 4 },
   link: { fontSize: 14, color: colors.bluePrimary, fontWeight: '600' },
   custom: { gap: 8 },
@@ -479,6 +479,6 @@ const styles = StyleSheet.create({
   itemMeta: { fontSize: 11, color: colors.grayPrimary, marginBottom: 2 },
   itemText: { fontSize: 14, color: colors.black },
   resultRight: { alignItems: 'flex-end', flexShrink: 0, maxWidth: '45%' },
-  answer: { fontSize: 14, fontWeight: '700', color: colors.darkPurple, textAlign: 'right' },
+  answer: { fontSize: 14, fontWeight: '700', color: colors.accentText, textAlign: 'right' },
   ms: { fontSize: 11, color: colors.grayPrimary },
-})
+}))

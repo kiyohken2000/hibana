@@ -21,7 +21,7 @@ import * as ImagePicker from 'expo-image-picker'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import { useKeepAwake } from 'expo-keep-awake'
 import ScreenTemplate from '../../../components/ScreenTemplate'
-import { colors } from '../../../theme'
+import { colors, themed } from '../../../theme'
 import {
   LLAMA_MODELS,
   canRunOnDevice,
@@ -504,12 +504,12 @@ export default function VerifyLab() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 48 },
   h: { fontSize: 16, fontWeight: '700', marginTop: 18, marginBottom: 6 },
   mono: { fontFamily: 'Menlo', fontSize: 11, color: colors.grayPrimary, marginBottom: 4 },
   log: { fontFamily: 'Menlo', fontSize: 10, color: colors.black, marginBottom: 3 },
-  last: { fontFamily: 'Menlo', fontSize: 10, color: colors.darkPurple, marginBottom: 6 },
+  last: { fontFamily: 'Menlo', fontSize: 10, color: colors.accentText, marginBottom: 6 },
   warn: { color: colors.redSecondary, marginBottom: 4 },
   busy: { color: colors.purple, marginBottom: 6 },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 8 },
@@ -536,4 +536,4 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     fontFamily: 'Menlo',
   },
-})
+}))

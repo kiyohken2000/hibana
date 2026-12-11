@@ -26,7 +26,7 @@ import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import MetricsBar from '../../components/ai/MetricsBar'
 import { TypingIndicator } from 'react-native-chat-typing-indicator'
-import { colors } from '../../theme'
+import { colors, themed, resolveThemed } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { toNativePath, useLlamaRnLLM } from '../../ai/llama'
 import { pickImages } from '../../utils/pickImage'
@@ -50,7 +50,7 @@ const toContent = (text, image) =>
       ]
     : text
 
-export const MARKDOWN_STYLE = {
+export const MARKDOWN_STYLE = themed((colors) => ({
   paragraph: {
     fontSize: 15,
     lineHeight: 21,
@@ -62,14 +62,14 @@ export const MARKDOWN_STYLE = {
   h1: { fontSize: 19, fontWeight: '700', color: colors.black, marginBottom: 4 },
   h2: { fontSize: 17, fontWeight: '700', color: colors.black, marginBottom: 4 },
   h3: { fontSize: 16, fontWeight: '700', color: colors.black, marginBottom: 4 },
-  code: { color: colors.darkPurple, backgroundColor: colors.grayFifth },
+  code: { color: colors.accentText, backgroundColor: colors.grayFifth },
   codeBlock: {
     fontSize: 13,
     backgroundColor: colors.grayFifth,
     borderRadius: 8,
   },
   link: { color: colors.bluePrimary },
-}
+}))
 
 // report: { getReport, onReported }。AI の返事に ⚑ を出す。hidden なら中身の代わりに一行だけ出す
 // place: 返事に現在地や天気を使ったときの { area, weather } か { error }
@@ -117,7 +117,7 @@ function Bubble({ role, text, image, thinking, hidden, report, place }) {
           // モデルの答えは Markdown（太字、箇条書き、コード）で返ってくることが多い
           <EnrichedMarkdownText
             markdown={text}
-            markdownStyle={MARKDOWN_STYLE}
+            markdownStyle={resolveThemed(MARKDOWN_STYLE)}
           />
         ))}
       {!!place && (
@@ -156,6 +156,7 @@ export default function Chat() {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [image, setImage] = useState(null)
+  const [picking, setPicking] = useState(false) // 選んだ写真を読み込んでいるあいだ
   const listRef = useRef(null)
   // 返事のあとの入力候補。決まった候補をすぐ出し、モデルが作った候補を裏で足す
   const [followUps, setFollowUps] = useState([])
@@ -207,11 +208,14 @@ export default function Chat() {
   const canSeeImages = llm.isReady && !!llm.multimodal?.vision
 
   const attach = async () => {
+    setPicking(true)
     try {
       const [picked] = await pickImages()
       if (picked) setImage(picked)
     } catch (e) {
       console.warn('[chat] pick image failed:', e?.message ?? e)
+    } finally {
+      setPicking(false)
     }
   }
 
@@ -418,14 +422,18 @@ export default function Chat() {
               accessibilityRole="button"
               accessibilityLabel={t('chat.attachImage')}
               onPress={attach}
-              disabled={working}
+              disabled={working || picking}
               style={[styles.attach, working && styles.disabled]}
             >
-              <Ionicons
-                name="image-outline"
-                size={22}
-                color={colors.darkPurple}
-              />
+              {picking ? (
+                <ActivityIndicator size="small" color={colors.purple} />
+              ) : (
+                <Ionicons
+                  name="image-outline"
+                  size={22}
+                  color={colors.accentText}
+                />
+              )}
             </Pressable>
           )}
           <TextInput
@@ -465,7 +473,7 @@ export default function Chat() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   placeNote: {
     fontSize: 11,
     lineHeight: 15,
@@ -556,7 +564,7 @@ const styles = StyleSheet.create({
     padding: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.grayFifth,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
   },
   input: {
     flex: 1,
@@ -579,4 +587,4 @@ const styles = StyleSheet.create({
   },
   stop: { backgroundColor: colors.pink },
   disabled: { opacity: 0.35 },
-})
+}))

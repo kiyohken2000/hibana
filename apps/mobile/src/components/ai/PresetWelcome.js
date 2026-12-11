@@ -5,7 +5,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useTranslation } from 'react-i18next'
-import { colors, fontSize } from '../../theme'
+import { colors, fontSize, themed } from '../../theme'
 import PresetSets from './PresetSets'
 import { showToast } from '../../utils/showToast'
 
@@ -63,7 +63,7 @@ export default function PresetWelcome() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.lightGrayPurple },
   content: { padding: 20, gap: 8 },
   title: { fontSize: fontSize.xxxLarge, fontWeight: '700', color: colors.black },
@@ -71,6 +71,6 @@ const styles = StyleSheet.create({
   hint: { fontSize: 12, color: colors.grayPrimary, marginBottom: 8 },
   footer: { paddingHorizontal: 20, paddingTop: 8, alignItems: 'center' },
   skip: { paddingVertical: 12, paddingHorizontal: 24 },
-  skipText: { fontSize: 15, fontWeight: '600', color: colors.darkPurple },
+  skipText: { fontSize: 15, fontWeight: '600', color: colors.accentText },
   pressed: { opacity: 0.6 },
-})
+}))

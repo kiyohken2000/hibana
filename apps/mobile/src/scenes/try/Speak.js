@@ -20,7 +20,7 @@ import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import MetricsBar from '../../components/ai/MetricsBar'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import {
   isIrodori,
@@ -480,7 +480,7 @@ export default function Speak() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   scroll: { padding: 12, gap: 10, paddingBottom: 40 },
   lead: { fontSize: 14, color: colors.grayPrimary, lineHeight: 20 },
   sectionTitle: {
@@ -543,4 +543,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.darkPurple,
   },
   buttonText: { color: colors.white, fontWeight: '600', fontSize: 15 },
-})
+}))

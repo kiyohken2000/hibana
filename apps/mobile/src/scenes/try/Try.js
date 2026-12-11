@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import ScreenTemplate from '../../components/ScreenTemplate'
 import Mascot from '../../components/Mascot'
-import { colors, fontSize } from '../../theme'
+import { colors, fontSize, themed } from '../../theme'
 
 // screen が null のものはまだ作っていない
 export const TASKS = [
@@ -58,7 +58,7 @@ export default function Try() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   scroll: { paddingTop: 12, paddingBottom: 32, paddingHorizontal: 16 },
   title: { fontSize: fontSize.xxxLarge, fontWeight: '700', paddingHorizontal: 4 },
   leadRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -82,4 +82,4 @@ const styles = StyleSheet.create({
   genre: { fontSize: 11, color: colors.grayPrimary, marginTop: 4 },
   soon: { fontSize: 11, color: colors.grayPrimary },
   offline: { fontSize: 12, color: colors.grayPrimary, marginTop: 12, paddingHorizontal: 4, lineHeight: 18 },
-})
+}))

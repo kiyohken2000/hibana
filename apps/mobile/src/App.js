@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react'
 import { View } from 'react-native'
-import { StatusBar } from 'expo-status-bar'
 import { Provider } from 'react-redux'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
@@ -14,6 +13,7 @@ import { runLlamaSmoke, shouldRunLlamaSmoke } from './dev/autoLlamaSmoke'
 import { imageAssets } from 'theme/images'
 import { fontAssets } from 'theme/fonts'
 import Router from './routes'
+import ThemeProvider from './theme/ThemeProvider'
 
 export default function App() {
   // state
@@ -39,9 +39,10 @@ export default function App() {
     <SafeAreaProvider>
       <KeyboardProvider>
         <Provider store={store}>
-          {/* 背景が白なので、文字は端末の外観（ライト / ダーク）に合わせる */}
-          <StatusBar style="auto" />
-          <Router />
+          {/* 外観（ライト / ダーク）とステータスバーの文字色 */}
+          <ThemeProvider>
+            <Router />
+          </ThemeProvider>
         </Provider>
       </KeyboardProvider>
     </SafeAreaProvider>

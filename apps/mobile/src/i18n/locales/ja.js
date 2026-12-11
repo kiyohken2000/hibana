@@ -21,6 +21,13 @@ const ja = {
       allow: '位置情報の利用を許可する',
       openSettings: '設定アプリで許可する',
     },
+    appearance: {
+      title: '外観',
+      system: '端末に合わせる',
+      light: 'ライト',
+      dark: 'ダーク',
+      hint: '切り替えると画面を作り直すので、開いていたチャットの中身は消えます。',
+    },
     mascot: {
       title: 'マスコット',
       show: 'にもにゃんを出す',

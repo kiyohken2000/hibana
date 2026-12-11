@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from "../theme";
+import { colors, themed } from "../theme";
 import LoadingScreen from "./LoadingScreen";
 import ErrorScreen from "./ErrorScreen";
 import EmptyScreen from "./EmptyScreen";
@@ -35,12 +35,12 @@ export default function ScreenTemplate(props) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.white
+    backgroundColor: colors.background
   },
   main: {
     flex: 1,
   }
-})
+}))

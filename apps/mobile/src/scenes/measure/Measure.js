@@ -19,7 +19,7 @@ import ScreenTemplate from '../../components/ScreenTemplate'
 import Mascot from '../../components/Mascot'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
-import { colors, fontSize } from '../../theme'
+import { colors, fontSize, themed } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { SMOKE_TEST_MODEL_ID } from '../../ai/llama/models'
 import { STANDARD_CONDITIONS, runStandardBench } from '../../bench/standard'
@@ -260,7 +260,7 @@ export default function Measure() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   scroll: { paddingTop: 12, paddingBottom: 40, paddingHorizontal: 12, gap: 10 },
   flex: { flex: 1 },
   title: {
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
   historyRate: {
     fontSize: 15,
     fontWeight: '700',
-    color: colors.darkPurple,
+    color: colors.accentText,
     fontVariant: ['tabular-nums'],
   },
-})
+}))

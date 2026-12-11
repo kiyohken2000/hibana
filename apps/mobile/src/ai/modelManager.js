@@ -61,9 +61,16 @@ export async function startDownload(model) {
         lastEmit = now
         set(model.id, { downloadedBytes: totalBytesWritten })
       },
-      { onStart: (h) => handles.set(model.id, h) },
+      {
+        onStart: (h) => {
+          handles.set(model.id, h)
+          // 始まる前に止めると言われていたら、ここで止める
+          if (cancelSoon.delete(model.id)) h.cancel()
+        },
+      },
     )
     handles.delete(model.id)
+    cancelSoon.delete(model.id)
     if (res.ok) {
       set(model.id, { state: 'downloaded', downloadedBytes: res.bytes })
     } else {
@@ -78,9 +85,13 @@ export async function startDownload(model) {
 }
 
 // 途中までのデータは残し、次は続きから落とす
+// 始まる途中（handle がまだない）なら、始まったところで止める
+const cancelSoon = new Set()
 export async function pauseDownload(model) {
+  if (!handles.has(model.id)) return
   const h = handles.get(model.id)
   if (h) await h.cancel()
+  else cancelSoon.add(model.id)
 }
 
 export async function removeModel(model) {

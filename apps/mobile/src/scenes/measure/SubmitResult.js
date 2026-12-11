@@ -14,7 +14,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 import {
   payloadOf,
   resultUrl,
@@ -197,7 +197,7 @@ export default function SubmitResult({ result, onChanged }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   wrap: { marginTop: 10, gap: 6 },
   row: {
     flexDirection: 'row',
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   flex: { flex: 1 },
-  done: { fontSize: 12, color: colors.darkPurple },
+  done: { fontSize: 12, color: colors.accentText },
   withdraw: { fontSize: 13, color: colors.redPrimary },
   button: {
     alignItems: 'center',
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
   },
   buttonText: { color: colors.white, fontWeight: '700', fontSize: 15 },
   error: { fontSize: 12, color: colors.redSecondary },
-  sheet: { flex: 1, backgroundColor: colors.white, padding: 20, gap: 12 },
+  sheet: { flex: 1, backgroundColor: colors.surface, padding: 20, gap: 12 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -253,4 +253,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.darkPurple,
   },
   disabled: { opacity: 0.4 },
-})
+}))

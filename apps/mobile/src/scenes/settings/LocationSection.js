@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 import { requestLocation, useLocationPermission } from '../../ai/place'
 
 export default function LocationSection() {
@@ -62,7 +62,7 @@ export default function LocationSection() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   section: { marginTop: 24, paddingHorizontal: 16 },
   sectionTitle: {
     fontSize: 13,
@@ -86,4 +86,4 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.5 },
   buttonText: { fontSize: 15, color: colors.purple, fontWeight: '600' },
-})
+}))

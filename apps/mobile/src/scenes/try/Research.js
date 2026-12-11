@@ -23,7 +23,7 @@ import MetricsBar from '../../components/ai/MetricsBar'
 import CopyButton from '../../components/ai/CopyButton'
 import AiNotice from '../../components/ai/AiNotice'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
-import { colors } from '../../theme'
+import { colors, themed, resolveThemed } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { useLlamaRnLLM } from '../../ai/llama'
 import { MAX_STEPS, runAgent, stripToolCalls } from '../../ai/agent/runAgent'
@@ -298,7 +298,7 @@ export default function Research() {
                 {result.answer ? (
                   <EnrichedMarkdownText
                     markdown={result.answer}
-                    markdownStyle={MARKDOWN_STYLE}
+                    markdownStyle={resolveThemed(MARKDOWN_STYLE)}
                   />
                 ) : (
                   <Text style={styles.muted}>{t('research.noAnswer')}</Text>
@@ -371,7 +371,7 @@ export default function Research() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   scroll: { paddingBottom: 40 },
   lead: {
     fontSize: 13,
@@ -390,7 +390,7 @@ const styles = StyleSheet.create({
   },
   exampleText: { fontSize: 15, color: colors.black },
   pressed: { opacity: 0.6 },
-  link: { fontSize: 14, color: colors.darkPurple, marginTop: 4 },
+  link: { fontSize: 14, color: colors.accentText, marginTop: 4 },
   customRow: { gap: 8 },
   input: {
     minHeight: 44,
@@ -431,10 +431,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     paddingHorizontal: 6,
     paddingVertical: 2,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
   },
-  badgeNet: { color: colors.darkPurple },
-  args: { fontSize: 14, color: colors.darkPurple, fontWeight: '600' },
+  badgeNet: { color: colors.accentText },
+  args: { fontSize: 14, color: colors.accentText, fontWeight: '600' },
   result: { fontSize: 13, lineHeight: 18, color: colors.grayPrimary },
   error: { color: colors.pink },
   warn: { fontSize: 12, color: colors.pink },
@@ -464,4 +464,4 @@ const styles = StyleSheet.create({
   stop: { backgroundColor: colors.pink },
   buttonText: { color: colors.white, fontSize: 15, fontWeight: '700' },
   disabled: { opacity: 0.35 },
-})
+}))

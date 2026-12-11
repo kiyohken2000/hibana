@@ -2,7 +2,7 @@
 import React from 'react'
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 import { APP_VERSION } from '../../utils/appVersion'
 import { LANDING_PAGE_URL } from '../../utils/links'
 
@@ -57,7 +57,7 @@ export default function AboutSection() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   section: { marginTop: 24, paddingHorizontal: 16 },
   sectionTitle: {
     fontSize: 13,
@@ -94,4 +94,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   label: { fontSize: 15, color: colors.black },
   link: { fontSize: 13, color: colors.bluePrimary, flexShrink: 1 },
-})
+}))

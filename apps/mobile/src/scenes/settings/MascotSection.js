@@ -2,7 +2,7 @@
 import React from 'react'
 import { StyleSheet, Switch, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 import Mascot, { useMascotSetting } from '../../components/Mascot'
 
 export default function MascotSection() {
@@ -30,7 +30,7 @@ export default function MascotSection() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   section: { marginTop: 24, paddingHorizontal: 16 },
   sectionTitle: { fontSize: 13, color: colors.grayPrimary, marginBottom: 8, marginLeft: 4 },
   card: { backgroundColor: colors.graySixth, borderRadius: 12, overflow: 'hidden' },
@@ -45,4 +45,4 @@ const styles = StyleSheet.create({
   label: { fontSize: 15, color: colors.black },
   hint: { fontSize: 13, color: colors.grayPrimary, marginTop: 2 },
   preview: { alignSelf: 'center', marginBottom: 14 },
-})
+}))

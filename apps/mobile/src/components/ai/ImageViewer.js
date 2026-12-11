@@ -18,7 +18,7 @@ import {
   saveToLibraryAsync,
 } from 'expo-media-library/legacy'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 
 export default function ImageViewer({ uri, style, savable, testID }) {
   const { t } = useTranslation()
@@ -125,7 +125,7 @@ export default function ImageViewer({ uri, style, savable, testID }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: '#000' },
   full: { width: '100%', height: '100%' },
   close: {
@@ -154,4 +154,4 @@ const styles = StyleSheet.create({
   },
   dim: { opacity: 0.6 },
   saveText: { color: colors.white, fontSize: 15, fontWeight: '600' },
-})
+}))

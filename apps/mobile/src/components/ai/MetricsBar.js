@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 import { getDeviceStats } from '../../../modules/device-stats'
 
 const fmtMs = (ms) => (ms == null ? '—' : ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`)
@@ -48,7 +48,7 @@ export default function MetricsBar({ loadMs, stats, rate, rateUnit = 'tok/s', tt
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   bar: {
     flexDirection: 'row',
     paddingVertical: 6,
@@ -58,6 +58,6 @@ const styles = StyleSheet.create({
     borderTopColor: colors.grayFifth,
   },
   cell: { flex: 1, alignItems: 'center' },
-  value: { fontSize: 13, fontWeight: '700', color: colors.darkPurple, fontVariant: ['tabular-nums'] },
+  value: { fontSize: 13, fontWeight: '700', color: colors.accentText, fontVariant: ['tabular-nums'] },
   label: { fontSize: 10, color: colors.grayPrimary, marginTop: 1 },
-})
+}))

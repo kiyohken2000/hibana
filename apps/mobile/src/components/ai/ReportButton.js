@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
-import { colors } from '../../theme'
+import { colors, themed } from '../../theme'
 import { REPORT_REASONS, sendReport } from '../../report/sendReport'
 
 export default function ReportButton({
@@ -144,9 +144,9 @@ export function ReportedNote({ style }) {
   return <Text style={[styles.hidden, style]}>{t('report.hidden')}</Text>
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => StyleSheet.create({
   flag: { padding: 2 },
-  sheet: { flex: 1, backgroundColor: colors.white, padding: 20, gap: 14 },
+  sheet: { flex: 1, backgroundColor: colors.surface, padding: 20, gap: 14 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -192,4 +192,4 @@ const styles = StyleSheet.create({
   sendText: { color: colors.white, fontWeight: '700', fontSize: 16 },
   disabled: { opacity: 0.4 },
   hidden: { fontSize: 13, color: colors.grayPrimary, fontStyle: 'italic' },
-})
+}))
