@@ -82,19 +82,53 @@ The app only goes online when you ask it to: to download models, to search Wikip
 For developers, here's what powers it:
 
 - **App**: Expo SDK 58 and React Native 0.88
-- **Language and vision models**: [llama.rn](https://github.com/mybigday/llama.rn), the React Native binding of llama.cpp. It also handles tool calling for the agent, and `decide()`, which makes a model pick from fixed options in a single forward pass. Hibana routes the "Anything" chat this way with Liquid AI's LFM d1, so even a small model picks the right tool quickly and reliably. The default router is d1-omni 600M, and you can switch to d1 2B on the screen.
+- **Language and vision models**: [llama.rn](https://github.com/mybigday/llama.rn), the React Native binding of llama.cpp. It also handles tool calling for the agent, and `decide()`, which makes a model pick from fixed options in a single forward pass. Hibana routes the "Anything" chat this way with Liquid AI's LFM d1, so even a small model picks the right tool quickly and reliably. The default router is d1-omni 600M, and you can switch to d1 2B on the screen. Routing requests to different models is common in cloud AI, but on a phone it has two extra twists. The router has to be light, and a decision model picks in one pass, about 164 ms in the run below, instead of waiting for a model to write out its choice. And a phone can't hold the chat model, the vision model, the image model and the voices in memory at once. So only the small router stays loaded, and its choice decides which single working model to load next.
 - **Image generation, speech recognition and some voices**: [react-native-executorch](https://github.com/software-mansion/react-native-executorch)
 - **Japanese voice**: irodori-TTS on [ONNX Runtime](https://onnxruntime.ai/)
 - **Rankings**: Cloudflare Pages Functions and D1
 
-Small models are not always reliable agents. They break JSON arguments and call the same tool again and again. Borrowing ideas from open-source agent frameworks, Hibana repairs loose tool calls, catches loops and nudges the model to answer. With these, models in the 2B to 9B range can usually finish a research task.
+Image generation always runs a safety check first. A small model rewrites your request as an English prompt, ShieldGemma checks it, and only then does the image model draw. Every AI output has a report button.
+
+## An agent loop in your pocket
+
+A normal chat is one round: you ask, the model answers. In an **agentic loop**, the model can call a tool before it answers, read the result, and decide for itself what to do next: search again, open a page, calculate, or answer. It repeats this until it has what it needs. No one scripts the steps in advance. This loop is the core of agents like Claude Code and OpenClaw.
+
+Until recently, that loop needed a large model in the cloud. Each question calls the model several times, so the cost and the waiting add up. Now models around 4B parameters have learned the tool-call format, and a phone can write about 20 tokens per second with them. That is enough to run the whole loop on the device.
 
 Here is one run in the Anything chat. Asked how many Tokyo Towers tall Mount Fuji is, LFM d1 2B sent the question to research in 164 ms. Qwen3.5 4B then searched Wikipedia twice, read both articles, worked out 3775.56 / 333 and answered "about 11". That took five tool calls and about 40 seconds on the phone.
 
 ![Anything: d1 picks research, then the agent searches, reads, calculates and answers](article-images/anything-agent.png)
 *Anything: d1 picks research, then the agent searches, reads, calculates and answers*
 
-Image generation always runs a safety check first. A small model rewrites your request as an English prompt, ShieldGemma checks it, and only then does the image model draw. Every AI output has a report button.
+Why does it matter that this runs on the phone?
+
+- **The thinking stays on the device.** Only the search words, page addresses and, if you allow it, your location for the weather go out, never your question or the conversation, to any cloud AI.
+- **It costs nothing per step.** No API fees and no rate limits, however many times the model calls a tool.
+- **It points to private agents.** Give the same loop tools for your photos, calendar or files, and it can work with your data without sending it anywhere.
+
+There are limits. Models of about 1B parameters or less did not work as agents: they made up answers without calling a tool, or called one tool once and stopped. So Research only offers models from about 1.7B up that know a tool-call format.
+
+### How it works
+
+The tools are defined as JSON Schema, the same shape as OpenAI's, and passed to llama.rn. llama.cpp parses the tool calls with each model's chat template. The loop itself is about 300 lines of JavaScript: call the model, run the tool it asked for on the phone, add the result to the conversation, and repeat, up to six steps. After that, the model must answer with what it has. Every step is shown on screen, with the tool, its arguments, its result and whether the call had to be repaired.
+
+### Why there is no web search
+
+I wanted a real web search tool, not just Wikipedia, but I couldn't ship one. Search APIs such as Brave Search or Tavily need an API key. A key inside an app can be extracted, and the source code is public. A server that holds the key and relays searches would work, but its cost grows with every user and it needs abuse protection, which is hard to carry for a free app with no ads. Key-free options, such as reading search result pages directly, return little and are against most search engines' terms. So Research uses the Wikipedia API, which needs no key and has clear rules. It can't look up today's news or a shop's hours, but if you paste a URL, the agent can read that page.
+
+### What I borrowed from OpenClaw and Hermes Agent
+
+Small models are not always reliable agents. They break JSON arguments, call the same tool again and again, or say "let me look that up" and stop. Two open-source (MIT) agent harnesses, [OpenClaw](https://github.com/openclaw/openclaw) and [Hermes Agent](https://github.com/NousResearch/hermes-agent), already handle these problems for large models. I ported the ideas, cut down for small models on a phone:
+
+- **Tool-call repair** (OpenClaw): pick up calls written in the wrong format, and fix loose JSON such as curly quotes or a missing brace.
+- **Argument coercion and validation** (Hermes Agent): fix wrong argument names and types. If an argument is missing or the tool does not exist, don't run it; say what is needed instead.
+- **Loop detection** (Hermes Agent and OpenClaw): don't run the exact same call twice. The third time, tell the model to change course or answer. Replace a long result that is identical to an earlier one with a short "same as above".
+- **Context guard** (OpenClaw): when the 4,096-token context fills up, shorten the oldest tool results first, and say so in the text.
+- **Nudges** (Hermes Agent): if the model returns nothing, or only announces a plan, nudge it once to act. Warn it when only one tool call is left, and cut an answer that repeats itself.
+- **Skills and toolsets** (both): pick a short plan from the question's words, and give the model only the tools that plan needs. With fewer tools to choose from, a 2B model picks the wrong one much less often.
+- **Safe web reading** (OpenClaw): remove hidden text from pages, mark page text as data rather than instructions, and only open URLs from the question or from a page already read.
+
+I left out what needs big models or servers, such as scheduled jobs, gateways and sub-agents. With these guards, models in the 2B to 9B range can usually finish a research task.
 
 ## Meet Nimonyan
 
