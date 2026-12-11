@@ -6,6 +6,7 @@ import ScreenTemplate from '../../components/ScreenTemplate'
 import { colors, fontSize, themed } from '../../theme'
 import AboutSection from './AboutSection'
 import AppearanceSection from './AppearanceSection'
+import DeviceSection from './DeviceSection'
 import LocationSection from './LocationSection'
 import MascotSection from './MascotSection'
 
@@ -16,6 +17,7 @@ export default function Settings() {
     <ScreenTemplate>
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>{t('screens.settings.title')}</Text>
+        <DeviceSection />
         <LocationSection />
         <AppearanceSection />
         <MascotSection />

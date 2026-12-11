@@ -15,8 +15,11 @@ dist
 # Continuous Native Generation: ios/ と android/ は prebuild で作る
 /apps/mobile/ios
 /apps/mobile/android
+# ローカルモジュールの Android のビルド成果物
+/apps/mobile/modules/*/android/build
 
 # ローカルビルドの成果物
+/out_mobile/
 *.ipa
 *.apk
 *.aab

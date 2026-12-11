@@ -33,6 +33,14 @@ const en = {
       show: 'Show Nimonyan',
       hint: 'Nimonyan, the mascot, appears while you wait and on result screens.',
     },
+    device: {
+      title: 'This device',
+      model: 'Model',
+      os: 'OS',
+      ram: 'Memory',
+      simulator: '(simulator)',
+      emulator: '(emulator)',
+    },
     about: {
       title: 'About this app',
       iconLabel: 'Hibana icon',

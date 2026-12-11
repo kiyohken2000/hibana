@@ -34,6 +34,17 @@ npx expo run:ios      # builds the dev client locally and starts it on a simulat
 npx expo start        # starts Metro for an installed dev client
 ```
 
+Android builds locally too. Gradle 9 does not run on the newest JDKs, so point `JAVA_HOME` at JDK 17 (Homebrew `openjdk@17`), and `ANDROID_HOME` at the Android SDK:
+
+```sh
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+export ANDROID_HOME=$HOME/Library/Android/sdk
+cd apps/mobile
+npx expo run:android  # prebuilds android/, builds the dev client for the running emulator or device, and installs it
+```
+
+To build the APK without installing it, run `npx expo prebuild -p android` once, then `./gradlew app:assembleDebug -PreactNativeArchitectures=arm64-v8a` in `apps/mobile/android`. Limiting the build to one ABI makes it much faster. With an emulator, run `adb reverse tcp:8081 tcp:8081` so the dev client reaches Metro on `127.0.0.1:8081`.
+
 The list of downloadable models is `apps/mobile/src/ai/llama/catalog.json`. Edit `catalog.sources.json` next to it, then run `node scripts/build-model-catalog.mjs` in `apps/mobile` to pin each model's revision, sizes and SHA-256 from Hugging Face.
 
 ## License

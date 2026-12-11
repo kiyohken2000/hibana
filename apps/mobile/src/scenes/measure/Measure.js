@@ -30,6 +30,9 @@ import {
 } from '../../bench/decision'
 import { clearResults, listResults, saveResult } from '../../bench/history'
 import BenchResultCard from './BenchResultCard'
+import { deviceSummary } from '../../utils/deviceInfo'
+
+const DEVICE_LINE = deviceSummary()
 
 const STEPS = ['load', 'short', 'long', 'sustained']
 const DECISION_STEPS = ['load', 'yesno', 'choice']
@@ -115,6 +118,11 @@ export default function Measure() {
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>{t('screens.measure.title')}</Text>
         <Text style={styles.lead}>{t('measure.lead')}</Text>
+        {!!DEVICE_LINE && (
+          <Text style={styles.device} selectable>
+            📱 {DEVICE_LINE}
+          </Text>
+        )}
         <View
           style={styles.pickerWrap}
           pointerEvents={running ? 'none' : 'auto'}
@@ -273,6 +281,12 @@ const styles = themed((colors) => StyleSheet.create({
     color: colors.grayPrimary,
     paddingHorizontal: 8,
     lineHeight: 20,
+  },
+  device: {
+    fontSize: 13,
+    color: colors.grayPrimary,
+    paddingHorizontal: 8,
+    marginTop: 6,
   },
   pickerWrap: { marginHorizontal: -12 },
   conditions: {

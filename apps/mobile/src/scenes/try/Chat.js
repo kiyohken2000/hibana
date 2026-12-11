@@ -58,7 +58,14 @@ export const MARKDOWN_STYLE = themed((colors) => ({
     marginTop: 0,
     marginBottom: 4,
   },
-  list: { fontSize: 15, lineHeight: 21, color: colors.black, marginBottom: 4 },
+  list: {
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.black,
+    marginBottom: 4,
+    bulletColor: colors.grayPrimary,
+    markerColor: colors.grayPrimary,
+  },
   h1: { fontSize: 19, fontWeight: '700', color: colors.black, marginBottom: 4 },
   h2: { fontSize: 17, fontWeight: '700', color: colors.black, marginBottom: 4 },
   h3: { fontSize: 16, fontWeight: '700', color: colors.black, marginBottom: 4 },
@@ -69,6 +76,21 @@ export const MARKDOWN_STYLE = themed((colors) => ({
     borderRadius: 8,
   },
   link: { color: colors.bluePrimary },
+  // ここから下は、指定しないとライブラリのライトモード向けの色（濃い灰色の文字、白っぽい地）のままになる
+  inlineMath: { color: colors.black },
+  math: { color: colors.black, backgroundColor: colors.graySixth, fontSize: 17 },
+  underline: { color: colors.black },
+  strikethrough: { color: colors.grayPrimary },
+  blockquote: { color: colors.black, borderColor: colors.grayFourth, backgroundColor: colors.graySixth },
+  thematicBreak: { color: colors.grayFifth },
+  table: {
+    color: colors.black,
+    headerTextColor: colors.black,
+    headerBackgroundColor: colors.grayFifth,
+    rowEvenBackgroundColor: colors.graySixth,
+    rowOddBackgroundColor: colors.graySixth,
+    borderColor: colors.grayFourth,
+  },
 }))
 
 // report: { getReport, onReported }。AI の返事に ⚑ を出す。hidden なら中身の代わりに一行だけ出す

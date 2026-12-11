@@ -33,6 +33,14 @@ const ja = {
       show: 'にもにゃんを出す',
       hint: '待ち時間や結果の画面に、マスコットのにもにゃんが出てきます。',
     },
+    device: {
+      title: 'この端末',
+      model: '機種',
+      os: 'OS',
+      ram: 'メモリ',
+      simulator: '（シミュレータ）',
+      emulator: '（エミュレータ）',
+    },
     about: {
       title: 'このアプリについて',
       iconLabel: 'Hibana のアイコン',
