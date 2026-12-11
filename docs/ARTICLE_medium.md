@@ -82,12 +82,17 @@ The app only goes online when you ask it to: to download models, to search Wikip
 For developers, here's what powers it:
 
 - **App**: Expo SDK 58 and React Native 0.88
-- **Language and vision models**: [llama.rn](https://github.com/mybigday/llama.rn), the React Native binding of llama.cpp. It also handles tool calling for the agent, and `decide()`, which makes a model pick from fixed options in a single forward pass. Hibana routes the "Anything" chat this way with LFM d1-omni 600M, so even a 600M model picks the right tool quickly and reliably.
+- **Language and vision models**: [llama.rn](https://github.com/mybigday/llama.rn), the React Native binding of llama.cpp. It also handles tool calling for the agent, and `decide()`, which makes a model pick from fixed options in a single forward pass. Hibana routes the "Anything" chat this way with Liquid AI's LFM d1, so even a small model picks the right tool quickly and reliably. The default router is d1-omni 600M, and you can switch to d1 2B on the screen.
 - **Image generation, speech recognition and some voices**: [react-native-executorch](https://github.com/software-mansion/react-native-executorch)
 - **Japanese voice**: irodori-TTS on [ONNX Runtime](https://onnxruntime.ai/)
 - **Rankings**: Cloudflare Pages Functions and D1
 
 Small models are not always reliable agents. They break JSON arguments and call the same tool again and again. Borrowing ideas from open-source agent frameworks, Hibana repairs loose tool calls, catches loops and nudges the model to answer. With these, models in the 2B to 9B range can usually finish a research task.
+
+Here is one run in the Anything chat. Asked how many Tokyo Towers tall Mount Fuji is, LFM d1 2B sent the question to research in 164 ms. Qwen3.5 4B then searched Wikipedia twice, read both articles, worked out 3775.56 / 333 and answered "about 11". That took five tool calls and about 40 seconds on the phone.
+
+![Anything: d1 picks research, then the agent searches, reads, calculates and answers](article-images/anything-agent.png)
+*Anything: d1 picks research, then the agent searches, reads, calculates and answers*
 
 Image generation always runs a safety check first. A small model rewrites your request as an English prompt, ShieldGemma checks it, and only then does the image model draw. Every AI output has a report button.
 
