@@ -18,8 +18,8 @@ const ja = {
       title: '位置情報',
       hint: '許可すると、話す・なんでもで天気や近くのことを聞いたときに現在地を使い、これ何？で撮った場所の近くの名所を探せます。そのとき座標が天気（MET Norway）や Wikipedia に送られます。',
       status: { off: 'いまは使っていません', granted: '許可済み', denied: '許可されていません' },
-      allow: '位置情報の利用を許可する',
-      openSettings: '設定アプリで許可する',
+      allow: '続ける',
+      openSettings: '設定アプリを開く',
     },
     appearance: {
       title: '外観',
@@ -47,6 +47,8 @@ const ja = {
       version: 'バージョン {{version}}',
       tagline: 'オープンな AI モデルを、自分のスマホで試す。',
       website: '公式サイト',
+      privacy: 'プライバシーポリシー',
+      terms: '利用規約',
     },
   },
   try: {

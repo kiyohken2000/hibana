@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Google Play のフィーチャー グラフィック（1024×500）の元。?lang=en で英語。
+     書き出し: docs/STORE_ストア掲載メタデータ.md の 2.11 のコマンド -->
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; width: 1024px; height: 500px; overflow: hidden; }
+  body {
+    background: radial-gradient(circle at 30% 50%, #0d1650 0%, #050b33 45%, #000624 100%);
+    font-family: -apple-system, 'Hiragino Sans', 'Helvetica Neue', sans-serif;
+    color: #fff;
+    display: flex; align-items: center;
+  }
+  .spark {
+    width: 560px; height: 560px; margin-left: -40px; flex: none;
+    background: url('../../apps/mobile/assets/images/icon/hibana-icon-ios-1024.png') center / cover;
+    -webkit-mask-image: radial-gradient(circle at center, #000 38%, transparent 68%);
+    mask-image: radial-gradient(circle at center, #000 38%, transparent 68%);
+  }
+  .text { margin-left: -20px; padding-right: 56px; }
+  h1 { font-size: 104px; margin: 0; letter-spacing: 0.01em; font-weight: 800; line-height: 1; }
+  p { font-size: 34px; margin: 22px 0 0; font-weight: 700; line-height: 1.4; color: #ffe0b2; }
+  .sub { font-size: 22px; white-space: nowrap; font-weight: 500; color: #c5cae9; margin-top: 14px; }
+</style>
+</head>
+<body>
+  <div class="spark"></div>
+  <div class="text">
+    <h1>Hibana</h1>
+    <p id="t"></p>
+    <p class="sub" id="s"></p>
+  </div>
+  <script>
+    const en = new URLSearchParams(location.search).get('lang') === 'en'
+    document.getElementById('t').innerHTML = en ? 'Try local AI<br>on your own phone' : 'ローカルAIを、<br>自分のスマホで試す。'
+    document.getElementById('s').textContent = en ? 'Chat · Translate · Photos · Voice · Draw' : '会話・翻訳・写真・声・絵・調べもの'
+  </script>
+</body>
+</html>

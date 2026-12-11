@@ -19,7 +19,7 @@ export const HOME = {
     trust: [
       { icon: '📱', title: '推論は端末の中', desc: '入力も写真も声も、AI に渡すために外へ送りません' },
       { icon: '✈️', title: '機内モードでも動く', desc: 'モデルを入れたあとはオフラインで試せます' },
-      { icon: '🙅', title: 'アカウント・広告なし', desc: '登録不要。広告や解析の SDK も入れていません' },
+      { icon: '🙅', title: 'アカウント・広告なし', desc: '登録は不要。広告の SDK も入れていません' },
     ],
     features: [
       {
@@ -94,7 +94,7 @@ export const HOME = {
     trust: [
       { icon: '📱', title: 'Runs on the device', desc: 'Your text, photos and voice are not sent anywhere for the AI' },
       { icon: '✈️', title: 'Works in airplane mode', desc: 'Once a model is downloaded, try it offline' },
-      { icon: '🙅', title: 'No account, no ads', desc: 'No sign-up, and no ad or analytics SDKs' },
+      { icon: '🙅', title: 'No account, no ads', desc: 'No sign-up, and no advertising SDKs' },
     ],
     features: [
       {

@@ -161,7 +161,6 @@ module.exports = ({ config }) => ({
         locationFullAccuracyPermission: false,
       },
     ],
-    'expo-background-task',
     'expo-image',
     'expo-secure-store',
     'expo-sharing',

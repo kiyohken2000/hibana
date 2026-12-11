@@ -8,6 +8,7 @@ import 'utils/ignore'
 import './i18n'
 import useLanguageSync from './i18n/useLanguageSync'
 import { runLlamaSmoke, shouldRunLlamaSmoke } from './dev/autoLlamaSmoke'
+import initRevenueCat from './utils/revenuecat'
 
 // assets
 import { imageAssets } from 'theme/images'
@@ -30,6 +31,7 @@ export default function App() {
   // lifecycle
   useEffect(() => {
     handleLoadAssets()
+    initRevenueCat()
     if (shouldRunLlamaSmoke()) runLlamaSmoke()
   }, [])
 

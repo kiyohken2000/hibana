@@ -52,6 +52,8 @@ export default function AboutSection() {
           </View>
         </View>
         <LinkRow label={t('settings.about.website')} url={LANDING_PAGE_URL} />
+        <LinkRow label={t('settings.about.privacy')} url={`${LANDING_PAGE_URL}/privacy`} />
+        <LinkRow label={t('settings.about.terms')} url={`${LANDING_PAGE_URL}/terms`} />
       </View>
     </View>
   )

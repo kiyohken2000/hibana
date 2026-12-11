@@ -19,7 +19,7 @@ function Ja() {
       <ul>
         <li>AI モデルの推論はすべて端末の中で行います。入力した文、写真、録音した声、AI の出力を、推論のために外部へ送ることはありません。</li>
         <li>アカウント登録はありません。</li>
-        <li>広告 SDK、解析 SDK、クラッシュレポート SDK は組み込んでいません。</li>
+        <li>広告 SDK とクラッシュレポート SDK は組み込んでいません。利用者数を数えるためにだけ RevenueCat を使います（3 を参照）。</li>
         <li>外部と通信するのは、次の「3. 外部との通信」に書いた場面だけです。</li>
       </ul>
 
@@ -53,12 +53,16 @@ function Ja() {
       <p>「調べもの」では、検索する言葉を Wikipedia に送り、記事を読み込みます。URL を渡した場合は、そのページを取得します。</p>
       <h3>ニュースの見出し</h3>
       <p>「訳す」でニュースを表示するときは、各報道機関の RSS を取得します。</p>
+      <h3>利用者数の把握（RevenueCat）</h3>
+      <p>
+        アプリを何人が使っているかを数えるため、起動時に RevenueCat（RevenueCat, Inc.）に、RevenueCat がアプリ内で作る匿名の ID、端末の機種と OS、アプリのバージョン、地域と言語の設定を送ります。名前やメールアドレスなど、個人を特定する情報は送りません。本アプリにアプリ内課金はありません。広告やトラッキングには使いません。
+      </p>
       <h3>アプリの更新</h3>
       <p>起動時に、本アプリの更新があるかを Expo のアップデートサーバに問い合わせます。</p>
 
       <h2>4. サーバと第三者への提供</h2>
       <p>
-        計測結果と通報は、Cloudflare のサービス上にある本アプリのサーバに保存します。法令に基づく場合を除き、これらを第三者に提供・販売することはありません。上記の通信先（Hugging Face、MET Norway、Wikipedia、各報道機関、Expo）での情報の扱いは、それぞれのプライバシーポリシーに従います。
+        計測結果と通報は、Cloudflare のサービス上にある本アプリのサーバに保存します。法令に基づく場合を除き、これらを第三者に提供・販売することはありません。上記の通信先（Hugging Face、MET Norway、Wikipedia、各報道機関、RevenueCat、Expo）での情報の扱いは、それぞれのプライバシーポリシーに従います。
       </p>
 
       <h2>5. 子供のプライバシー</h2>
@@ -90,7 +94,7 @@ function En() {
       <ul>
         <li>All AI inference runs on your device. The text you type, your photos, your recorded voice and the AI’s output are never sent off the device for inference.</li>
         <li>There is no account.</li>
-        <li>The app contains no advertising, analytics or crash-reporting SDKs.</li>
+        <li>The app contains no advertising or crash-reporting SDKs. It uses RevenueCat only to count how many people use it (see section 3).</li>
         <li>The app only talks to the network in the cases listed in section 3.</li>
       </ul>
 
@@ -122,12 +126,16 @@ function En() {
       <p>Research sends search terms to Wikipedia and loads articles. If you give it a URL, it fetches that page.</p>
       <h3>News headlines</h3>
       <p>When Translate shows news, the app fetches each publisher’s RSS feed.</p>
+      <h3>Counting users (RevenueCat)</h3>
+      <p>
+        To count how many people use the app, at launch it sends RevenueCat (RevenueCat, Inc.) an anonymous ID that RevenueCat creates in the app, the device model and OS, the app version, and your region and language settings. It sends nothing that identifies you, such as your name or email address. The app has no in-app purchases. This is not used for advertising or tracking.
+      </p>
       <h3>App updates</h3>
       <p>At launch, the app asks Expo’s update server whether an update is available.</p>
 
       <h2>4. Our server and third parties</h2>
       <p>
-        Submitted results and reports are stored on the app’s server, which runs on Cloudflare. We do not share or sell them to third parties except where required by law. Hugging Face, MET Norway, Wikipedia, the news publishers and Expo handle information under their own privacy policies.
+        Submitted results and reports are stored on the app’s server, which runs on Cloudflare. We do not share or sell them to third parties except where required by law. Hugging Face, MET Norway, Wikipedia, the news publishers, RevenueCat and Expo handle information under their own privacy policies.
       </p>
 
       <h2>5. Children</h2>

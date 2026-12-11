@@ -34,3 +34,7 @@ _temp/
 # ONNX Runtime の iOS 版（scripts/fetch-onnxruntime-ios.js で NuGet から取る）
 /apps/mobile/vendor/onnxruntime-c/onnxruntime.xcframework
 /apps/mobile/vendor/onnxruntime-c/Headers
+
+# ローカルの環境変数（RevenueCat のキーなど）。EAS には eas env で同じものを入れる
+.env
+.env.local

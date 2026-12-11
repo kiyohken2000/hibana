@@ -1807,22 +1807,22 @@
     redux-thunk "^2.4.2"
     reselect "^4.1.8"
 
-"@revenuecat/purchases-js-hybrid-mappings@19.17.0":
-  version "19.17.0"
-  resolved "https://registry.yarnpkg.com/@revenuecat/purchases-js-hybrid-mappings/-/purchases-js-hybrid-mappings-19.17.0.tgz#f06f860f38f4b876a2e9a8aaf91592cbf598d86d"
-  integrity sha512-yKJVxG4rXkEJqF+42RvBOT87XfW+qKuwquYrvoQno2/ZYUWFalEzMxRC2d1/U9fie1Fqr2Yg+BwGCgVm4rHotA==
+"@revenuecat/purchases-js-hybrid-mappings@21.3.0":
+  version "21.3.0"
+  resolved "https://registry.yarnpkg.com/@revenuecat/purchases-js-hybrid-mappings/-/purchases-js-hybrid-mappings-21.3.0.tgz#6914cafd7e1496c80ee0255bb52df86470b53c09"
+  integrity sha512-kLlrEddTxj/R0NtlVdyntOfeUueGq4kxM9/gmDh0wIvZUs9rI/QNIjp36+L2yJbnZEi/N6XaY591FJi2wv+DJw==
   dependencies:
-    "@revenuecat/purchases-js" "1.73.1"
+    "@revenuecat/purchases-js" "1.79.0"
 
-"@revenuecat/purchases-js@1.73.1":
-  version "1.73.1"
-  resolved "https://registry.yarnpkg.com/@revenuecat/purchases-js/-/purchases-js-1.73.1.tgz#220873943086ad905040c0bbdf77730572543b03"
-  integrity sha512-TAwDzTqFfNCcIkbWOpxfYhvrUbnyW1XhgO78pp78InRRovBdMiXRgyrDT0ELYyCKjPZxtiSjzmHshIXIJ/H0dQ==
+"@revenuecat/purchases-js@1.79.0":
+  version "1.79.0"
+  resolved "https://registry.yarnpkg.com/@revenuecat/purchases-js/-/purchases-js-1.79.0.tgz#cb341c92ce94e61467c5cf3f632eee50116a90a4"
+  integrity sha512-An89OVsLbWdfq6V5ta51LFhuUainLJf2m3JXyjJNfzo1/B1HBpiLaectV4tGrA/qqu2BsBxmQn7rLTV8vHlhjA==
 
-"@revenuecat/purchases-typescript-internal@19.17.0":
-  version "19.17.0"
-  resolved "https://registry.yarnpkg.com/@revenuecat/purchases-typescript-internal/-/purchases-typescript-internal-19.17.0.tgz#9c3aa1f87fa38d9f8e64675226a3dc2472bf952b"
-  integrity sha512-v3cfqEDQDlejOV7QM3gku3WHdXp9MUtuFwXq3y5fla3khCMNVjxniV1dgKhl9jzsMsRmf7IWFxdb25HJeaQzJQ==
+"@revenuecat/purchases-typescript-internal@21.3.0":
+  version "21.3.0"
+  resolved "https://registry.yarnpkg.com/@revenuecat/purchases-typescript-internal/-/purchases-typescript-internal-21.3.0.tgz#405ca2df09691f75e259d210697338965ecc3cad"
+  integrity sha512-mTjqnuwcC+c52v6RBW7vQfzYGzJgcFB1b1YlnEzqJsWq2aZnBQjsCygMiJYJyCp0Z6KVRZhA8MOk21GnJ99ygA==
 
 "@rtsao/scc@^1.1.0":
   version "1.1.0"
@@ -4190,13 +4190,6 @@ expo-audio@~58.0.12:
   resolved "https://registry.yarnpkg.com/expo-audio/-/expo-audio-58.0.12.tgz#6f0f192eacce31b900d4358b39fac880d8613914"
   integrity sha512-PNVqGyxZET+hSQ/JfX29VPzdj+W5qo7zRSQabN4T/0+EmnnMvyPf5u6FbaGWQuerXKMvKIy7RwSc13ldaye1RA==
 
-expo-background-task@~58.0.14:
-  version "58.0.14"
-  resolved "https://registry.yarnpkg.com/expo-background-task/-/expo-background-task-58.0.14.tgz#ff468e066da8be7a91094b87b556d962569dae00"
-  integrity sha512-zTfpL5L20sNLSAF48VYeuD7KQDxR5TdNWEZo37ntLPgmxSsM9sKuNLJ7dk4S7/VVL1KCj9LboRWLgh7xCdBw8A==
-  dependencies:
-    expo-task-manager "~58.0.15"
-
 expo-blur@~58.0.6:
   version "58.0.6"
   resolved "https://registry.yarnpkg.com/expo-blur/-/expo-blur-58.0.6.tgz#107ca3a55f0c8cb2456ddff09edd5e52b62e3081"
@@ -4500,13 +4493,6 @@ expo-system-ui@~58.0.7:
   dependencies:
     "@react-native/normalize-colors" "0.88.1"
     debug "^4.3.2"
-
-expo-task-manager@~58.0.15:
-  version "58.0.15"
-  resolved "https://registry.yarnpkg.com/expo-task-manager/-/expo-task-manager-58.0.15.tgz#e9ad79cb5276e5a5e0751c993d63d68e555438e9"
-  integrity sha512-8kJ9RID0iY9sR+DHGKxW2LbjxNOTgUWW6gKqBOVS6l5AzhUcqMDQYMNgyJksL3FiVpoPO3R+Y5NWOSd+f/PDGQ==
-  dependencies:
-    unimodules-app-loader "~58.0.2"
 
 expo-tracking-transparency@~58.1.0:
   version "58.1.0"
@@ -7776,13 +7762,13 @@ react-native-parsed-text@^0.0.22:
   dependencies:
     prop-types "^15.7.x"
 
-react-native-purchases@10.16.0:
-  version "10.16.0"
-  resolved "https://registry.yarnpkg.com/react-native-purchases/-/react-native-purchases-10.16.0.tgz#8426d11a858245cc18851b7b864a7199d4e1c396"
-  integrity sha512-Rcoy4A7uaaY4Fbgw6aaw5ummkyMPZuA/T1bC7IKHIQCxqoNo/L75PxzZ/8mEMpjhisbHERWl1mXmt0KTfllcDg==
+react-native-purchases@12.1.0:
+  version "12.1.0"
+  resolved "https://registry.yarnpkg.com/react-native-purchases/-/react-native-purchases-12.1.0.tgz#1ef6966fe4c3b7a638046b8310bf6d5d3da5a0f9"
+  integrity sha512-rTHedmF8t6G9GSWPOmANhp5H1X8HKFw+Otg5Yjb03SIN2JY6bqo6/XoUtO7U7cFmrLwF6IMoWNWvX1dewOVlZw==
   dependencies:
-    "@revenuecat/purchases-js-hybrid-mappings" "19.17.0"
-    "@revenuecat/purchases-typescript-internal" "19.17.0"
+    "@revenuecat/purchases-js-hybrid-mappings" "21.3.0"
+    "@revenuecat/purchases-typescript-internal" "21.3.0"
 
 react-native-reanimated@4.7.1:
   version "4.7.1"
@@ -9205,11 +9191,6 @@ unicode-property-aliases-ecmascript@^2.0.0:
   version "2.2.0"
   resolved "https://registry.yarnpkg.com/unicode-property-aliases-ecmascript/-/unicode-property-aliases-ecmascript-2.2.0.tgz#301d4f8a43d2b75c97adfad87c9dd5350c9475d1"
   integrity sha512-hpbDzxUY9BFwX+UeBnxv3Sh1q7HFxj48DTmXchNgRa46lO8uj3/1iEn3MiNUYTg1g9ctIqXCCERn8gYZhHC5lQ==
-
-unimodules-app-loader@~58.0.2:
-  version "58.0.2"
-  resolved "https://registry.yarnpkg.com/unimodules-app-loader/-/unimodules-app-loader-58.0.2.tgz#c644971346f1c791098fa6d6ffd8940c30ed4279"
-  integrity sha512-d7vZN9/awIwPCqzfw1qR/geJEzv3ElW0VdwXFnPw29QZYoAZI0jqXGKPZVG1vQCfhEiWJtBX/nVm1XI8wshrDg==
 
 universalify@^2.0.0:
   version "2.0.1"

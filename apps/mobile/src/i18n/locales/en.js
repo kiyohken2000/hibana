@@ -18,8 +18,8 @@ const en = {
       title: 'Location',
       hint: 'When allowed, Chat and Assistant use where you are when you ask about the weather or nearby places, and What is this? can look for landmarks near where a photo was taken. Coordinates are then sent to the weather service (MET Norway) or Wikipedia.',
       status: { off: 'Not in use', granted: 'Allowed', denied: 'Not allowed' },
-      allow: 'Allow location',
-      openSettings: 'Allow in the Settings app',
+      allow: 'Continue',
+      openSettings: 'Open the Settings app',
     },
     appearance: {
       title: 'Appearance',
@@ -47,6 +47,8 @@ const en = {
       version: 'Version {{version}}',
       tagline: 'Try open-weight AI models on your own phone.',
       website: 'Website',
+      privacy: 'Privacy Policy',
+      terms: 'Terms of Use',
     },
   },
   try: {
