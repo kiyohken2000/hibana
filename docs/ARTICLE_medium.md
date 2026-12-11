@@ -110,7 +110,7 @@ There are limits. Models of about 1B parameters or less did not work as agents: 
 
 ### How it works
 
-The tools are defined as JSON Schema, the same shape as OpenAI's, and passed to llama.rn. llama.cpp parses the tool calls with each model's chat template. The loop itself is about 300 lines of JavaScript: call the model, run the tool it asked for on the phone, add the result to the conversation, and repeat, up to six steps. After that, the model must answer with what it has. Every step is shown on screen, with the tool, its arguments, its result and whether the call had to be repaired.
+The tools are defined as JSON Schema, the same shape as OpenAI's, and passed to llama.rn. llama.cpp parses the tool calls with each model's chat template. The loop itself is about 300 lines of JavaScript: call the model, run the tool it asked for on the phone, add the result to the conversation, and repeat, up to six steps. After that, the model must answer with what it has. When the agent reads a page, it also gets the page's links and can open one of them. Unless the question asks to follow a link, though, the plan says to answer from the first page and follow at most one link when needed. With six steps and a 4,096-token context, every extra page pushes out the first one, small models tend to keep clicking even when the answer is already there, and each page means more network traffic and more text that might hide instructions. Every step is shown on screen, with the tool, its arguments, its result and whether the call had to be repaired.
 
 ### Why there is no web search
 
