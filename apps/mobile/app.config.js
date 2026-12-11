@@ -80,7 +80,14 @@ module.exports = ({ config }) => ({
       NSLocationWhenInUseUsageDescription:
         en.ios.NSLocationWhenInUseUsageDescription,
     },
-    // com.apple.developer.kernel.increased-memory-limit は検証 1 で要るとわかってから、確認のうえで足す。
+    // 大きいモデル（Gemma 4 E4B、irodori-TTS、振り分け役と同時に載せる Gemma 4 E2B）は、
+    // 既定のメモリ上限だと iOS に止められる / 読み込みに失敗する。
+    // increased-memory-limit は使えるメモリの上限を、extended-virtual-addressing は
+    // mmap で大きな GGUF を割り当てるための仮想アドレス空間を広げる。
+    entitlements: {
+      'com.apple.developer.kernel.increased-memory-limit': true,
+      'com.apple.developer.kernel.extended-virtual-addressing': true,
+    },
   },
   android: {
     package: BUNDLE_ID,

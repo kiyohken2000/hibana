@@ -21,6 +21,7 @@ import { useKeepAwake } from 'expo-keep-awake'
 import { Ionicons } from '@expo/vector-icons'
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown'
 import ScreenTemplate from '../../components/ScreenTemplate'
+import ReplyAvatar from '../../components/ai/ReplyAvatar'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import MetricsBar from '../../components/ai/MetricsBar'
@@ -33,7 +34,7 @@ import { SMOKE_TEST_MODEL_ID } from '../../ai/llama/models'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
 import CopyButton from '../../components/ai/CopyButton'
 import AiNotice from '../../components/ai/AiNotice'
-import { contextFor } from '../../ai/place'
+import { contextFor, placeNeeds, useLocationPermission } from '../../ai/place'
 import { stripThinking } from '../../ai/llama/thinking'
 import { followUpMessages, parseFollowUps } from '../../ai/assistant/followUps'
 
@@ -121,7 +122,9 @@ function Bubble({ role, text, image, thinking, hidden, report, place }) {
         ))}
       {!!place && (
         <Text style={styles.placeNote} testID="chat-place-note">
-          {place.error
+          {place.off
+            ? t('place.off')
+            : place.error
             ? t('place.failed')
             : t(place.weather ? 'place.usedWeather' : 'place.used', {
                 area: place.area ?? t('place.unknownArea'),
@@ -139,6 +142,7 @@ function Bubble({ role, text, image, thinking, hidden, report, place }) {
 }
 
 export default function Chat() {
+  const locationOk = useLocationPermission().status === 'granted'
   useKeepAwake()
   const { t } = useTranslation()
   const headerHeight = useHeaderHeight()
@@ -156,6 +160,8 @@ export default function Chat() {
   // 返事のあとの入力候補。決まった候補をすぐ出し、モデルが作った候補を裏で足す
   const [followUps, setFollowUps] = useState([])
   const [suggesting, setSuggesting] = useState(false)
+  const [preparing, setPreparing] = useState(false)
+  const working = llm.isGenerating || preparing
   const exchangeRef = useRef(0)
   // 書き終わると ⚑ の行が足されて吹き出しが少し伸びる。描き終わってからもう一度いちばん下へ
   useEffect(() => {
@@ -212,7 +218,7 @@ export default function Chat() {
   // messages は画面に出す形（text と image）。モデルに渡すときに content へ直す
   const send = async (preset) => {
     const text = (typeof preset === 'string' ? preset : input).trim()
-    if ((!text && !image) || !llm.isReady || llm.isGenerating) return
+    if ((!text && !image) || !llm.isReady || working) return
     const next = [
       ...messages,
       {
@@ -227,6 +233,8 @@ export default function Chat() {
     setFollowUps([])
     setSuggesting(false)
     exchangeRef.current += 1
+    // 現在地や天気を調べるあいだも、すぐに考え中を出す
+    setPreparing(true)
     try {
       // 天気や近くのことを聞かれたときだけ、現在地（と天気）を調べて渡す
       const here = text
@@ -234,7 +242,7 @@ export default function Chat() {
         : null
       const place = here
         ? here.error
-          ? { error: here.error }
+          ? { error: here.error, off: !!here.off }
           : { area: here.here.area, weather: !!here.weather }
         : null
       // 通報して隠した返事は、続きの会話に入れない
@@ -251,20 +259,17 @@ export default function Chat() {
         ...next,
         { role: 'assistant', text: `⚠️ ${e?.message ?? e}` },
       ])
+    } finally {
+      setPreparing(false)
     }
   }
 
-  const shown = llm.isGenerating
-    ? [
-        ...messages,
-        {
-          role: 'assistant',
-          text: stripThinking(llm.response),
-          thinking: !stripThinking(llm.response),
-        },
-      ]
+  // 生成が始まる前の llm.response は前の返事なので使わない
+  const live = llm.isGenerating ? stripThinking(llm.response) : ''
+  const shown = working
+    ? [...messages, { role: 'assistant', text: live, thinking: !live }]
     : messages
-  const canSend = llm.isReady && (!!input.trim() || !!image)
+  const canSend = llm.isReady && !working && (!!input.trim() || !!image)
 
   return (
     <ScreenTemplate edges={['right', 'left']}>
@@ -289,36 +294,39 @@ export default function Chat() {
           data={shown}
           keyExtractor={(_, i) => String(i)}
           renderItem={({ item, index }) => (
-            <Bubble
-              role={item.role}
-              text={item.text}
-              image={item.image}
-              thinking={item.thinking}
-              hidden={item.hidden}
-              place={item.place}
-              report={
-                item.role === 'assistant' &&
-                !item.thinking &&
-                !llm.isGenerating &&
-                item.text
-                  ? {
-                      getReport: () => ({
-                        screen: 'chat',
-                        kind: 'text',
-                        output: item.text,
-                        input: shown[index - 1]?.text,
-                        model,
-                      }),
-                      onReported: () =>
-                        setMessages((prev) =>
-                          prev.map((m, i) =>
-                            i === index ? { ...m, hidden: true } : m,
+            <>
+              {item.role !== 'user' && <ReplyAvatar active={item.thinking} />}
+              <Bubble
+                role={item.role}
+                text={item.text}
+                image={item.image}
+                thinking={item.thinking}
+                hidden={item.hidden}
+                place={item.place}
+                report={
+                  item.role === 'assistant' &&
+                  !item.thinking &&
+                  !working &&
+                  item.text
+                    ? {
+                        getReport: () => ({
+                          screen: 'chat',
+                          kind: 'text',
+                          output: item.text,
+                          input: shown[index - 1]?.text,
+                          model,
+                        }),
+                        onReported: () =>
+                          setMessages((prev) =>
+                            prev.map((m, i) =>
+                              i === index ? { ...m, hidden: true } : m,
+                            ),
                           ),
-                        ),
-                    }
-                  : null
-              }
-            />
+                      }
+                    : null
+                }
+              />
+            </>
           )}
           contentContainerStyle={styles.list}
           onContentSizeChange={() =>
@@ -332,8 +340,10 @@ export default function Chat() {
                 <Text style={styles.empty}>{t('chat.empty')}</Text>
                 {/* 打たずに試せるように、例をタップで送る */}
                 <View style={styles.suggestions}>
-                  {t('chat.suggestions', { returnObjects: true }).map(
-                    (q, i) => (
+                  {t('chat.suggestions', { returnObjects: true })
+                    // 位置を許可するまでは、天気や近くの見本は出さない
+                    .filter((q) => locationOk || !placeNeeds(q))
+                    .map((q, i) => (
                       <Pressable
                         key={q}
                         testID={`chat-suggestion-${i}`}
@@ -342,8 +352,7 @@ export default function Chat() {
                       >
                         <Text style={styles.suggestionText}>{q}</Text>
                       </Pressable>
-                    ),
-                  )}
+                    ))}
                 </View>
               </View>
             ) : null
@@ -351,7 +360,7 @@ export default function Chat() {
           keyboardDismissMode="interactive"
         />
         {messages.length > 0 &&
-          !llm.isGenerating &&
+          !working &&
           (followUps.length > 0 || suggesting) && (
             <ScrollView
               horizontal
@@ -409,8 +418,8 @@ export default function Chat() {
               accessibilityRole="button"
               accessibilityLabel={t('chat.attachImage')}
               onPress={attach}
-              disabled={llm.isGenerating}
-              style={[styles.attach, llm.isGenerating && styles.disabled]}
+              disabled={working}
+              style={[styles.attach, working && styles.disabled]}
             >
               <Ionicons
                 name="image-outline"
@@ -457,7 +466,12 @@ export default function Chat() {
 }
 
 const styles = StyleSheet.create({
-  placeNote: { fontSize: 11, lineHeight: 15, color: colors.grayPrimary, marginTop: 4 },
+  placeNote: {
+    fontSize: 11,
+    lineHeight: 15,
+    color: colors.grayPrimary,
+    marginTop: 4,
+  },
   typing: { padding: 4 },
   flex: { flex: 1 },
   list: { padding: 12, gap: 8, flexGrow: 1 },

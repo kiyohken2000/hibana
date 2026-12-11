@@ -13,10 +13,10 @@ export const INTENTS = {
 export const RESEARCH_INTENT =
   'Look up facts, numbers or dates about real places, people, things or events, or calculate with them.'
 
-const question = (research) =>
+const question = (research, draw) =>
   `The user typed this message to an assistant that can talk, ${
     research ? 'look things up on Wikipedia, ' : ''
-  }draw pictures, read text aloud and translate. What does the user want it to do?`
+  }${draw ? 'draw pictures, ' : ''}read text aloud and translate. What does the user want it to do?`
 
 export const CONFIDENT = 0.5
 
@@ -61,16 +61,22 @@ export async function routeImageText(ctx, text) {
 }
 
 // d1 に聞く。{ intent, probabilities, confidence, ms }
-// research が true なら「調べる」も選択肢に入れる
-export async function routeText(ctx, text, { research = false } = {}) {
+// research が true なら「調べる」も選択肢に入れる。draw が false なら「絵を描く」を外す（絵のモデルがないとき）
+export async function routeText(
+  ctx,
+  text,
+  { research = false, draw = true } = {},
+) {
   const t0 = Date.now()
-  const criteria = research
-    ? { ...INTENTS, research: RESEARCH_INTENT }
-    : INTENTS
+  const { draw: _drawIntent, ...rest } = INTENTS // eslint-disable-line no-unused-vars
+  const criteria = {
+    ...(draw ? INTENTS : rest),
+    ...(research ? { research: RESEARCH_INTENT } : {}),
+  }
   const res = await ctx.decide({
     state: text,
     questions: {
-      q: { type: 'choice', instructions: question(research), criteria },
+      q: { type: 'choice', instructions: question(research, draw), criteria },
     },
   })
   const a = res?.answers?.q ?? {}

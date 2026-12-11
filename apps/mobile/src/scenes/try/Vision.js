@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next'
 import { useIsFocused } from '@react-navigation/native'
 import { useKeepAwake } from 'expo-keep-awake'
 import ScreenTemplate from '../../components/ScreenTemplate'
+import ReplyAvatar from '../../components/ai/ReplyAvatar'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import MetricsBar from '../../components/ai/MetricsBar'
@@ -29,7 +30,12 @@ import { useGenreModel } from '../../ai/useGenreModel'
 import { toNativePath, useLlamaRnLLM } from '../../ai/llama'
 import { pickImages } from '../../utils/pickImage'
 import { stripThinking } from './Chat'
-import { getHere, nearbyPlaces, usePlaceSetting } from '../../ai/place'
+import {
+  getHere,
+  nearbyPlaces,
+  useLocationPermission,
+  usePlaceSetting,
+} from '../../ai/place'
 import * as Location from 'expo-location'
 
 const PRESETS = ['what', 'read', 'translate']
@@ -39,7 +45,9 @@ const NEARBY_LIMIT = 6
 // 質問に添える近くの名所（小さいモデルが読みやすいよう短く）
 function nearbyHint(near, t) {
   if (!near?.list?.length) return ''
-  const names = near.list.map((p) => t('vision.place.item', { title: p.title, meters: p.meters }))
+  const names = near.list.map((p) =>
+    t('vision.place.item', { title: p.title, meters: p.meters }),
+  )
   return t('vision.place.hint', {
     area: near.area ?? t('vision.place.unknownArea'),
     names: names.join(t('vision.place.sep')),
@@ -61,7 +69,10 @@ export default function Vision() {
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
   const [hidden, setHidden] = useState(false)
-  const [placeOn, setPlaceOn] = usePlaceSetting()
+  const [placeSetting, setPlaceOn] = usePlaceSetting()
+  // 📍 は、設定画面で位置を許可したあとだけ出す
+  const locationOk = useLocationPermission().status === 'granted'
+  const placeOn = placeSetting && locationOk
   // { from: 'photo' | 'here', area, list, loading, error }
   const [near, setNear] = useState(null)
   const nearIdRef = useRef(0)
@@ -89,11 +100,17 @@ export default function Vision() {
         ? await Location.reverseGeocodeAsync(coords).catch(() => [])
         : [null]
       const area = picked.location
-        ? [addr?.city ?? addr?.subregion, addr?.district].filter(Boolean).join(lang === 'ja' ? '' : ', ') ||
+        ? [addr?.city ?? addr?.subregion, addr?.district]
+            .filter(Boolean)
+            .join(lang === 'ja' ? '' : ', ') ||
           addr?.name ||
           null
         : coords.area
-      const list = await nearbyPlaces(coords, { lang, radius: NEARBY_RADIUS, limit: NEARBY_LIMIT })
+      const list = await nearbyPlaces(coords, {
+        lang,
+        radius: NEARBY_RADIUS,
+        limit: NEARBY_LIMIT,
+      })
       if (id === nearIdRef.current) setNear({ from, area, list })
     } catch (e) {
       if (id === nearIdRef.current) setNear({ error: e?.message ?? String(e) })
@@ -119,7 +136,11 @@ export default function Vision() {
   const visionOk = llm.multimodal?.vision !== false
   // 近くの名所を探しているあいだは待つ（候補なしで聞いてしまわないように）
   const canAsk =
-    llm.isReady && !!image && visionOk && !llm.isGenerating && !(placeOn && near?.loading)
+    llm.isReady &&
+    !!image &&
+    visionOk &&
+    !llm.isGenerating &&
+    !(placeOn && near?.loading)
 
   const togglePlace = async () => {
     const next = !placeOn
@@ -202,17 +223,21 @@ export default function Vision() {
             <Text style={styles.secondaryText}>{t('vision.camera')}</Text>
           </Pressable>
         </View>
-        <Pressable
-          testID="vision-place"
-          onPress={togglePlace}
-          style={[styles.placeChip, placeOn && styles.placeChipOn]}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: placeOn }}
-        >
-          <Text style={[styles.placeChipText, placeOn && styles.placeChipTextOn]}>
-            📍 {t(placeOn ? 'vision.place.on' : 'vision.place.off')}
-          </Text>
-        </Pressable>
+        {locationOk && (
+          <Pressable
+            testID="vision-place"
+            onPress={togglePlace}
+            style={[styles.placeChip, placeOn && styles.placeChipOn]}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: placeOn }}
+          >
+            <Text
+              style={[styles.placeChipText, placeOn && styles.placeChipTextOn]}
+            >
+              📍 {t(placeOn ? 'vision.place.on' : 'vision.place.off')}
+            </Text>
+          </Pressable>
+        )}
         {placeOn && image && near && (
           <View style={styles.near} testID="vision-nearby">
             {near.loading ? (
@@ -220,18 +245,30 @@ export default function Vision() {
             ) : near.error ? (
               <Text style={styles.warn}>{near.error}</Text>
             ) : near.noLocation ? (
-              <Text style={styles.nearList}>{t('vision.place.noLocation')}</Text>
+              <Text style={styles.nearList}>
+                {t('vision.place.noLocation')}
+              </Text>
             ) : (
               <>
                 <Text style={styles.nearHead}>
-                  {t(near.from === 'photo' ? 'vision.place.fromPhoto' : 'vision.place.fromHere', {
-                    area: near.area ?? t('vision.place.unknownArea'),
-                  })}
+                  {t(
+                    near.from === 'photo'
+                      ? 'vision.place.fromPhoto'
+                      : 'vision.place.fromHere',
+                    {
+                      area: near.area ?? t('vision.place.unknownArea'),
+                    },
+                  )}
                 </Text>
                 <Text style={styles.nearList}>
                   {near.list.length
                     ? near.list
-                        .map((p) => t('vision.place.item', { title: p.title, meters: p.meters }))
+                        .map((p) =>
+                          t('vision.place.item', {
+                            title: p.title,
+                            meters: p.meters,
+                          }),
+                        )
                         .join(t('vision.place.sep'))
                     : t('vision.place.none')}
                 </Text>
@@ -244,7 +281,10 @@ export default function Vision() {
           <Text style={styles.warn}>{t('vision.noVision')}</Text>
         )}
         <View style={styles.presets}>
-          {[...(placeOn && near?.list?.length ? ['where'] : []), ...PRESETS].map((p) => (
+          {[
+            ...(placeOn && near?.list?.length ? ['where'] : []),
+            ...PRESETS,
+          ].map((p) => (
             <Pressable
               key={p}
               testID={`vision-preset-${p}`}
@@ -292,6 +332,9 @@ export default function Vision() {
             </Pressable>
           )}
         </View>
+        {(llm.isGenerating || !!shown) && (
+          <ReplyAvatar active={llm.isGenerating} />
+        )}
         {llm.isGenerating && !shown && (
           <View
             style={[styles.answer, styles.thinkingRow]}
@@ -399,7 +442,12 @@ const styles = StyleSheet.create({
   placeChipOn: { backgroundColor: colors.darkPurple },
   placeChipText: { fontSize: 13, fontWeight: '600', color: colors.darkPurple },
   placeChipTextOn: { color: colors.white },
-  near: { borderRadius: 12, backgroundColor: colors.graySixth, padding: 10, gap: 4 },
+  near: {
+    borderRadius: 12,
+    backgroundColor: colors.graySixth,
+    padding: 10,
+    gap: 4,
+  },
   nearHead: { fontSize: 13, fontWeight: '600', color: colors.darkPurple },
   nearList: { fontSize: 13, lineHeight: 19, color: colors.black },
   nearNote: { fontSize: 11, color: colors.grayPrimary },

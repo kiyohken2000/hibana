@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 import ScreenTemplate from '../../components/ScreenTemplate'
 import { colors, fontSize } from '../../theme'
 import AboutSection from './AboutSection'
+import LocationSection from './LocationSection'
+import MascotSection from './MascotSection'
 
 export default function Settings() {
   const { t } = useTranslation()
@@ -13,6 +15,8 @@ export default function Settings() {
     <ScreenTemplate>
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>{t('screens.settings.title')}</Text>
+        <LocationSection />
+        <MascotSection />
         <AboutSection />
         {__DEV__ && (
           <TouchableOpacity

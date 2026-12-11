@@ -596,7 +596,8 @@
           "bytes": 437778496,
           "sha256": "6d39681b26c61279ac1f82db35a04a05009e94c415b51c858ff571489a82fc06"
         }
-      ]
+      ],
+      "hidden": "No screen uses it yet."
     },
     {
       "id": "qwen3.5-35b-a3b-q4km",
@@ -1050,7 +1051,8 @@
           "bytes": 253127904,
           "sha256": "7474135cf63b5de86bd29d2feb92c644d48e9df5e1ac31550662af373c67d0fc"
         }
-      ]
+      ],
+      "hidden": "No screen uses it yet."
     },
     {
       "id": "shieldgemma-2b-q4k",
@@ -1100,7 +1102,8 @@
           "bytes": 333590944,
           "sha256": "b5ce9d77a3fc4b3b39ccb5643c36777911cc4eb46a66962eadfa3f5f60490d63"
         }
-      ]
+      ],
+      "hidden": "No screen uses it yet."
     },
     {
       "id": "whisper-tiny",

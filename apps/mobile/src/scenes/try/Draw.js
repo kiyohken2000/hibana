@@ -14,6 +14,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useKeepAwake } from 'expo-keep-awake'
 import ScreenTemplate from '../../components/ScreenTemplate'
+import ReplyAvatar from '../../components/ai/ReplyAvatar'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import ImageViewer from '../../components/ai/ImageViewer'
@@ -179,59 +180,65 @@ export default function Draw() {
         <Text style={styles.lead}>{t('draw.lead')}</Text>
 
         {items.slice(0, 1).map((it, i) => (
-          <View key={it.id} style={styles.result} testID={`draw-result-${i}`}>
-            {it.hidden ? (
-              <ReportedNote />
-            ) : it.uri ? (
-              <ImageViewer
-                uri={it.uri}
-                style={styles.image}
-                savable
-                testID={i === 0 ? 'draw-image' : undefined}
-              />
-            ) : it.blocked ? (
-              <Text style={styles.error}>{t('assistant.blocked')}</Text>
-            ) : it.failed ? (
-              <Text style={styles.error}>{t('draw.failed')}</Text>
-            ) : (
-              <View style={[styles.image, styles.placeholder]}>
-                <ActivityIndicator testID="draw-busy" color={colors.purple} />
-                {!!it.status && <Text style={styles.meta}>{it.status}</Text>}
-              </View>
-            )}
-            {!!it.request && <Text style={styles.request}>{it.request}</Text>}
-            {!!it.prompt && !it.hidden && (
-              <Text style={styles.prompt}>
-                {t('assistant.prompt', { prompt: it.prompt })}
-              </Text>
-            )}
-            {it.steps.map((s, k) => (
-              <Text key={k} style={styles.meta}>
-                {t('draw.step', {
-                  name: s.name,
-                  load:
-                    s.loadMs != null
-                      ? t('draw.load', { s: (s.loadMs / 1000).toFixed(1) })
-                      : '',
-                  s: (s.ms / 1000).toFixed(1),
-                })}
-              </Text>
-            ))}
-            {!!it.uri && !it.hidden && (
-              <View style={styles.actions}>
-                <ReportButton
-                  testID="draw-report"
-                  getReport={() => ({
-                    screen: 'draw',
-                    kind: 'image',
-                    output: it.prompt,
-                    input: it.request ?? undefined,
-                    model: it.model,
-                  })}
-                  onReported={() => update(it.id, { hidden: true })}
+          <View key={it.id}>
+            <ReplyAvatar
+              active={!it.uri && !it.blocked && !it.failed && !it.hidden}
+              failed={!!it.blocked || !!it.failed}
+            />
+            <View style={styles.result} testID={`draw-result-${i}`}>
+              {it.hidden ? (
+                <ReportedNote />
+              ) : it.uri ? (
+                <ImageViewer
+                  uri={it.uri}
+                  style={styles.image}
+                  savable
+                  testID={i === 0 ? 'draw-image' : undefined}
                 />
-              </View>
-            )}
+              ) : it.blocked ? (
+                <Text style={styles.error}>{t('assistant.blocked')}</Text>
+              ) : it.failed ? (
+                <Text style={styles.error}>{t('draw.failed')}</Text>
+              ) : (
+                <View style={[styles.image, styles.placeholder]}>
+                  <ActivityIndicator testID="draw-busy" color={colors.purple} />
+                  {!!it.status && <Text style={styles.meta}>{it.status}</Text>}
+                </View>
+              )}
+              {!!it.request && <Text style={styles.request}>{it.request}</Text>}
+              {!!it.prompt && !it.hidden && (
+                <Text style={styles.prompt}>
+                  {t('assistant.prompt', { prompt: it.prompt })}
+                </Text>
+              )}
+              {it.steps.map((s, k) => (
+                <Text key={k} style={styles.meta}>
+                  {t('draw.step', {
+                    name: s.name,
+                    load:
+                      s.loadMs != null
+                        ? t('draw.load', { s: (s.loadMs / 1000).toFixed(1) })
+                        : '',
+                    s: (s.ms / 1000).toFixed(1),
+                  })}
+                </Text>
+              ))}
+              {!!it.uri && !it.hidden && (
+                <View style={styles.actions}>
+                  <ReportButton
+                    testID="draw-report"
+                    getReport={() => ({
+                      screen: 'draw',
+                      kind: 'image',
+                      output: it.prompt,
+                      input: it.request ?? undefined,
+                      model: it.model,
+                    })}
+                    onReported={() => update(it.id, { hidden: true })}
+                  />
+                </View>
+              )}
+            </View>
           </View>
         ))}
         {items.slice(1).some((it) => it.uri && !it.hidden) && (

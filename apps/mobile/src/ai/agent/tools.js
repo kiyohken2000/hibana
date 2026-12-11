@@ -1,6 +1,6 @@
 // 「調べもの」のエージェントが使う道具。
 // - wiki_search、wiki_read は Wikipedia に問い合わせる（ここだけ端末の外に出る）
-// - weather は MET Norway、nearby は Wikipedia に座標を送る（初めて使うときに位置の許可を求める）
+// - weather は MET Norway、nearby は Wikipedia に座標を送る（位置は設定画面で許可したときだけ使う）
 // - calculator、now は端末の中だけで動く
 //
 // TOOLS は llama.rn にそのまま渡す（OpenAI と同じ形）。runTool が実際に動かす。

@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import * as FileSystem from 'expo-file-system/legacy'
 import ScreenTemplate from '../../components/ScreenTemplate'
 import ModelRow from '../../components/ai/ModelRow'
+import PresetSets from '../../components/ai/PresetSets'
 import { colors, fontSize } from '../../theme'
 import {
   APP_MODELS,
@@ -65,6 +66,11 @@ export default function Models() {
               })}
             </Text>
             <Text style={styles.summary}>{t('common.wifiHint')}</Text>
+            <Text style={styles.presetTitle}>{t('presets.title')}</Text>
+            <Text style={styles.summary}>{t('presets.note')}</Text>
+            <View style={styles.presets}>
+              <PresetSets />
+            </View>
           </View>
         }
         renderSectionHeader={({ section }) => (
@@ -84,6 +90,8 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
   title: { fontSize: fontSize.xxxLarge, fontWeight: '700' },
   summary: { fontSize: 13, color: colors.grayPrimary, marginTop: 4 },
+  presetTitle: { fontSize: 17, fontWeight: '700', marginTop: 16 },
+  presets: { marginTop: 10, marginBottom: 8 },
   sectionTitle: {
     fontSize: 13,
     fontWeight: '600',

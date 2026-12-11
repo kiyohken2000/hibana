@@ -16,6 +16,7 @@ import { useIsFocused } from '@react-navigation/native'
 import { useKeepAwake } from 'expo-keep-awake'
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown'
 import ScreenTemplate from '../../components/ScreenTemplate'
+import ReplyAvatar from '../../components/ai/ReplyAvatar'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import MetricsBar from '../../components/ai/MetricsBar'
@@ -28,6 +29,7 @@ import { useLlamaRnLLM } from '../../ai/llama'
 import { MAX_STEPS, runAgent, stripToolCalls } from '../../ai/agent/runAgent'
 import { MARKDOWN_STYLE } from './Chat'
 import { AGENT_MODEL_IDS } from '../../ai/agent/models'
+import { placeNeeds, useLocationPermission } from '../../ai/place'
 
 const DEFAULT_MODEL_ID = 'qwen3.5-2b-q4km'
 
@@ -59,10 +61,13 @@ function StepCard({ step, index }) {
     <View style={styles.step} testID={`research-step-${index}`}>
       <View style={styles.stepHead}>
         <Text style={styles.stepLabel}>
-          {TOOL_ICONS[step.name] ?? '🛠'} {t(`research.tools.${step.name}`, { defaultValue: step.name })}
+          {TOOL_ICONS[step.name] ?? '🛠'}{' '}
+          {t(`research.tools.${step.name}`, { defaultValue: step.name })}
         </Text>
         {step.network ? (
-          <Text style={[styles.badge, styles.badgeNet]}>🌐 {t('research.network')}</Text>
+          <Text style={[styles.badge, styles.badgeNet]}>
+            🌐 {t('research.network')}
+          </Text>
         ) : (
           <Text style={styles.badge}>📱 {t('research.onDevice')}</Text>
         )}
@@ -70,11 +75,20 @@ function StepCard({ step, index }) {
       <Text style={styles.args} numberOfLines={2}>
         {argsLabel(step.args) || '—'}
       </Text>
-      {!step.valid && <Text style={styles.warn}>{t('research.looseCall')}</Text>}
+      {!step.valid && (
+        <Text style={styles.warn}>{t('research.looseCall')}</Text>
+      )}
       {step.running ? (
-        <ActivityIndicator size="small" color={colors.purple} style={styles.left} />
+        <ActivityIndicator
+          size="small"
+          color={colors.purple}
+          style={styles.left}
+        />
       ) : (
-        <Text style={[styles.result, step.error && styles.error]} numberOfLines={4}>
+        <Text
+          style={[styles.result, step.error && styles.error]}
+          numberOfLines={4}
+        >
           {step.result}
         </Text>
       )}
@@ -89,6 +103,7 @@ function KeepAwake() {
 }
 
 export default function Research() {
+  const locationOk = useLocationPermission().status === 'granted'
   const { t, i18n } = useTranslation()
   const lang = i18n.language === 'ja' ? 'ja' : 'en'
   const { models, model, select, status, downloaded } = useGenreModel(
@@ -142,7 +157,8 @@ export default function Research() {
       const out = await runAgent({
         question: text,
         lang,
-        complete: (messages, opts) => llm.generate(messages, { ...opts, full: true }),
+        complete: (messages, opts) =>
+          llm.generate(messages, { ...opts, full: true }),
         onUpdate: setSteps,
         isStopped: () => stoppedRef.current,
       })
@@ -162,7 +178,10 @@ export default function Research() {
   const live = running && llm.isGenerating ? llm.response : ''
   const liveText = stripToolCalls(live)
   const choosingTool = /<tool_call>|"name"\s*:/.test(live)
-  const examples = t('research.examples', { returnObjects: true })
+  // 位置を許可するまでは、近くの見本は出さない
+  const examples = t('research.examples', { returnObjects: true }).filter(
+    (q) => locationOk || !placeNeeds(q),
+  )
   const stats = result?.stats
 
   return (
@@ -172,12 +191,21 @@ export default function Research() {
         ref={scrollRef}
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() => running && scrollRef.current?.scrollToEnd({ animated: true })}
+        onContentSizeChange={() =>
+          running && scrollRef.current?.scrollToEnd({ animated: true })
+        }
       >
-        <ModelPicker models={models} model={model} onSelect={select} status={status} />
+        <ModelPicker
+          models={models}
+          model={model}
+          onSelect={select}
+          status={status}
+        />
         <ModelGate model={model} status={status} llm={llm} />
         <MetricsBar loadMs={llm.loadMs} stats={llm.lastStats} />
-        <Text style={styles.lead}>{t('research.lead', { max: MAX_STEPS })}</Text>
+        <Text style={styles.lead}>
+          {t('research.lead', { max: MAX_STEPS })}
+        </Text>
 
         {!question && llm.isReady && (
           <View style={styles.examples}>
@@ -186,13 +214,19 @@ export default function Research() {
                 <Pressable
                   key={q}
                   testID={`research-example-${i}`}
-                  style={({ pressed }) => [styles.example, pressed && styles.pressed]}
+                  style={({ pressed }) => [
+                    styles.example,
+                    pressed && styles.pressed,
+                  ]}
                   onPress={() => run(q)}
                 >
                   <Text style={styles.exampleText}>{q}</Text>
                 </Pressable>
               ))}
-            <Pressable testID="research-custom-toggle" onPress={() => setCustomOpen((o) => !o)}>
+            <Pressable
+              testID="research-custom-toggle"
+              onPress={() => setCustomOpen((o) => !o)}
+            >
               <Text style={styles.link}>
                 {customOpen ? '▾' : '▸'} {t('research.custom')}
               </Text>
@@ -231,19 +265,26 @@ export default function Research() {
           <StepCard key={i} step={s} index={i} />
         ))}
 
+        {(running || !!result || !!error) && (
+          <ReplyAvatar active={running} failed={!!error} />
+        )}
         {running && llm.isGenerating && (
           <View style={styles.step} testID="research-live">
             <View style={styles.stepHead}>
               <ActivityIndicator size="small" color={colors.purple} />
               <Text style={styles.stepLabel}>
-                {choosingTool ? t('research.choosingTool') : t('research.thinking')}
+                {choosingTool
+                  ? t('research.choosingTool')
+                  : t('research.thinking')}
               </Text>
             </View>
             {!!liveText && <Text style={styles.stepText}>{liveText}</Text>}
           </View>
         )}
 
-        {!!error && <Text style={[styles.result, styles.error]}>⚠️ {error}</Text>}
+        {!!error && (
+          <Text style={[styles.result, styles.error]}>⚠️ {error}</Text>
+        )}
 
         {result && (
           <View style={styles.answer} testID="research-answer">
@@ -255,12 +296,17 @@ export default function Research() {
               <>
                 <Text style={styles.answerLabel}>{t('research.answer')}</Text>
                 {result.answer ? (
-                  <EnrichedMarkdownText markdown={result.answer} markdownStyle={MARKDOWN_STYLE} />
+                  <EnrichedMarkdownText
+                    markdown={result.answer}
+                    markdownStyle={MARKDOWN_STYLE}
+                  />
                 ) : (
                   <Text style={styles.muted}>{t('research.noAnswer')}</Text>
                 )}
                 {result.capped && (
-                  <Text style={styles.warn}>{t('research.capped', { max: MAX_STEPS })}</Text>
+                  <Text style={styles.warn}>
+                    {t('research.capped', { max: MAX_STEPS })}
+                  </Text>
                 )}
                 {result.sources.map((s) => (
                   <Pressable key={s.url} onPress={() => Linking.openURL(s.url)}>
@@ -302,12 +348,20 @@ export default function Research() {
         {!!result?.answer && !hidden && <AiNotice />}
 
         {running ? (
-          <Pressable testID="research-stop" onPress={stop} style={[styles.button, styles.stop]}>
+          <Pressable
+            testID="research-stop"
+            onPress={stop}
+            style={[styles.button, styles.stop]}
+          >
             <Text style={styles.buttonText}>{t('common.stop')}</Text>
           </Pressable>
         ) : (
           !!question && (
-            <Pressable testID="research-again" onPress={reset} style={styles.button}>
+            <Pressable
+              testID="research-again"
+              onPress={reset}
+              style={styles.button}
+            >
               <Text style={styles.buttonText}>{t('research.again')}</Text>
             </Pressable>
           )

@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import ScreenTemplate from '../../components/ScreenTemplate'
+import Mascot from '../../components/Mascot'
 import { colors, fontSize } from '../../theme'
 
 // screen が null のものはまだ作っていない
@@ -27,7 +28,10 @@ export default function Try() {
     <ScreenTemplate>
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>{t('screens.try.title')}</Text>
-        <Text style={styles.lead}>{t('try.lead')}</Text>
+        <View style={styles.leadRow}>
+          <Text style={[styles.lead, styles.leadText]}>{t('try.lead')}</Text>
+          <Mascot mood="hello" size={64} />
+        </View>
         {TASKS.map((task) => {
           const ready = !!task.screen
           return (
@@ -57,6 +61,8 @@ export default function Try() {
 const styles = StyleSheet.create({
   scroll: { paddingTop: 12, paddingBottom: 32, paddingHorizontal: 16 },
   title: { fontSize: fontSize.xxxLarge, fontWeight: '700', paddingHorizontal: 4 },
+  leadRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  leadText: { flex: 1 },
   lead: { fontSize: 14, color: colors.grayPrimary, marginTop: 4, marginBottom: 16, paddingHorizontal: 4 },
   card: {
     flexDirection: 'row',

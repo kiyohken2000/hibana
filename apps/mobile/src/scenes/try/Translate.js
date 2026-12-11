@@ -17,6 +17,7 @@ import { useKeepAwake } from 'expo-keep-awake'
 import CopyButton from '../../components/ai/CopyButton'
 import AiNotice from '../../components/ai/AiNotice'
 import ScreenTemplate from '../../components/ScreenTemplate'
+import ReplyAvatar from '../../components/ai/ReplyAvatar'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import MetricsBar from '../../components/ai/MetricsBar'
@@ -230,6 +231,7 @@ export default function Translate() {
             </Pressable>
           )}
         </View>
+        <ReplyAvatar active={llm.isGenerating} />
         <View style={[styles.box, styles.output]}>
           {hidden ? (
             <ReportedNote />

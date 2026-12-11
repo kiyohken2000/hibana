@@ -15,6 +15,7 @@ import Toast from 'react-native-toast-message'
 import { useKeepAwake } from 'expo-keep-awake'
 import { useTranslation } from 'react-i18next'
 import ScreenTemplate from '../../components/ScreenTemplate'
+import ReplyAvatar from '../../components/ai/ReplyAvatar'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import MetricsBar from '../../components/ai/MetricsBar'
@@ -286,6 +287,7 @@ export default function Speak() {
           </View>
         )}
 
+        {!!result && <ReplyAvatar active={!!busyKey} size={140} />}
         {!!result && (
           <View style={styles.resultCard} testID="speak-result">
             {result.hidden ? (

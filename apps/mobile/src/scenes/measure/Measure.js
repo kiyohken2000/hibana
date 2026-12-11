@@ -16,6 +16,7 @@ import { useFocusEffect } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import { useKeepAwake } from 'expo-keep-awake'
 import ScreenTemplate from '../../components/ScreenTemplate'
+import Mascot from '../../components/Mascot'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import { colors, fontSize } from '../../theme'
@@ -159,6 +160,7 @@ export default function Measure() {
 
         {running ? (
           <View style={styles.progress}>
+            <Mascot mood="wait" size={72} style={styles.mascot} />
             {steps.map((s, i) => (
               <View key={s} style={styles.stepRow}>
                 {i < stepIndex ? (
@@ -199,7 +201,13 @@ export default function Measure() {
           </Pressable>
         )}
         {!!error && (
-          <Text style={styles.error}>{t('measure.failed', { error })}</Text>
+          <>
+            <Mascot mood="error" size={72} style={styles.mascot} />
+            <Text style={styles.error}>{t('measure.failed', { error })}</Text>
+          </>
+        )}
+        {!!latest && !running && (
+          <Mascot mood="done" size={72} style={styles.mascot} />
         )}
         {!!latest && (
           <BenchResultCard
@@ -293,6 +301,7 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.35 },
   pressed: { opacity: 0.6 },
   buttonText: { color: colors.white, fontWeight: '700', fontSize: 16 },
+  mascot: { alignSelf: 'center', marginBottom: 8 },
   progress: {
     borderRadius: 12,
     backgroundColor: colors.lightGrayPurple,

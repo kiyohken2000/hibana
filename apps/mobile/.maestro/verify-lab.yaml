@@ -3,6 +3,14 @@
 #   maestro test apps/mobile/.maestro/verify-lab.yaml
 appId: net.votepurchase.hibana
 ---
+# 初回のおすすめセットの画面が出ていたら閉じる
+- runFlow:
+    when:
+      visible:
+        id: preset-skip
+    commands:
+      - tapOn:
+          id: preset-skip
 - tapOn: ".*5 of 5"
 # 前回の実行で開いたままなら、そのまま使う
 - runFlow:

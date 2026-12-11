@@ -28,13 +28,18 @@ import {
   useAudioStream,
 } from 'expo-audio'
 import ScreenTemplate from '../../components/ScreenTemplate'
+import ReplyAvatar from '../../components/ai/ReplyAvatar'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ImageViewer from '../../components/ai/ImageViewer'
 import { TypingIndicator } from 'react-native-chat-typing-indicator'
 import { colors } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { fmtBytes } from '../../ai/catalogView'
-import { totalBytes, SMOKE_TEST_MODEL_ID } from '../../ai/llama/models'
+import {
+  canRunOnDevice,
+  totalBytes,
+  SMOKE_TEST_MODEL_ID,
+} from '../../ai/llama/models'
 import { toNativePath } from '../../ai/llama'
 import { startDownload } from '../../ai/modelManager'
 import {
@@ -64,7 +69,7 @@ import { isAscii, writeImagePrompt } from '../../ai/assistant/imagePrompt'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
 import CopyButton from '../../components/ai/CopyButton'
 import AiNotice from '../../components/ai/AiNotice'
-import { contextFor } from '../../ai/place'
+import { contextFor, placeNeeds, useLocationPermission } from '../../ai/place'
 import {
   STT_SAMPLE_RATE,
   isWhisper,
@@ -92,6 +97,10 @@ const ROLES = {
   listen: { genres: 'stt', defaultId: 'whisper-tiny' },
 }
 const ROLE_KEYS = Object.keys(ROLES)
+// 絵を描く役と見張り役はなくても画面は使える（梅のセットや 4GB の端末には入らない）。
+// ないときは「絵を描く」を振り分けの選択肢と見本から外す
+const OPTIONAL_ROLES = ['draw', 'guard']
+const CORE_ROLES = ROLE_KEYS.filter((k) => !OPTIONAL_ROLES.includes(k))
 
 const hasKana = (s) => /[぀-ヿ]/.test(s)
 const fmtSec = (ms) =>
@@ -245,7 +254,10 @@ function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
 // 使うモデルの一覧。足りないものはまとめて落とせる
 function RolePanel({ roles, t, open, onToggle }) {
   const missing = ROLE_KEYS.filter(
-    (k) => !roles[k].downloaded && roles[k].model,
+    (k) =>
+      !roles[k].downloaded &&
+      roles[k].model &&
+      (!OPTIONAL_ROLES.includes(k) || canRunOnDevice(roles[k].model).ok),
   )
   const missingBytes = missing.reduce(
     (s, k) => s + totalBytes(roles[k].model),
@@ -342,6 +354,7 @@ function RolePanel({ roles, t, open, onToggle }) {
 }
 
 export default function Assistant() {
+  const locationOk = useLocationPermission().status === 'granted'
   const { t } = useTranslation()
   const headerHeight = useHeaderHeight()
   // 役割ごとのモデル（フックの数を固定するため 1 つずつ呼ぶ）
@@ -373,11 +386,14 @@ export default function Assistant() {
   const messagesRef = useRef([])
   messagesRef.current = messages
 
-  const allReady = ROLE_KEYS.every((k) => roles[k].downloaded)
+  const allReady = CORE_ROLES.every((k) => roles[k].downloaded)
+  const canDraw = OPTIONAL_ROLES.every((k) => roles[k].downloaded)
+  // 会話のモデルが道具を呼んで何周も考えられるときだけ、調べものの見本を出す
+  const canResearchNow = canResearch(roles.chat.model) && roles.chat.downloaded
   // 足りないモデルがあるときは、最初から一覧を開いておく
   useEffect(() => {
     if (
-      ROLE_KEYS.some(
+      CORE_ROLES.some(
         (k) =>
           roles[k].status &&
           roles[k].status.state !== 'downloaded' &&
@@ -505,7 +521,9 @@ export default function Assistant() {
       text: answer,
       sources: [
         ...(m.sources ?? []),
-        ...res.sources.filter((x) => !(m.sources ?? []).some((y) => y.url === x.url)),
+        ...res.sources.filter(
+          (x) => !(m.sources ?? []).some((y) => y.url === x.url),
+        ),
       ],
       model,
     }))
@@ -572,7 +590,9 @@ export default function Assistant() {
         '',
         check.ok
           ? `✅ ${t('assistant.extractCheckOk')}`
-          : `⚠️ ${t('assistant.extractCheckNg', { sum: check.sum.toLocaleString('ja-JP') })}`,
+          : `⚠️ ${t('assistant.extractCheckNg', {
+              sum: check.sum.toLocaleString('ja-JP'),
+            })}`,
       )
     }
     // JSON は吹き出しでは読みにくいので出さない（「読み取り」画面で見られる）
@@ -685,7 +705,7 @@ export default function Assistant() {
     })
     if (!c) return null
     if (c.error) {
-      addStep(id, { step: 'placeFailed' })
+      addStep(id, { step: c.off ? 'placeOff' : 'placeFailed' })
       return c
     }
     const area = c.here.area ?? t('place.unknownArea')
@@ -694,7 +714,9 @@ export default function Assistant() {
     // 名所はリンクとして返事の下に出す（調べものの出典と同じ形）
     if (c.nearby?.length)
       update(id, {
-        sources: c.nearby.slice(0, 5).map((p) => ({ title: p.title, url: p.url })),
+        sources: c.nearby
+          .slice(0, 5)
+          .map((p) => ({ title: p.title, url: p.url })),
       })
     return c
   }
@@ -768,6 +790,7 @@ export default function Assistant() {
         const r = await getRouter(routerModel)
         const route = await routeText(r.ctx, said, {
           research: canResearch(roles.chat.model) && roles.chat.downloaded,
+          draw: canDraw,
         })
         intent = route.intent
         addStep(replyId, {
@@ -789,7 +812,8 @@ export default function Assistant() {
         .filter((m) => m.role === 'user' || m.role === 'assistant')
         .slice(-8)
       if (intent === 'vision') await doVision(replyId, said, img)
-      else if (img && IMAGE_INTENTS[intent]) await doExtract(replyId, img, intent)
+      else if (img && IMAGE_INTENTS[intent])
+        await doExtract(replyId, img, intent)
       else if (intent === 'draw') await doDraw(replyId, said)
       else if (intent === 'research')
         await doResearch(replyId, said, (await hereFor(replyId, said))?.system)
@@ -808,7 +832,8 @@ export default function Assistant() {
             hasKana(said) ? 'English' : 'Japanese'
           }. If the user names a target language, use that one. Output only the translation.`,
         )
-      } else await doChat(replyId, history, (await hereFor(replyId, said))?.system)
+      } else
+        await doChat(replyId, history, (await hereFor(replyId, said))?.system)
       lastIntentRef.current = intent
       lastExchangeRef.current = { said, replyId }
     } catch (e) {
@@ -833,8 +858,7 @@ export default function Assistant() {
     const work = lastWorkRef.current
     const ex = lastExchangeRef.current
     lastWorkRef.current = null
-    if (!work || !ex || !['chat', 'vision', 'research'].includes(intent))
-      return
+    if (!work || !ex || !['chat', 'vision', 'research'].includes(intent)) return
     const reply =
       work.reply ?? messagesRef.current.find((m) => m.id === ex.replyId)?.text
     if (!reply) return
@@ -935,7 +959,13 @@ export default function Assistant() {
     stopPlayback()
   }
 
-  const examples = t('assistant.examples', { returnObjects: true })
+  // 位置を許可するまでは、天気や近くの見本は出さない
+  const examples = t('assistant.examples', { returnObjects: true }).filter(
+    (ex) =>
+      (locationOk || !placeNeeds(ex.text)) &&
+      (canDraw || !ex.draw) &&
+      (canResearchNow || !ex.research),
+  )
 
   return (
     <ScreenTemplate edges={['right', 'left']}>
@@ -963,45 +993,48 @@ export default function Assistant() {
           // キーボードや添えた写真で見える高さが変わったときも、最後の吹き出しを見せる
           onLayout={() => listRef.current?.scrollToEnd({ animated: false })}
           renderItem={({ item, index }) => (
-            <Bubble
-              msg={item}
-              t={t}
-              onSpeak={speakReply}
-              onReplay={
-                spokenAudioRef.current[item.id]
-                  ? () => {
-                      const a = spokenAudioRef.current[item.id]
-                      playSamples(a.audio, a.sampleRate).catch(() => {})
-                    }
-                  : null
-              }
-              busy={busy}
-              report={
-                item.role === 'assistant' && !item.pending
-                  ? {
-                      // 絵は描くのに使った説明を、声は読んだ文を送る（ファイルは送らない）
-                      getReport: () => ({
-                        screen: 'assistant',
-                        kind: item.drawn
-                          ? 'image'
-                          : item.spoken
-                          ? 'audio'
-                          : 'text',
-                        output: item.drawn ? item.prompt : item.text,
-                        input:
-                          messages[index - 1]?.role === 'user'
-                            ? messages[index - 1].text
-                            : undefined,
-                        model: item.model,
-                      }),
-                      onReported: () => {
-                        stopPlayback()
-                        update(item.id, { hidden: true })
-                      },
-                    }
-                  : null
-              }
-            />
+            <>
+              {item.role !== 'user' && <ReplyAvatar active={item.pending} />}
+              <Bubble
+                msg={item}
+                t={t}
+                onSpeak={speakReply}
+                onReplay={
+                  spokenAudioRef.current[item.id]
+                    ? () => {
+                        const a = spokenAudioRef.current[item.id]
+                        playSamples(a.audio, a.sampleRate).catch(() => {})
+                      }
+                    : null
+                }
+                busy={busy}
+                report={
+                  item.role === 'assistant' && !item.pending
+                    ? {
+                        // 絵は描くのに使った説明を、声は読んだ文を送る（ファイルは送らない）
+                        getReport: () => ({
+                          screen: 'assistant',
+                          kind: item.drawn
+                            ? 'image'
+                            : item.spoken
+                            ? 'audio'
+                            : 'text',
+                          output: item.drawn ? item.prompt : item.text,
+                          input:
+                            messages[index - 1]?.role === 'user'
+                              ? messages[index - 1].text
+                              : undefined,
+                          model: item.model,
+                        }),
+                        onReported: () => {
+                          stopPlayback()
+                          update(item.id, { hidden: true })
+                        },
+                      }
+                    : null
+                }
+              />
+            </>
           )}
           ListEmptyComponent={
             <View>

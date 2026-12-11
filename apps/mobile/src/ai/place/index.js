@@ -2,18 +2,72 @@
 // - 位置そのものは端末で取る（expo-location）
 // - 住所への変換は OS の機能（iOS は Apple のサーバー）、天気は MET Norway、近くの名所は Wikipedia に問い合わせる。
 //   ここで座標が端末の外に出るので、画面ではそれを示す。
+// - 位置の許可は、設定画面のボタンを押したときだけ求める（requestLocation）。それまでは位置を使わず、天気や近くの見本も出さない。
 // - 話す・なんでもでは、天気や近くのことを聞かれたときだけ取る（placeNeeds）。常に取ったり画面に出したりはしない。
 // - これ何？では、利用者が 📍 をオンにしたときだけ使う（usePlaceSetting）。
 import * as Location from 'expo-location'
 import * as Application from 'expo-application'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useCallback, useEffect, useState } from 'react'
+import { AppState } from 'react-native'
 
 // これ何？の 📍（撮った場所を使う）の設定
 const KEY = '@hibana_vision_place_v1'
-const USER_AGENT = `Hibana/${Application.nativeApplicationVersion ?? '1.0'} (https://github.com/kiyohken2000/hibana)`
+const USER_AGENT = `Hibana/${
+  Application.nativeApplicationVersion ?? '1.0'
+} (https://github.com/kiyohken2000/hibana)`
 const HERE_TTL = 10 * 60 * 1000
 const WEATHER_TTL = 30 * 60 * 1000
+
+// ---- 位置の許可（設定画面のボタンからだけ求める） ----
+// status: 'unknown'（まだ調べていない）| 'undetermined'（まだ聞いていない）| 'granted' | 'denied'
+let permStatus = 'unknown'
+let canAskAgain = true
+const permListeners = new Set()
+
+function setPerm(p) {
+  permStatus = p.granted
+    ? 'granted'
+    : p.status === 'undetermined'
+    ? 'undetermined'
+    : 'denied'
+  canAskAgain = p.canAskAgain !== false
+  permListeners.forEach((l) => l({ status: permStatus, canAskAgain }))
+  return permStatus
+}
+
+// 尋ねずに今の状態だけ見る。iOS の設定アプリで変えられることもあるので、毎回見る
+export async function checkLocation() {
+  try {
+    return setPerm(await Location.getForegroundPermissionsAsync())
+  } catch {
+    return permStatus
+  }
+}
+
+export const locationAllowed = async () => (await checkLocation()) === 'granted'
+
+// 許可のダイアログを出す。設定画面のボタンからだけ呼ぶ
+export async function requestLocation() {
+  return setPerm(await Location.requestForegroundPermissionsAsync())
+}
+
+// { status, canAskAgain }。アプリに戻ってきたときにも見直す（設定アプリで変えたとき）
+export function useLocationPermission() {
+  const [perm, setPermState] = useState({ status: permStatus, canAskAgain })
+  useEffect(() => {
+    permListeners.add(setPermState)
+    checkLocation()
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') checkLocation()
+    })
+    return () => {
+      permListeners.delete(setPermState)
+      sub.remove()
+    }
+  }, [])
+  return perm
+}
 
 // ---- 使うかどうか（画面をまたいで同じ値） ----
 let enabled = null
@@ -40,12 +94,9 @@ export function usePlaceSetting() {
       listeners.delete(setOn)
     }
   }, [])
-  // オンにするときは許可を求める。断られたら false を返してオフのまま
+  // オンにできるのは、設定画面で位置を許可したあとだけ。許可がなければ false を返してオフのまま
   const set = useCallback(async (next) => {
-    if (next) {
-      const perm = await Location.requestForegroundPermissionsAsync()
-      if (!perm.granted) return false
-    }
+    if (next && !(await locationAllowed())) return false
     enabled = next
     listeners.forEach((l) => l(next))
     AsyncStorage.setItem(KEY, next ? '1' : '0').catch(() => {})
@@ -69,26 +120,38 @@ const areaName = (a, lang) => {
 async function addressOf(coords, lang) {
   try {
     const [a] = await Location.reverseGeocodeAsync(coords)
-    return { area: areaName(a, lang), country: a?.country ?? null, countryCode: a?.isoCountryCode ?? null }
+    return {
+      area: areaName(a, lang),
+      country: a?.country ?? null,
+      countryCode: a?.isoCountryCode ?? null,
+    }
   } catch {
     return { area: null, country: null, countryCode: null }
   }
 }
 
-// { latitude, longitude, area, country, countryCode }。許可がなければ例外
+// { latitude, longitude, area, country, countryCode }。許可がなければ例外（ここでは許可を求めない）
 export async function getHere({ lang = 'ja' } = {}) {
-  if (hereCache && Date.now() - hereCache.at < HERE_TTL && hereCache.lang === lang) {
+  if (!(await locationAllowed()))
+    throw new Error('Location permission was not granted.')
+  if (
+    hereCache &&
+    Date.now() - hereCache.at < HERE_TTL &&
+    hereCache.lang === lang
+  ) {
     return hereCache.value
   }
-  const perm = await Location.getForegroundPermissionsAsync()
-  if (!perm.granted) {
-    const asked = await Location.requestForegroundPermissionsAsync()
-    if (!asked.granted) throw new Error('Location permission was not granted.')
-  }
   const pos =
-    (await Location.getLastKnownPositionAsync({ maxAge: HERE_TTL }).catch(() => null)) ??
-    (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }))
-  const coords = { latitude: pos.coords.latitude, longitude: pos.coords.longitude }
+    (await Location.getLastKnownPositionAsync({ maxAge: HERE_TTL }).catch(
+      () => null,
+    )) ??
+    (await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.Balanced,
+    }))
+  const coords = {
+    latitude: pos.coords.latitude,
+    longitude: pos.coords.longitude,
+  }
   const value = { ...coords, ...(await addressOf(coords, lang)) }
   hereCache = { at: Date.now(), lang, value }
   return value
@@ -169,7 +232,12 @@ export function summarizeForecast(series, lang = 'ja', now = new Date()) {
     const k = dayKey(d)
     if (k !== today && k !== tomorrow) continue
     const temp = s.data?.instant?.details?.air_temperature
-    const day = (days[k] ??= { min: Infinity, max: -Infinity, rain: 0, codes: {} })
+    const day = (days[k] ??= {
+      min: Infinity,
+      max: -Infinity,
+      rain: 0,
+      codes: {},
+    })
     if (typeof temp === 'number') {
       day.min = Math.min(day.min, temp)
       day.max = Math.max(day.max, temp)
@@ -188,11 +256,18 @@ export function summarizeForecast(series, lang = 'ja', now = new Date()) {
   const dayOut = (k) => {
     const d = days[k]
     if (!d || d.min === Infinity) return null
-    const sky = Object.entries(d.codes).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
-    return { sky, min: Math.round(d.min), max: Math.round(d.max), rainMm: Math.round(d.rain * 10) / 10 }
+    const sky =
+      Object.entries(d.codes).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+    return {
+      sky,
+      min: Math.round(d.min),
+      max: Math.round(d.max),
+      rainMm: Math.round(d.rain * 10) / 10,
+    }
   }
   const nowSky =
-    first.next_1_hours?.summary?.symbol_code ?? first.next_6_hours?.summary?.symbol_code
+    first.next_1_hours?.summary?.symbol_code ??
+    first.next_6_hours?.summary?.symbol_code
   return {
     now: {
       sky: skyText(nowSky, lang),
@@ -205,7 +280,10 @@ export function summarizeForecast(series, lang = 'ja', now = new Date()) {
   }
 }
 
-export async function getWeather({ latitude, longitude }, { lang = 'ja' } = {}) {
+export async function getWeather(
+  { latitude, longitude },
+  { lang = 'ja' } = {},
+) {
   // MET Norway は小数 4 桁までを求めている（それ以上はキャッシュが効かず断られることがある）
   const lat = latitude.toFixed(4)
   const lon = longitude.toFixed(4)
@@ -226,7 +304,11 @@ export async function getWeather({ latitude, longitude }, { lang = 'ja' } = {}) 
 
 // 画面に出す一行（例: 12℃ 晴れ）
 export const weatherShort = (w) =>
-  w?.now ? [Number.isFinite(w.now.temp) ? `${w.now.temp}℃` : null, w.now.sky].filter(Boolean).join(' ') : ''
+  w?.now
+    ? [Number.isFinite(w.now.temp) ? `${w.now.temp}℃` : null, w.now.sky]
+        .filter(Boolean)
+        .join(' ')
+    : ''
 
 // 傘が要るか。1 mm 未満の雨は「要らない」とみなす
 const RAINY = /rain|showers|sleet|snow|thunder|雨|雪|みぞれ/
@@ -237,12 +319,26 @@ const needsUmbrella = (d) => !!d && (d.rainMm >= 1 || RAINY.test(d.sky ?? ''))
 export function weatherText(w, area) {
   if (!w) return ''
   const umbrella = (label, d) =>
-    d ? `- Umbrella ${label}: ${needsUmbrella(d) ? 'yes, rain is expected' : 'not needed, no rain expected'}` : null
+    d
+      ? `- Umbrella ${label}: ${
+          needsUmbrella(d)
+            ? 'yes, rain is expected'
+            : 'not needed, no rain expected'
+        }`
+      : null
   const day = (label, d) =>
-    d ? `${label}: ${d.sky ?? 'unknown'}, ${d.min}°C to ${d.max}°C, rain ${d.rainMm} mm` : null
+    d
+      ? `${label}: ${d.sky ?? 'unknown'}, ${d.min}°C to ${d.max}°C, rain ${
+          d.rainMm
+        } mm`
+      : null
   return [
-    area ? `Weather in ${area} (forecast by ${WEATHER_CREDIT}):` : `Weather (forecast by ${WEATHER_CREDIT}):`,
-    `- Now: ${w.now.sky ?? 'unknown'}, ${w.now.temp}°C${w.now.wind != null ? `, wind ${w.now.wind} m/s` : ''}`,
+    area
+      ? `Weather in ${area} (forecast by ${WEATHER_CREDIT}):`
+      : `Weather (forecast by ${WEATHER_CREDIT}):`,
+    `- Now: ${w.now.sky ?? 'unknown'}, ${w.now.temp}°C${
+      w.now.wind != null ? `, wind ${w.now.wind} m/s` : ''
+    }`,
     day('- Rest of today', w.today),
     day('- Tomorrow', w.tomorrow),
     umbrella('today', w.today),
@@ -253,7 +349,10 @@ export function weatherText(w, area) {
 }
 
 // ---- 近くの名所（Wikipedia の位置検索） ----
-export async function nearbyPlaces({ latitude, longitude }, { lang = 'ja', radius = 1000, limit = 8 } = {}) {
+export async function nearbyPlaces(
+  { latitude, longitude },
+  { lang = 'ja', radius = 1000, limit = 8 } = {},
+) {
   const q = new URLSearchParams({
     action: 'query',
     list: 'geosearch',
@@ -325,17 +424,23 @@ export async function getContext({
         'For questions about places nearby, pick only from this list. Never name places that are not in it.',
       ].join('\n')
     : nearby
-      ? 'Wikipedia lists no places within 1 km of the user. Say so if asked about places nearby.'
-      : null
+    ? 'Wikipedia lists no places within 1 km of the user. Say so if asked about places nearby.'
+    : null
   const system = [
     'Facts about the user right now (use them only when the question needs them):',
     `- Local date and time: ${localTimeText(lang)}`,
-    here.area ? `- The user is in ${here.area}${here.country ? `, ${here.country}` : ''}.` : null,
+    here.area
+      ? `- The user is in ${here.area}${
+          here.country ? `, ${here.country}` : ''
+        }.`
+      : null,
     weather ? weatherText(weather) : null,
     nearbyText,
     // 英語の指示に引かれて別の言語で答えたり、データを丸ごと書き写したりしないように
     'Do not copy this list into your answer. Answer the question in a few natural sentences.',
-    lang === 'ja' ? 'Always reply in Japanese (日本語で答える).' : 'Always reply in English.',
+    lang === 'ja'
+      ? 'Always reply in Japanese (日本語で答える).'
+      : 'Always reply in English.',
   ]
     .filter(Boolean)
     .join('\n')
@@ -347,6 +452,8 @@ export async function getContext({
 export async function contextFor(text, { lang = 'ja', nearby = false } = {}) {
   const needs = placeNeeds(text)
   if (!needs) return null
+  // 設定で位置を許可していなければ、調べずに「オフ」とだけ返す
+  if (!(await locationAllowed())) return { error: 'off', off: true, needs }
   try {
     const c = await getContext({
       lang,

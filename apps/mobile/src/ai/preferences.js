@@ -16,12 +16,16 @@ async function load() {
   return cache
 }
 
+// 返り値の 3 つ目は、自分で選んだことがあるか（ないときは fallbackId を返している）
 export function useSelectedModelId(genre, fallbackId) {
   const [id, setId] = useState(cache?.[genre] ?? null)
+  const [chosen, setChosen] = useState(cache?.[genre] != null)
   useEffect(() => {
     let alive = true
     load().then((c) => {
-      if (alive) setId(c[genre] ?? fallbackId ?? null)
+      if (!alive) return
+      setId(c[genre] ?? fallbackId ?? null)
+      setChosen(c[genre] != null)
     })
     return () => {
       alive = false
@@ -30,11 +34,12 @@ export function useSelectedModelId(genre, fallbackId) {
   const select = useCallback(
     async (nextId) => {
       setId(nextId)
+      setChosen(true)
       const c = await load()
       cache = { ...c, [genre]: nextId }
       AsyncStorage.setItem(KEY, JSON.stringify(cache)).catch(() => {})
     },
     [genre],
   )
-  return [id, select]
+  return [id, select, chosen]
 }

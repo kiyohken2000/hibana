@@ -9,6 +9,7 @@ import {
 } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { colors } from '../../theme'
+import Mascot from '../Mascot'
 import { fmtBytes, modelSize } from '../../ai/catalogView'
 import { canRunOnDevice } from '../../ai/llama/models'
 import { pauseDownload, startDownload } from '../../ai/modelManager'
@@ -31,6 +32,7 @@ export default function ModelGate({ model, status, llm }) {
     const fit = canRunOnDevice(model)
     return (
       <View style={styles.box}>
+        {downloading && <Mascot mood="work" size={72} style={styles.mascot} />}
         <Text style={styles.text}>
           {downloading
             ? t('gate.downloading', {
@@ -81,8 +83,9 @@ export default function ModelGate({ model, status, llm }) {
 
   if (llm?.error) {
     return (
-      <View style={styles.box}>
-        <Text style={styles.warn}>
+      <View style={[styles.box, styles.row]}>
+        <Mascot mood="error" size={56} />
+        <Text style={[styles.warn, styles.flex]}>
           {t('gate.loadFailed', {
             error: llm.error?.message ?? String(llm.error),
           })}
@@ -94,7 +97,7 @@ export default function ModelGate({ model, status, llm }) {
     return (
       <View style={[styles.box, styles.row]}>
         <ActivityIndicator color={colors.purple} />
-        <Text style={styles.text}>
+        <Text style={[styles.text, styles.flex]}>
           {t('gate.loading', { name: model.displayName })}
         </Text>
       </View>
@@ -113,6 +116,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  flex: { flex: 1 },
+  mascot: { alignSelf: 'center' },
   text: { fontSize: 14, color: colors.black, paddingHorizontal: 2 },
   hint: { fontSize: 12, color: colors.grayPrimary, paddingHorizontal: 2 },
   warn: { fontSize: 13, color: colors.redSecondary },

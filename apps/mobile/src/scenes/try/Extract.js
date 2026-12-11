@@ -17,6 +17,7 @@ import { Asset } from 'expo-asset'
 import * as FileSystem from 'expo-file-system/legacy'
 import * as Sharing from 'expo-sharing'
 import ScreenTemplate from '../../components/ScreenTemplate'
+import ReplyAvatar from '../../components/ai/ReplyAvatar'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import MetricsBar from '../../components/ai/MetricsBar'
@@ -64,12 +65,16 @@ function Result({ kind, data }) {
         <View style={styles.table}>
           {arr(data.items).map((it, i) => (
             <View key={i} style={styles.tr}>
-              <Text style={[styles.td, styles.grow]}>{String(it?.name ?? '')}</Text>
+              <Text style={[styles.td, styles.grow]}>
+                {String(it?.name ?? '')}
+              </Text>
               <Text style={styles.td}>{yen(it?.price)}</Text>
             </View>
           ))}
           <View style={[styles.tr, styles.trTotal]}>
-            <Text style={[styles.td, styles.grow, styles.bold]}>{f('total')}</Text>
+            <Text style={[styles.td, styles.grow, styles.bold]}>
+              {f('total')}
+            </Text>
             <Text style={[styles.td, styles.bold]}>{yen(data.total)}</Text>
           </View>
         </View>
@@ -157,7 +162,11 @@ export default function Extract() {
   useEffect(() => {
     // 読み取りは決まった答えがよいので、ばらつきを抑える
     llm.configure({
-      generationConfig: { enableThinking: false, maxNewTokens: 768, temperature: 0.1 },
+      generationConfig: {
+        enableThinking: false,
+        maxNewTokens: 768,
+        temperature: 0.1,
+      },
     })
   }, [llm.configure]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -231,7 +240,9 @@ export default function Extract() {
 
   const shareCsv = async () => {
     try {
-      const path = `${FileSystem.cacheDirectory}hibana-${kind}-${Date.now()}.csv`
+      const path = `${
+        FileSystem.cacheDirectory
+      }hibana-${kind}-${Date.now()}.csv`
       // Excel で文字化けしないように BOM を付ける
       await FileSystem.writeAsStringAsync(path, `﻿${csv}`)
       await Sharing.shareAsync(path, {
@@ -247,17 +258,25 @@ export default function Extract() {
 
   return (
     <ScreenTemplate edges={['right', 'left']}>
-      <ModelPicker models={models} model={model} onSelect={select} status={status} />
+      <ModelPicker
+        models={models}
+        model={model}
+        onSelect={select}
+        status={status}
+      />
       <ModelGate model={model} status={status} llm={llm} />
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={styles.scroll}
         onContentSizeChange={() =>
-          (streaming || data) && scrollRef.current?.scrollToEnd({ animated: true })
+          (streaming || data) &&
+          scrollRef.current?.scrollToEnd({ animated: true })
         }
       >
         <Text style={styles.lead}>{t('extract.lead')}</Text>
-        {llm.isReady && !visionOk && <Text style={styles.warn}>{t('vision.noVision')}</Text>}
+        {llm.isReady && !visionOk && (
+          <Text style={styles.warn}>{t('vision.noVision')}</Text>
+        )}
 
         <Text style={styles.section}>{t('extract.samples')}</Text>
         <View style={styles.samples}>
@@ -273,7 +292,11 @@ export default function Extract() {
                 pressed && styles.pressed,
               ]}
             >
-              <Image source={tp.sample} style={styles.thumb} resizeMode="cover" />
+              <Image
+                source={tp.sample}
+                style={styles.thumb}
+                resizeMode="cover"
+              />
               <Text style={styles.sampleText}>
                 {tp.icon} {t(`extract.kinds.${tp.key}`)}
               </Text>
@@ -293,27 +316,44 @@ export default function Extract() {
               }}
               style={[styles.chip, kind === tp.key && styles.chipOn]}
             >
-              <Text style={[styles.chipText, kind === tp.key && styles.chipTextOn]}>
+              <Text
+                style={[styles.chipText, kind === tp.key && styles.chipTextOn]}
+              >
                 {tp.icon} {t(`extract.kinds.${tp.key}`)}
               </Text>
             </Pressable>
           ))}
         </View>
         <View style={styles.row}>
-          <Pressable testID="extract-library" onPress={() => choose('library')} style={styles.secondary}>
+          <Pressable
+            testID="extract-library"
+            onPress={() => choose('library')}
+            style={styles.secondary}
+          >
             <Text style={styles.secondaryText}>{t('vision.library')}</Text>
           </Pressable>
-          <Pressable testID="extract-camera" onPress={() => choose('camera')} style={styles.secondary}>
+          <Pressable
+            testID="extract-camera"
+            onPress={() => choose('camera')}
+            style={styles.secondary}
+          >
             <Text style={styles.secondaryText}>{t('vision.camera')}</Text>
           </Pressable>
         </View>
 
         {image && (
-          <Image source={image.display} style={styles.image} resizeMode="contain" />
+          <Image
+            source={image.display}
+            style={styles.image}
+            resizeMode="contain"
+          />
         )}
         {image &&
           (llm.isGenerating ? (
-            <Pressable onPress={llm.interrupt} style={[styles.primary, styles.stop]}>
+            <Pressable
+              onPress={llm.interrupt}
+              style={[styles.primary, styles.stop]}
+            >
               <Text style={styles.primaryText}>{t('common.stop')}</Text>
             </Pressable>
           ) : (
@@ -329,6 +369,12 @@ export default function Extract() {
             </Pressable>
           ))}
 
+        {(llm.isGenerating || !!data || !!error) && (
+          <ReplyAvatar
+            active={llm.isGenerating}
+            failed={!!error && !llm.isGenerating}
+          />
+        )}
         {llm.isGenerating && (
           <View style={styles.box} testID="extract-reading">
             <View style={styles.thinkingRow}>
@@ -355,7 +401,10 @@ export default function Extract() {
             ) : (
               <>
                 <Result kind={kind} data={data} />
-                <Pressable onPress={() => setShowJson((v) => !v)} testID="extract-json-toggle">
+                <Pressable
+                  onPress={() => setShowJson((v) => !v)}
+                  testID="extract-json-toggle"
+                >
                   <Text style={styles.link}>
                     {showJson ? t('extract.hideJson') : t('extract.showJson')}
                   </Text>
@@ -371,7 +420,10 @@ export default function Extract() {
                       <Text style={styles.link}>{t('extract.shareCsv')}</Text>
                     </Pressable>
                   )}
-                  <CopyButton testID="extract-copy" text={JSON.stringify(data, null, 2)} />
+                  <CopyButton
+                    testID="extract-copy"
+                    text={JSON.stringify(data, null, 2)}
+                  />
                   <ReportButton
                     testID="extract-report"
                     getReport={() => ({
@@ -399,7 +451,12 @@ export default function Extract() {
 const styles = StyleSheet.create({
   scroll: { padding: 12, gap: 10, paddingBottom: 32 },
   lead: { fontSize: 13, color: colors.grayPrimary, lineHeight: 19 },
-  section: { fontSize: 13, fontWeight: '700', color: colors.black, marginTop: 4 },
+  section: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.black,
+    marginTop: 4,
+  },
   samples: { flexDirection: 'row', gap: 8 },
   sample: {
     flex: 1,
@@ -452,7 +509,12 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.35 },
   pressed: { opacity: 0.6 },
   warn: { color: colors.redSecondary, fontSize: 13 },
-  box: { borderRadius: 12, backgroundColor: colors.lightGrayPurple, padding: 12, gap: 8 },
+  box: {
+    borderRadius: 12,
+    backgroundColor: colors.lightGrayPurple,
+    padding: 12,
+    gap: 8,
+  },
   thinkingRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   thinkingText: { fontSize: 14, color: colors.grayPrimary },
   json: { fontFamily: 'Menlo', fontSize: 12, color: colors.black },
@@ -461,7 +523,11 @@ const styles = StyleSheet.create({
   fieldValue: { flex: 1, fontSize: 15, color: colors.black },
   resultTitle: { fontSize: 16, fontWeight: '700', marginBottom: 6 },
   listItem: { fontSize: 15, lineHeight: 26, color: colors.black },
-  table: { marginTop: 6, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.grayThird },
+  table: {
+    marginTop: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.grayThird,
+  },
   tr: {
     flexDirection: 'row',
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -469,7 +535,12 @@ const styles = StyleSheet.create({
   },
   trHead: { backgroundColor: colors.graySixth },
   trTotal: { borderBottomWidth: 0 },
-  td: { fontSize: 14, paddingVertical: 6, paddingHorizontal: 4, color: colors.black },
+  td: {
+    fontSize: 14,
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+    color: colors.black,
+  },
   cell: { minWidth: 90 },
   grow: { flex: 1 },
   bold: { fontWeight: '700' },

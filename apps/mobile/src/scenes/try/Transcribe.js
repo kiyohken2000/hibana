@@ -18,6 +18,7 @@ import {
 } from 'expo-audio'
 import { useKeepAwake } from 'expo-keep-awake'
 import ScreenTemplate from '../../components/ScreenTemplate'
+import ReplyAvatar from '../../components/ai/ReplyAvatar'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
 import MetricsBar from '../../components/ai/MetricsBar'
@@ -283,6 +284,9 @@ export default function Transcribe() {
           </Text>
         </Pressable>
 
+        {(!!result || busy) && phase !== 'recording' && (
+          <ReplyAvatar active={busy} />
+        )}
         {(!!result || busy) && phase !== 'recording' && (
           <View style={styles.resultCard} testID="transcribe-result">
             {!!result?.reference && (

@@ -448,7 +448,8 @@
         "en": "Sentence embeddings (1024 dims).",
         "ja": "文の埋め込み（1024 次元）。"
       },
-      "priority": "early"
+      "priority": "early",
+      "hidden": "No screen uses it yet."
     },
     {
       "id": "qwen3.5-35b-a3b-q4km",
@@ -773,7 +774,8 @@
       "note": {
         "en": "Turns words into app actions.",
         "ja": "言葉をアプリの操作に変える。"
-      }
+      },
+      "hidden": "No screen uses it yet."
     },
     {
       "id": "shieldgemma-2b-q4k",
@@ -812,7 +814,8 @@
         "ja": "写真やメモを意味で探す。"
       },
       "runtime": "embedding",
-      "licenseOverride": "gemma"
+      "licenseOverride": "gemma",
+      "hidden": "No screen uses it yet."
     },
     {
       "id": "whisper-tiny",
