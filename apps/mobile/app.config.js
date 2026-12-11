@@ -99,6 +99,11 @@ module.exports = ({ config }) => ({
         './assets/images/icon/hibana-adaptive-monochrome-1024.png',
     },
     permissions: ['VIBRATE', 'CAMERA', 'RECORD_AUDIO', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'],
+    // background-downloader が足す権限。Android 14 以上では UIDT ジョブ（RUN_USER_INITIATED_JOBS）で
+    // ダウンロードし、フォアグラウンド サービスは UIDT が使えないときの予備でしかない。
+    // Android 13 以下にはこの権限自体がないので、外しても動きは変わらない。
+    // 残すと Play Console でフォアグラウンド サービスの申告（動画つき）を求められる。
+    blockedPermissions: ['android.permission.FOREGROUND_SERVICE_DATA_SYNC'],
   },
   plugins: [
     'expo-font',
