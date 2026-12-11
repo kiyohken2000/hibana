@@ -2,6 +2,8 @@
 import { useEffect } from 'react'
 import { lang } from './i18n'
 import Home from './pages/Home'
+import Privacy from './pages/Privacy'
+import Terms from './pages/Terms'
 import Rankings from './pages/Rankings'
 import Result from './pages/Result'
 
@@ -13,5 +15,7 @@ export default function App() {
   const m = path.match(/^\/r\/([0-9a-f]{16})$/)
   if (m) return <Result id={m[1]} />
   if (path === '/rankings') return <Rankings />
+  if (path === '/privacy') return <Privacy />
+  if (path === '/terms') return <Terms />
   return <Home />
 }

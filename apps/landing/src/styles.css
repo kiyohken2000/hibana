@@ -66,3 +66,52 @@ a { color: #ffb74d; }
 .linkish { background: none; border: none; padding: 0; color: #e8eaf6; font: inherit; cursor: pointer; text-align: left; }
 .linkish:hover { color: #ffb74d; text-decoration: underline; }
 .check { display: inline-flex; gap: 6px; align-items: center; font-size: 0.85rem; color: #c5cae9; cursor: pointer; }
+
+/* トップ（ランディングページ） */
+.hero { max-width: 720px; margin: 0 auto; padding: 72px 24px 40px; text-align: center; line-height: 1.7; }
+.heroLead { color: #c5cae9; }
+.storeBadges { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; margin: 24px 0 8px; }
+.storeBadge { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.storeBadge img { height: 52px; width: auto; display: block; }
+.storeBadge.pending img { opacity: 0.4; filter: grayscale(1); }
+.pendingLabel { font-size: 0.75rem; color: #9fa8da; }
+.trust { max-width: 960px; margin: 0 auto; padding: 8px 20px 48px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.trustItem { background: #0b1238; border: 1px solid #1a237e; border-radius: 16px; padding: 16px 20px; display: flex; flex-direction: column; gap: 4px; text-align: center; }
+.trustIcon { font-size: 1.8rem; }
+.feature { padding: 56px 20px; }
+.feature.alt { background: #050c30; }
+.featureInner { max-width: 1040px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 32px; align-items: center; }
+.feature.alt .featureText { order: 2; }
+.featureText h2 { font-size: 1.6rem; margin: 4px 0 12px; line-height: 1.35; }
+.featureText p { color: #c5cae9; line-height: 1.8; }
+.featureText ul { padding-left: 1.2em; line-height: 1.8; }
+.eyebrow { color: #ffb74d; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; }
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 200px)); gap: 16px; justify-content: center; }
+.shot { margin: 0; text-align: center; }
+.shot img { width: 100%; border-radius: 20px; border: 1px solid #1a237e; display: block; }
+.shot figcaption { font-size: 0.8rem; color: #9fa8da; margin-top: 6px; }
+.shotMissing { aspect-ratio: 9 / 19.5; border: 2px dashed #3949ab; border-radius: 20px; display: flex; align-items: center; justify-content: center; flex-direction: column; font-size: 0.75rem; color: #9fa8da; padding: 8px; }
+.mascot { padding: 64px 20px; text-align: center; }
+.mascotInner { max-width: 720px; margin: 0 auto; }
+.mascotImg { border-radius: 50%; background: #fff; }
+.mascot h3 { margin-top: 32px; }
+.stickers { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 16px 0 20px; }
+.stickers img { width: 112px; height: auto; background: #fff; border-radius: 12px; padding: 4px; }
+.cta { display: inline-block; background: #06c755; color: #fff; font-weight: 700; padding: 10px 24px; border-radius: 999px; text-decoration: none; }
+.download { padding: 56px 20px; text-align: center; background: #050c30; }
+.bmc img { height: 48px; width: auto; margin-top: 16px; }
+.siteFooter { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; padding: 32px 20px 48px; font-size: 0.85rem; margin-top: 0; }
+.prose { max-width: 760px; margin: 0 auto; padding: 40px 20px 24px; line-height: 1.85; }
+.prose h1 { font-size: 1.9rem; margin: 16px 0 4px; }
+.prose h2 { font-size: 1.2rem; margin-top: 32px; }
+.prose h3 { font-size: 1rem; margin: 20px 0 4px; color: #ffb74d; }
+.prose p, .prose li { color: #c5cae9; }
+.prose .meta { color: #9fa8da; font-size: 0.85rem; }
+@media (max-width: 760px) {
+  .featureInner { grid-template-columns: minmax(0, 1fr); }
+  .feature.alt .featureText { order: 0; }
+  .shots { grid-template-columns: repeat(2, minmax(0, 180px)); }
+}
+.shotButton { display: block; width: 100%; padding: 0; border: none; background: none; cursor: zoom-in; }
+.lightbox { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, 0.9); display: flex; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
+.lightbox img { max-width: 90vw; max-height: 90vh; object-fit: contain; border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
