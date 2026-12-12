@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-12T12:52:40.502Z",
+  "generatedAt": "2026-12-12T16:45:08.633Z",
   "presets": [
     {
       "key": "ume",
@@ -780,6 +780,39 @@
           "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
           "bytes": 11520258240,
           "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        }
+      ]
+    },
+    {
+      "id": "qwen4-35b-a3b-gsq-rco-iq2s",
+      "agent": true,
+      "displayName": "Qwen4 35B-A3B GSQ-RCO",
+      "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+      "genre": "text",
+      "moe": true,
+      "minRamGB": 8,
+      "note": {
+        "en": "Qwen4 35B-A3B at 2.75 bits (IST Austria GSQ-RCO). 13.4 GB model + 21.8 GB n-gram table read from flash. ~35 GB.",
+        "ja": "Qwen4 35B-A3B を 2.75 ビットにしたもの（IST Austria の GSQ-RCO）。本体 13.4GB と、フラッシュから読む n-gram 表 21.8GB。約 35GB。"
+      },
+      "priority": "first",
+      "engine": "llama.rn",
+      "license": "apache-2.0",
+      "revision": "5ad37d0645bfce69cab202c1077fad1243e25bed",
+      "files": [
+        {
+          "role": "model",
+          "name": "Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf",
+          "url": "https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/resolve/5ad37d0645bfce69cab202c1077fad1243e25bed/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf",
+          "bytes": 13386391840,
+          "sha256": "d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11"
+        },
+        {
+          "role": "model",
+          "name": "Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00002-of-00002.gguf",
+          "url": "https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/resolve/5ad37d0645bfce69cab202c1077fad1243e25bed/ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf",
+          "bytes": 21760487616,
+          "sha256": "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e"
         }
       ]
     },

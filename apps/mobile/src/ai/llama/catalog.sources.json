@@ -622,6 +622,31 @@
       "priority": "first"
     },
     {
+      "id": "qwen4-35b-a3b-gsq-rco-iq2s",
+      "agent": true,
+      "displayName": "Qwen4 35B-A3B GSQ-RCO",
+      "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf"
+        },
+        {
+          "role": "model",
+          "path": "ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf",
+          "as": "Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00002-of-00002.gguf"
+        }
+      ],
+      "genre": "text",
+      "moe": true,
+      "minRamGB": 8,
+      "note": {
+        "en": "Qwen4 35B-A3B at 2.75 bits (IST Austria GSQ-RCO). 13.4 GB model + 21.8 GB n-gram table read from flash. ~35 GB.",
+        "ja": "Qwen4 35B-A3B を 2.75 ビットにしたもの（IST Austria の GSQ-RCO）。本体 13.4GB と、フラッシュから読む n-gram 表 21.8GB。約 35GB。"
+      },
+      "priority": "first"
+    },
+    {
       "id": "smolvlm2-500m-q8",
       "displayName": "SmolVLM2 500M",
       "repo": "ggml-org/SmolVLM2-500M-Video-Instruct-GGUF",

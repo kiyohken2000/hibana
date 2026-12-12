@@ -14,6 +14,8 @@
 //   files[].path: '/' で終わるとフォルダの中身を全部入れる。exclude に書いた接頭辞のものは除く
 //   licenseOverride: モデルカードにライセンスがない、または 'other' で中身が別に書いてあるとき
 //   name: llama.rn はファイル名だけ。ほかのエンジンはフォルダ構成を保つためリポジトリの中のパスにする
+//   files[].as: 端末に保存するときの名前（llama.rn）。GSQ-RCO の Qwen4 のように、別名の n-gram 表を
+//     分割 GGUF の 2 つ目（…-00002-of-00002.gguf）として置かないと読めないもの
 //   files[].repo / files[].revision: 別のリポジトリのファイルを 1 つ混ぜるとき（Whisper に要る VAD など）。
 //     revision はタグで書き、そのコミットに固定する。name はそのリポジトリの中のパスの前に repo の名前を付ける
 
@@ -69,12 +71,12 @@ for (const src of sources.models) {
   const revision = keep && prev?.repo === src.repo && prev?.revisionTag === src.revision ? prev.revision : latest
   const tree = await filesAt(src.repo, revision)
   const excluded = (path) => (src.exclude ?? []).some((x) => path.startsWith(x))
-  const toFile = (role, path) => {
+  const toFile = (role, path, as) => {
     const entry = tree.get(path)
     if (!entry || entry.type !== 'file') throw new Error(`${src.id}: ${path} not found in ${src.repo}@${revision}`)
     return {
       role,
-      name: engine === 'llama.rn' ? path.split('/').pop() : path,
+      name: as ?? (engine === 'llama.rn' ? path.split('/').pop() : path),
       url: `${HF}/${src.repo}/resolve/${revision}/${path}`,
       bytes: entry.size,
       sha256: entry.lfs?.oid ?? null,
@@ -96,7 +98,7 @@ for (const src of sources.models) {
     })
   }
   files.unshift(...src.files.filter((f) => !f.repo).flatMap((f) => {
-    if (!f.path.endsWith('/')) return [toFile(f.role, f.path)]
+    if (!f.path.endsWith('/')) return [toFile(f.role, f.path, f.as)]
     const paths = [...tree.values()]
       .filter((e) => e.type === 'file' && e.path.startsWith(f.path) && !excluded(e.path))
       .map((e) => e.path)
