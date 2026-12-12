@@ -5,7 +5,8 @@
 // 上に用意した例を並べ、押すだけで始まるようにする（手入力をさせない）。
 // 例に合うモデルでなければ、そのモデルに切り替えてから始める。自分で問いを書く欄は下にたたんで置く。
 import React, { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useTranslation } from 'react-i18next'
 import { useIsFocused } from '@react-navigation/native'
 import { useKeepAwake } from 'expo-keep-awake'
@@ -269,7 +270,7 @@ export default function Decide() {
     <ScreenTemplate edges={['right', 'left']}>
       <ModelPicker models={models} model={model} onSelect={select} status={status} />
       <ModelGate model={model} status={status} llm={llm} />
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView bottomOffset={16} ref={scrollRef} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {!job && <Text style={styles.lead}>{t('decide.lead')}</Text>}
         {!!job && (
           <View style={styles.jobCard}>
@@ -400,7 +401,7 @@ export default function Decide() {
           </View>
         )}
         <AiNotice />
-      </ScrollView>
+      </KeyboardAwareScrollView>
       <MetricsBar
         loadMs={llm.loadMs}
         stats={{ ttftMs: avgMs }}

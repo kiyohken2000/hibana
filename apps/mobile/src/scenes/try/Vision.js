@@ -8,12 +8,12 @@ import {
   ActivityIndicator,
   Image,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useTranslation } from 'react-i18next'
 import { useIsFocused } from '@react-navigation/native'
 import { useKeepAwake } from 'expo-keep-awake'
@@ -193,7 +193,8 @@ export default function Vision() {
         status={status}
       />
       <ModelGate model={model} status={status} llm={llm} />
-      <ScrollView
+      <KeyboardAwareScrollView
+        bottomOffset={16}
         ref={scrollRef}
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
@@ -387,7 +388,7 @@ export default function Vision() {
           </View>
         )}
         {!!shown && <AiNotice />}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       <MetricsBar loadMs={llm.loadMs} stats={llm.lastStats} />
     </ScreenTemplate>
   )

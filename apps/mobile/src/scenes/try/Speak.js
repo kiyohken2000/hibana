@@ -4,12 +4,12 @@ import React, { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { Ionicons } from '@expo/vector-icons'
 import Toast from 'react-native-toast-message'
 import { useKeepAwake } from 'expo-keep-awake'
@@ -207,7 +207,8 @@ export default function Speak() {
         status={status}
       />
       <ModelGate model={model} status={status} llm={tts} />
-      <ScrollView
+      <KeyboardAwareScrollView
+        bottomOffset={16}
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
       >
@@ -464,7 +465,7 @@ export default function Speak() {
             </Pressable>
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       <MetricsBar
         loadMs={tts.loadMs}
         stats={result?.firstMs != null ? { ttftMs: result.firstMs } : null}

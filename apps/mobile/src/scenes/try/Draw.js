@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useTranslation } from 'react-i18next'
 import { useKeepAwake } from 'expo-keep-awake'
 import ScreenTemplate from '../../components/ScreenTemplate'
@@ -173,7 +174,8 @@ export default function Draw() {
         status={draw.status}
       />
       <ModelGate model={draw.model} status={draw.status} />
-      <ScrollView
+      <KeyboardAwareScrollView
+        bottomOffset={16}
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
       >
@@ -338,7 +340,7 @@ export default function Draw() {
             </Pressable>
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </ScreenTemplate>
   )
 }

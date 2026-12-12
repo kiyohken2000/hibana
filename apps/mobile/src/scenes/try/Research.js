@@ -5,12 +5,12 @@ import {
   ActivityIndicator,
   Linking,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useTranslation } from 'react-i18next'
 import { useIsFocused } from '@react-navigation/native'
 import { useKeepAwake } from 'expo-keep-awake'
@@ -231,7 +231,8 @@ export default function Research() {
   return (
     <ScreenTemplate edges={['right', 'left']}>
       {running && <KeepAwake />}
-      <ScrollView
+      <KeyboardAwareScrollView
+        bottomOffset={16}
         ref={scrollRef}
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
@@ -419,7 +420,7 @@ export default function Research() {
             </Pressable>
           )
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </ScreenTemplate>
   )
 }
