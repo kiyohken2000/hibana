@@ -607,7 +607,13 @@ export const TOOL_DEFS = {
         'Look up basic facts about a place, person, building or thing on Wikidata: population, area, height, length, elevation, dates (built, born, died), country, capital.',
       parameters: {
         type: 'object',
-        properties: { name: { type: 'string', description: 'One name, for example Tokyo Tower' } },
+        properties: {
+          name: {
+            type: 'string',
+            description:
+              "One name, written as in the user's question. Do not translate it. For example 東京スカイツリー, Tour Eiffel or Sydney Opera House",
+          },
+        },
         required: ['name'],
       },
     },
