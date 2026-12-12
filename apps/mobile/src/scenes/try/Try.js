@@ -27,10 +27,13 @@ export default function Try() {
   return (
     <ScreenTemplate>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>{t('screens.try.title')}</Text>
-        <View style={styles.leadRow}>
-          <Text style={[styles.lead, styles.leadText]}>{t('try.lead')}</Text>
-          <Mascot mood="hello" size={64} />
+        {/* 見出しと説明の右に、にもにゃんを上に寄せて出す */}
+        <View style={styles.header}>
+          <View style={styles.headerText}>
+            <Text style={styles.title}>{t('screens.try.title')}</Text>
+            <Text style={styles.lead}>{t('try.lead')}</Text>
+          </View>
+          <Mascot mood="hello" size={120} />
         </View>
         {TASKS.map((task) => {
           const ready = !!task.screen
@@ -61,9 +64,9 @@ export default function Try() {
 const styles = themed((colors) => StyleSheet.create({
   scroll: { paddingTop: 12, paddingBottom: 32, paddingHorizontal: 16 },
   title: { fontSize: fontSize.xxxLarge, fontWeight: '700', paddingHorizontal: 4 },
-  leadRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  leadText: { flex: 1 },
-  lead: { fontSize: 14, color: colors.grayPrimary, marginTop: 4, marginBottom: 16, paddingHorizontal: 4 },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 16 },
+  headerText: { flex: 1 },
+  lead: { fontSize: 14, color: colors.grayPrimary, marginTop: 4, paddingHorizontal: 4 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
