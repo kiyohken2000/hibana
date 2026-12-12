@@ -40,7 +40,7 @@ Here's what you can try:
 - **Decide**: give one question and many texts or photos, and get an answer for each at once, using Liquid AI's decision models LFM d1 2B (text) and d1-omni 600M (photos).
 - **Speak** and **Transcribe**: text to voice, voice to text.
 - **Draw** images from text.
-- **Research**: an agent that searches Wikipedia, reads pages, calculates and keeps going until it has an answer. You can see every tool it used.
+- **Research**: an agent that looks things up in Wikipedia, Wikidata, a dictionary, exchange rates, books and papers, calculates and keeps going until it has an answer. You can see every tool it used.
 
 ![Chat: the model checks the weather before it answers](article-images/chat.png)
 *Chat: the model checks the weather before it answers*
@@ -77,7 +77,7 @@ You can then submit a result and see how phones and models compare in the public
 
 Your text, photos and voice are never sent off the device for the AI. Once a model is downloaded, Hibana works in airplane mode. Try it: turning on airplane mode and watching the model still answer is the best way to feel what "local AI" means.
 
-The app only goes online when you ask it to: to download models, to search Wikipedia in Research, to check the weather, or to submit a result.
+The app only goes online when you ask it to: to download models, to look things up in Research, to check the weather, or to submit a result.
 
 ## Under the hood
 
@@ -99,12 +99,14 @@ Until recently, that loop needed a large model in the cloud. Each question calls
 
 Here is one run in the Anything chat. Asked how many Tokyo Towers tall Mount Fuji is, LFM d1 2B sent the question to research in 164 ms. Qwen3.5 4B then searched Wikipedia twice, read both articles, worked out 3775.56 / 333 and answered "about 11". That took five tool calls and about 40 seconds on the phone.
 
+Some questions skip d1. Exchange rates, word meanings, books, papers and "how many years since" can't be answered without a tool, so the same keywords that pick a research plan send them straight to research. Without that, d1-omni 600M sent "What does this word mean?" to translation and "Tell me Haruki Murakami's novels" to chat, where the model made answers up.
+
 ![Anything: d1 picks research, then the agent searches, reads, calculates and answers](article-images/anything-agent.png)
 *Anything: d1 picks research, then the agent searches, reads, calculates and answers*
 
 Why does it matter that this runs on the phone?
 
-- **The thinking stays on the device.** Only the search words, page addresses and, if you allow it, your location for the weather go out, never your question or the conversation, to any cloud AI.
+- **The thinking stays on the device.** Only the search words and names given to the tools, page addresses and, if you allow it, your location for the weather go out, never your question or the conversation, to any cloud AI.
 - **It costs nothing per step.** No API fees and no rate limits, however many times the model calls a tool.
 - **It points to private agents.** Give the same loop tools for your photos, calendar or files, and it can work with your data without sending it anywhere.
 
@@ -118,6 +120,25 @@ The tools are defined as JSON Schema, the same shape as OpenAI's, and passed to 
 
 I wanted a real web search tool, not just Wikipedia, but I couldn't ship one. Search APIs such as Brave Search or Tavily need an API key. A key inside an app can be extracted, and the source code is public. A server that holds the key and relays searches would work, but its cost grows with every user and it needs abuse protection, which is hard to carry for a free app with no ads. Key-free options, such as reading search result pages directly, return little and are against most search engines' terms. So Research uses the Wikipedia API, which needs no key and has clear rules. It can't look up today's news or a shop's hours, but if you paste a URL, the agent can read that page.
 
+### One source per kind of question
+
+Instead of one general search, I added free, keyless APIs that apps are allowed to use, each for one kind of question:
+
+- **Facts** such as population, height or dates come from **Wikidata**. A small model gets "height: 332.6 m" right far more often than when it has to dig the number out of 1,500 characters of an article.
+- **Exchange rates** come from **Frankfurter**, which serves the European Central Bank's reference rates.
+- **Word meanings** come from **Wiktionary**, cut down to the first language section.
+- **Books** come from **Open Library**. It often returns English titles, and a 1.7B model translated *Norwegian Wood* back into Japanese word by word, getting it wrong. For Japanese questions, the tool now swaps in the Japanese edition's title.
+- **Papers** come from **arXiv**.
+
+Two sources didn't make it. OpenAlex limits keyless searches, and a key can't go in a public repository. OpenStreetMap's Overpass API, for nearby shops, was down for more than 30 minutes on every public server I tried.
+
+Testing on the simulator with LFM3 1.7B showed that how the tools are handed over matters more than the tools themselves:
+
+- **Fewer tools.** With Wikipedia available next to the paper search, the model kept looking up names from a paper's references. With only the paper search, it answered after one call.
+- **Give today's date up front.** Asked how many years ago Tokyo Tower was completed, the model guessed "it is 2025 now" instead of calling the clock. Putting today's date in the system prompt fixed it.
+- **Label fields clearly.** Wikidata's "inception" means the start of construction for a building, so the model mixed up when Tokyo Tower was started and when it was finished. Labels such as "inception (founded, or construction started)" fixed it.
+- **Drop plans that are too hard.** I also tried a plan for "What are Hayao Miyazaki's best-known works?", where the model has to work out whether the works are books, films or music. After six rounds and five minutes it still got titles wrong, so I took it out.
+
 ### What I borrowed from OpenClaw and Hermes Agent
 
 Small models are not always reliable agents. They break JSON arguments, call the same tool again and again, or say "let me look that up" and stop. Two open-source (MIT) agent harnesses, [OpenClaw](https://github.com/openclaw/openclaw) and [Hermes Agent](https://github.com/NousResearch/hermes-agent), already handle these problems for large models. I ported the ideas, cut down for small models on a phone:
@@ -126,8 +147,8 @@ Small models are not always reliable agents. They break JSON arguments, call the
 - **Argument coercion and validation** (Hermes Agent): fix wrong argument names and types. If an argument is missing or the tool does not exist, don't run it; say what is needed instead.
 - **Loop detection** (Hermes Agent and OpenClaw): don't run the exact same call twice. The third time, tell the model to change course or answer. Replace a long result that is identical to an earlier one with a short "same as above".
 - **Context guard** (OpenClaw): when the 4,096-token context fills up, shorten the oldest tool results first, and say so in the text.
-- **Nudges** (Hermes Agent): if the model returns nothing, or only announces a plan, nudge it once to act. Warn it when only one tool call is left, and cut an answer that repeats itself.
-- **Skills and toolsets** (both): pick a short plan from the question's words, and give the model only the tools that plan needs. With fewer tools to choose from, a 2B model picks the wrong one much less often.
+- **Nudges** (Hermes Agent): if the model returns nothing, or only announces a plan, nudge it once to act. If a plan applies but the model answers from memory without calling a tool, tell it once to call the tool first, and drop the made-up answer. Warn it when only one tool call is left, and cut an answer that repeats itself.
+- **Skills and toolsets** (both): pick a short plan from the question's words, and give the model only the tools that plan needs. With fewer tools to choose from, a 2B model picks the wrong one much less often. When no plan matches, it still gets only the eight most common tools, not all of them.
 - **Safe web reading** (OpenClaw): remove hidden text from pages, mark page text as data rather than instructions, and only open URLs from the question or from a page already read.
 
 I left out what needs big models or servers, such as scheduled jobs, gateways and sub-agents. With these guards, models in the 2B to 9B range can usually finish a research task.
