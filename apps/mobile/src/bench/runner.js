@@ -19,7 +19,7 @@ import {
   SUSTAINED_MESSAGES,
   VLM_PROMPT,
 } from './fixtures'
-import { backendOf, npuDevices } from '../ai/llama/accelerator'
+import { backendOf, largeMoeParams, npuDevices } from '../ai/llama/accelerator'
 
 const now = () =>
   typeof performance !== 'undefined' && performance.now
@@ -73,6 +73,7 @@ export async function loadModel(model, options, onPhase) {
     n_gpu_layers: options.nGpuLayers,
     use_mmap: options.useMmap,
     ...npuDevices(),
+    ...largeMoeParams(model),
     ...options.extra,
   }
   if (options.nCpuMoe > 0) params.n_cpu_moe = options.nCpuMoe

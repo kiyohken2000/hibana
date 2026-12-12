@@ -17,6 +17,7 @@ const en = {
     live: 'Thinking… ({{count}} characters)',
     done: 'Thoughts ({{count}} characters)',
     cutOff: 'The model used up its output limit while thinking and did not reach an answer. You can read its thoughts above.',
+    noOutput: 'The model could not produce any output. This device may not have enough memory to run it.',
   },
   settings: {
     location: {

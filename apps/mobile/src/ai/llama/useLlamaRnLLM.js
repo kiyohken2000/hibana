@@ -18,7 +18,8 @@ import {
   modelPathFor,
   toNativePath,
 } from './download'
-import { npuDevices } from './accelerator'
+import { largeMoeParams, npuDevices } from './accelerator'
+import i18n from '../../i18n'
 
 const DEFAULT_N_CTX = 4096
 // ループに入ったモデルが止まらないときの上限
@@ -71,6 +72,7 @@ export function toInitParams(model, loadOptions = {}) {
     n_gpu_layers: 99,
     use_mmap: true,
     ...npuDevices(),
+    ...largeMoeParams(model),
     ...loadOptions,
   }
 }
@@ -254,6 +256,11 @@ export function useLlamaRnLLM({
           ? res?.content ?? (res?.reasoning_content ? '' : res?.text)
           : res?.text ?? res?.content
         const text = (raw ?? '').toString()
+        // GPU の計算が失敗すると、llama.rn はエラーにせず 1 トークンも作らずに終わる（大きすぎるモデルなど）
+        const produced = res?.timings?.predicted_n > 0 || text || res?.reasoning_content || res?.tool_calls?.length
+        if (!res?.interrupted && !produced) {
+          throw new Error(i18n.t('thinking.noOutput'))
+        }
         setResponse(text)
         setReasoning(res?.reasoning_content ?? '')
         if (!full) return text
