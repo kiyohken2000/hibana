@@ -150,7 +150,7 @@ export default function Rankings() {
             </thead>
             <tbody>
               {rows.map((r, i) => (
-                <tr key={`${r.modelId}-${r.deviceId}-${r.isDevice}`}>
+                <tr key={`${r.modelId}-${r.deviceId}-${r.isDevice}-${r.gpu}`}>
                   <td className="muted">{i + 1}</td>
                   <td>
                     <button className="linkish" onClick={() => set({ device: r.deviceId })}>
@@ -166,7 +166,7 @@ export default function Rankings() {
                     <button className="linkish" onClick={() => set({ model: r.modelId })}>
                       {r.modelName ?? r.modelId}
                     </button>
-                    <div className="sub">{[r.quant, r.runtime].filter(Boolean).join(' · ')}</div>
+                    <div className="sub">{[r.quant, r.runtime, r.gpu ? 'GPU' : 'CPU'].filter(Boolean).join(' · ')}</div>
                   </td>
                   <td className="num muted">{(r.versions ?? []).map((v) => `v${v}`).join(', ')}</td>
                   {cols.map(([label, key, fmt]) => (

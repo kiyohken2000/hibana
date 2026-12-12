@@ -1,5 +1,5 @@
 // GET /api/rankings?kind=standard|decision[&model=<id>][&device=<deviceId>][&latest=1][&real=1]
-// 機種とモデルの組ごとに、中央値を返す（最大値ではなく中央値。企画書の「不正と外れ値」）。
+// 機種とモデルの組ごとに（GPU で動いたか CPU かでも分けて）、中央値を返す（最大値ではなく中央値。企画書の「不正と外れ値」）。
 // 既定では、シミュレーターの結果も、違う版のベンチの結果もまぜる（シミュレーターは別の行になる）。
 // latest=1: その種類のいちばん新しい bench_version だけ。real=1: 実機の結果だけ。
 import { json } from './results/_shared'
@@ -45,7 +45,7 @@ export async function onRequestGet({ request, env }) {
     args.push(q.get('device'))
   }
   const { results } = await env.DB.prepare(
-    `SELECT bench_version, model_id, model_name, model_quant, device, device_id, ram_bytes, is_device, runtime, attested, verified,
+    `SELECT bench_version, model_id, model_name, model_quant, device, device_id, ram_bytes, is_device, runtime, gpu, attested, verified,
        ${METRICS[kind].join(', ')}
      FROM hibana_bench_results WHERE ${where.join(' AND ')} ORDER BY created_at DESC LIMIT ${MAX_ROWS}`,
   )
@@ -54,7 +54,7 @@ export async function onRequestGet({ request, env }) {
 
   const groups = new Map()
   for (const r of results) {
-    const key = `${r.model_id}\u0000${r.device_id}\u0000${r.is_device}`
+    const key = `${r.model_id}\u0000${r.device_id}\u0000${r.is_device}\u0000${r.gpu ? 1 : 0}`
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key).push(r)
   }
@@ -69,6 +69,7 @@ export async function onRequestGet({ request, env }) {
       ramBytes: first.ram_bytes,
       isDevice: !!first.is_device,
       runtime: first.runtime,
+      gpu: !!first.gpu,
       count: rs.length,
       verified: rs.filter((r) => r.verified).length,
       versions: [...new Set(rs.map((r) => r.bench_version))].sort((a, b) => a - b),
