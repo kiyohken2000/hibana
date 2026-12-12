@@ -30,6 +30,8 @@ const TEXT = {
     realOnly: 'Real phones only',
     version: 'Bench',
     simTag: 'simulator',
+    gpuNote:
+      'GPU / CPU: iPhones run on the GPU (Metal). On Android, only phones with Snapdragon 8 Gen 1 or newer (Adreno 700+) use the GPU; others run on the CPU. Simulators always use the CPU. GPU and CPU results for the same phone are listed as separate rows.',
     empty: 'No results yet. You can submit one from the Measure tab in the app.',
     loading: 'Loading…',
     notFound: 'This result was not found. It may have been withdrawn.',
@@ -89,6 +91,8 @@ const TEXT = {
     realOnly: '実機だけ',
     version: '版',
     simTag: 'シミュレーター',
+    gpuNote:
+      'GPU / CPU: iPhone は GPU（Metal）で動きます。Android で GPU が使えるのは Snapdragon 8 Gen 1 以降（Adreno 700 以降）だけで、それ以外の端末は CPU で動きます。シミュレーターはいつも CPU です。同じ機種でも GPU と CPU の結果は別の行にしています。',
     empty: 'まだ結果がありません。アプリの「測る」から登録できます。',
     loading: '読み込み中…',
     notFound: 'この結果は見つかりません。取り消された可能性があります。',

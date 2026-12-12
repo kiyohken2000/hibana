@@ -181,6 +181,7 @@ export default function Rankings() {
           </table>
         </div>
       )}
+      <p className="muted">{t('gpuNote')}</p>
     </main>
   )
 }
