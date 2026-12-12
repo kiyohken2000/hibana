@@ -155,7 +155,7 @@ export default function Result({ id }) {
               <dt>{t('app')}</dt>
               <dd>{r.app_version ?? t('unknown')}</dd>
               <dt>{t('gpu')}</dt>
-              <dd>{t(r.gpu ? 'on' : 'off')}</dd>
+              <dd>{['CPU', 'GPU', 'NPU'][Number(r.gpu) || 0]}</dd>
               <dt>{t('thermal')}</dt>
               <dd>{r.thermal_start ?? t('unknown')}</dd>
               <dt>{t('charging')}</dt>

@@ -57,6 +57,7 @@ export async function onRequestPost({ request, env }) {
     model: r.model,
     env: r.env,
     gpu: r.gpu,
+    backend: r.backend,
     reasonNoGPU: r.reasonNoGPU,
     loadMs: r.loadMs,
     short: r.short,
@@ -100,7 +101,8 @@ export async function onRequestPost({ request, env }) {
         str(r.env.runtime, 50),
         str(r.env.runtimeVersion, 100),
         str(r.env.appVersion, 50),
-        r.gpu ? 1 : 0,
+        // gpu の欄: 0 = CPU、1 = GPU、2 = NPU（Android の Hexagon。backend は新しいアプリだけが送る）
+        r.backend === 'npu' ? 2 : r.gpu ? 1 : 0,
         str(r.env.thermalAtStart, 50),
         r.env.chargingAtStart == null ? null : r.env.chargingAtStart ? 1 : 0,
         int(r.loadMs),

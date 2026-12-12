@@ -131,6 +131,7 @@ export async function runStandardBench(model, { sustained = false, onStep, onTic
       },
       env,
       gpu: !!loaded.gpu,
+      backend: loaded.backend,
       reasonNoGPU: loaded.reasonNoGPU ?? null,
       loadMs: Math.round(loaded.loadMs),
       short,

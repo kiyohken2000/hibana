@@ -19,6 +19,7 @@ import {
   SUSTAINED_MESSAGES,
   VLM_PROMPT,
 } from './fixtures'
+import { backendOf, npuDevices } from '../ai/llama/accelerator'
 
 const now = () =>
   typeof performance !== 'undefined' && performance.now
@@ -71,6 +72,7 @@ export async function loadModel(model, options, onPhase) {
     n_ctx: options.nCtx,
     n_gpu_layers: options.nGpuLayers,
     use_mmap: options.useMmap,
+    ...npuDevices(),
     ...options.extra,
   }
   if (options.nCpuMoe > 0) params.n_cpu_moe = options.nCpuMoe
@@ -102,6 +104,7 @@ export async function loadModel(model, options, onPhase) {
     progress,
     mmproj,
     gpu: ctx.gpu,
+    backend: backendOf(ctx),
     reasonNoGPU: ctx.reasonNoGPU,
     devices: ctx.devices,
     decision: ctx.model?.decision ?? null,

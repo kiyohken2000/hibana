@@ -1,5 +1,5 @@
 // GET /api/rankings?kind=standard|decision[&model=<id>][&device=<deviceId>][&latest=1][&real=1]
-// 機種とモデルの組ごとに（GPU で動いたか CPU かでも分けて）、中央値を返す（最大値ではなく中央値。企画書の「不正と外れ値」）。
+// 機種とモデルの組ごとに（GPU・CPU・NPU のどれで動いたかでも分けて）、中央値を返す（最大値ではなく中央値。企画書の「不正と外れ値」）。
 // 既定では、シミュレーターの結果も、違う版のベンチの結果もまぜる（シミュレーターは別の行になる）。
 // latest=1: その種類のいちばん新しい bench_version だけ。real=1: 実機の結果だけ。
 import { json } from './results/_shared'
@@ -17,6 +17,9 @@ const METRICS = {
   standard: ['tg_short', 'pp_long', 'tg_long', 'ttft_ms', 'load_ms', 'sustained_avg', 'retention', 'peak_memory'],
   decision: ['items_per_sec', 'accuracy', 'load_ms', 'peak_memory'],
 }
+
+// gpu の欄の値（0 = CPU、1 = GPU、2 = NPU）
+const BACKENDS = ['cpu', 'gpu', 'npu']
 
 export async function onRequestGet({ request, env }) {
   if (!env.DB) return json({ ok: false, error: 'D1 binding "DB" is missing' }, 500)
@@ -54,7 +57,7 @@ export async function onRequestGet({ request, env }) {
 
   const groups = new Map()
   for (const r of results) {
-    const key = `${r.model_id}\u0000${r.device_id}\u0000${r.is_device}\u0000${r.gpu ? 1 : 0}`
+    const key = `${r.model_id}\u0000${r.device_id}\u0000${r.is_device}\u0000${r.gpu ?? 0}`
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key).push(r)
   }
@@ -70,6 +73,7 @@ export async function onRequestGet({ request, env }) {
       isDevice: !!first.is_device,
       runtime: first.runtime,
       gpu: !!first.gpu,
+      backend: BACKENDS[first.gpu] ?? 'cpu',
       count: rs.length,
       verified: rs.filter((r) => r.verified).length,
       versions: [...new Set(rs.map((r) => r.bench_version))].sort((a, b) => a - b),

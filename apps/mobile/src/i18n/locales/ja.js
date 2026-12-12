@@ -79,6 +79,9 @@ const ja = {
       ram: 'メモリ',
       simulator: '（シミュレータ）',
       emulator: '（エミュレータ）',
+      npu: 'NPU を使う（試験的）',
+      npuHint:
+        'Snapdragon 8 Gen 1 以降の端末で、モデルを NPU（Hexagon）で動かします。次にモデルを読み込むときから効きます。速くならない、うまく動かないモデルもあります。NPU のない端末ではいつもどおり動きます。',
     },
     about: {
       title: 'このアプリについて',

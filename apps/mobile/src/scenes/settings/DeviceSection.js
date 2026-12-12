@@ -1,8 +1,9 @@
-// 設定の「この端末」: 機種名、OS、搭載メモリ。
+// 設定の「この端末」: 機種名、OS、搭載メモリ。Android では NPU を使うかの切り替えも（試験的）。
 import React from 'react'
-import { Platform, StyleSheet, Text, View } from 'react-native'
+import { Platform, StyleSheet, Switch, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { themed } from '../../theme'
+import { colors, themed } from '../../theme'
+import { NPU_SUPPORTED_PLATFORM, useNpuSetting } from '../../ai/llama/accelerator'
 import { getDeviceInfo } from '../../utils/deviceInfo'
 
 function Row({ label, value, first }) {
@@ -12,6 +13,25 @@ function Row({ label, value, first }) {
       <Text style={styles.value} numberOfLines={1} selectable>
         {value ?? '—'}
       </Text>
+    </View>
+  )
+}
+
+function NpuRow() {
+  const { t } = useTranslation()
+  const [on, setOn] = useNpuSetting()
+  return (
+    <View style={[styles.row, styles.divider]}>
+      <View style={styles.text}>
+        <Text style={styles.label}>{t('settings.device.npu')}</Text>
+        <Text style={styles.hint}>{t('settings.device.npuHint')}</Text>
+      </View>
+      <Switch
+        testID="settings-npu"
+        value={on}
+        onValueChange={setOn}
+        trackColor={{ true: colors.purple }}
+      />
     </View>
   )
 }
@@ -33,6 +53,7 @@ export default function DeviceSection() {
           label={t('settings.device.ram')}
           value={info.ramGB ? `${info.ramGB} GB` : null}
         />
+        {NPU_SUPPORTED_PLATFORM && <NpuRow />}
       </View>
     </View>
   )
@@ -65,4 +86,6 @@ const styles = themed((colors) => StyleSheet.create({
   },
   label: { fontSize: 15, color: colors.black },
   value: { fontSize: 15, color: colors.grayPrimary, flexShrink: 1 },
+  text: { flex: 1 },
+  hint: { fontSize: 12, color: colors.grayPrimary, marginTop: 4, lineHeight: 17 },
 }))

@@ -18,6 +18,7 @@ import {
   modelPathFor,
   toNativePath,
 } from './download'
+import { npuDevices } from './accelerator'
 
 const DEFAULT_N_CTX = 4096
 // ループに入ったモデルが止まらないときの上限
@@ -69,6 +70,7 @@ export function toInitParams(model, loadOptions = {}) {
     n_ctx: model.nCtx ?? DEFAULT_N_CTX,
     n_gpu_layers: 99,
     use_mmap: true,
+    ...npuDevices(),
     ...loadOptions,
   }
 }

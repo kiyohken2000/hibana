@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { colors, themed } from '../../theme'
 import SubmitResult from './SubmitResult'
+import { backendLabel } from '../../ai/llama/accelerator'
 
 const fmtMs = (ms) =>
   ms == null
@@ -91,7 +92,7 @@ export default function BenchResultCard({ result, onChanged }) {
           {t('measure.result.itemsPerSec', { value: r.perSec ?? '—' })}
         </Text>
         <Text style={styles.sub}>
-          {date} · {r.gpu ? 'GPU' : 'CPU'} · {r.env.runtime}{' '}
+          {date} · {backendLabel(r)} · {r.env.runtime}{' '}
           {r.env.runtimeVersion.split(' ')[0]}
         </Text>
         <View style={styles.rows}>
@@ -113,7 +114,7 @@ export default function BenchResultCard({ result, onChanged }) {
         {fmtRate(r.short?.predictedPerSec)}
       </Text>
       <Text style={styles.sub}>
-        {date} · {r.gpu ? 'GPU' : 'CPU'} · {r.env.runtime}{' '}
+        {date} · {backendLabel(r)} · {r.env.runtime}{' '}
         {r.env.runtimeVersion.split(' ')[0]}
       </Text>
       <View style={styles.rows}>

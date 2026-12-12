@@ -79,6 +79,9 @@ const en = {
       ram: 'Memory',
       simulator: '(simulator)',
       emulator: '(emulator)',
+      npu: 'Use the NPU (experimental)',
+      npuHint:
+        'On phones with Snapdragon 8 Gen 1 or newer, runs models on the NPU (Hexagon). Takes effect the next time a model loads. Some models may not get faster or may not work. Phones without an NPU run as usual.',
     },
     about: {
       title: 'About this app',
