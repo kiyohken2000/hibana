@@ -105,6 +105,15 @@ export default function Home() {
   const [zoomed, setZoomed] = useState(null)
   return (
     <ZoomContext.Provider value={setZoomed}>
+      <nav className="topBar">
+        <a className="topBrand" href="/">
+          <img src="/icon.png" alt="" width="28" height="28" />
+          Hibana
+        </a>
+        <a className="topLink" href="/rankings">
+          {T.rankingsShort}
+        </a>
+      </nav>
       <header className="hero">
         <img className="icon" src="/icon.png" alt="" width="112" height="112" />
         <h1>Hibana</h1>
@@ -112,6 +121,9 @@ export default function Home() {
         <p className="heroLead">{T.lead}</p>
         <Badges />
         <p className="soon">{T.soon}</p>
+        <a className="heroRankings" href="/rankings">
+          {T.rankingsHero} →
+        </a>
       </header>
 
       <section className="trust">
