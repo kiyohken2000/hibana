@@ -40,7 +40,8 @@ export function useAnswerSettings() {
   const [value, setValue] = useState(current)
   useEffect(() => {
     let alive = true
-    load().then((v) => alive && setValue(v))
+    // 読み込みの結果は起動時のもの。そのあと変えた値もあるので、今の値を使う
+    load().then(() => alive && setValue(current))
     listeners.add(setValue)
     return () => {
       alive = false

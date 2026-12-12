@@ -219,6 +219,29 @@
       }
     },
     {
+      "id": "nanbeige4.3-3b-q4km",
+      "displayName": "Nanbeige4.3 3B",
+      "repo": "Nanbeige/Nanbeige4.3-3B-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "Nanbeige4.3-3B-Q4_K_M.gguf"
+        }
+      ],
+      "genre": "text",
+      "minRamGB": 8,
+      "sampling": {
+        "temperature": 0.6,
+        "top_p": 0.95
+      },
+      "note": {
+        "en": "Runs its layers twice (looped). Strong reasoning for its size; slower than it looks.",
+        "ja": "同じ層を 2 回まわす作り。サイズの割に推論が強いが、見た目より遅い。"
+      },
+      "priority": "first",
+      "thinking": true
+    },
+    {
       "id": "gemma4-e2b-it-q4km",
       "displayName": "Gemma 4 E2B",
       "repo": "unsloth/gemma-4-E2B-it-GGUF",

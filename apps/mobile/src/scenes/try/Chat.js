@@ -124,7 +124,8 @@ function Bubble({
   return (
     <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
       {thinking && (
-        <View testID="chat-thinking">
+        // 思考の行で吹き出しが広がっても、点は左に置く
+        <View testID="chat-thinking" style={styles.typingWrap}>
           <TypingIndicator
             dotColor={colors.grayPrimary}
             dotRadius={3.5}
@@ -552,6 +553,7 @@ const styles = themed((colors) => StyleSheet.create({
     marginTop: 4,
   },
   typing: { padding: 4 },
+  typingWrap: { alignSelf: 'flex-start' },
   flex: { flex: 1 },
   list: { padding: 12, gap: 8, flexGrow: 1 },
   empty: { textAlign: 'center', color: colors.grayPrimary, marginTop: 40 },

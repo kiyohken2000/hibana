@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-10T17:52:38.759Z",
+  "generatedAt": "2026-12-12T03:46:04.627Z",
   "models": [
     {
       "id": "qwen3-0.6b-q4km",
@@ -13,6 +13,13 @@
         "ja": "最小。端末でモデルが動くかの確認に。"
       },
       "priority": "first",
+      "thinking": true,
+      "thinkingSampling": {
+        "temperature": 0.6,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0
+      },
       "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "50968a4468ef4233ed78cd7c3de230dd1d61a56b",
@@ -24,14 +31,7 @@
           "bytes": 396705472,
           "sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
         }
-      ],
-      "thinking": true,
-      "thinkingSampling": {
-        "temperature": 0.6,
-        "top_p": 0.95,
-        "top_k": 20,
-        "min_p": 0
-      }
+      ]
     },
     {
       "id": "lfm2.5-1.2b-instruct-q4km",
@@ -107,6 +107,7 @@
         "ja": "LFM2.5 の次の世代。"
       },
       "priority": "first",
+      "thinking": "always",
       "engine": "llama.rn",
       "license": "lfm1.0",
       "revision": "cd0c74c575b5c416f3011b5b4c298077f26ca8c2",
@@ -118,8 +119,7 @@
           "bytes": 1099627808,
           "sha256": "3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4"
         }
-      ],
-      "thinking": "always"
+      ]
     },
     {
       "id": "gemma3-1b-it-q4km",
@@ -156,6 +156,14 @@
         "ja": "とても軽い Qwen。"
       },
       "priority": "first",
+      "thinking": true,
+      "thinkingSampling": {
+        "temperature": 1,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0,
+        "penalty_present": 1.5
+      },
       "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
@@ -167,15 +175,7 @@
           "bytes": 532517120,
           "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"
         }
-      ],
-      "thinking": true,
-      "thinkingSampling": {
-        "temperature": 1.0,
-        "top_p": 0.95,
-        "top_k": 20,
-        "min_p": 0,
-        "penalty_present": 1.5
-      }
+      ]
     },
     {
       "id": "qwen3.5-2b-q4km",
@@ -188,6 +188,14 @@
         "ja": "軽い Qwen。要約なら十分。"
       },
       "priority": "first",
+      "thinking": true,
+      "thinkingSampling": {
+        "temperature": 1,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0,
+        "penalty_present": 1.5
+      },
       "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
@@ -199,15 +207,7 @@
           "bytes": 1280835840,
           "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
         }
-      ],
-      "thinking": true,
-      "thinkingSampling": {
-        "temperature": 1.0,
-        "top_p": 0.95,
-        "top_k": 20,
-        "min_p": 0,
-        "penalty_present": 1.5
-      }
+      ]
     },
     {
       "id": "qwen3.5-4b-q4km",
@@ -220,6 +220,14 @@
         "ja": "高精度。8GB 以上の端末向け。"
       },
       "priority": "first",
+      "thinking": true,
+      "thinkingSampling": {
+        "temperature": 1,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0,
+        "penalty_present": 1.5
+      },
       "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "e87f176479d0855a907a41277aca2f8ee7a09523",
@@ -231,15 +239,7 @@
           "bytes": 2740937888,
           "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
         }
-      ],
-      "thinking": true,
-      "thinkingSampling": {
-        "temperature": 1.0,
-        "top_p": 0.95,
-        "top_k": 20,
-        "min_p": 0,
-        "penalty_present": 1.5
-      }
+      ]
     },
     {
       "id": "qwen3.5-9b-q4km",
@@ -252,6 +252,14 @@
         "ja": "この一覧で最大の dense モデル。12GB の端末向け。"
       },
       "priority": "first",
+      "thinking": true,
+      "thinkingSampling": {
+        "temperature": 1,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0,
+        "penalty_present": 1.5
+      },
       "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "3885219b6810b007914f3a7950a8d1b469d598a5",
@@ -263,15 +271,36 @@
           "bytes": 5680522464,
           "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
         }
-      ],
+      ]
+    },
+    {
+      "id": "nanbeige4.3-3b-q4km",
+      "displayName": "Nanbeige4.3 3B",
+      "repo": "Nanbeige/Nanbeige4.3-3B-GGUF",
+      "genre": "text",
+      "minRamGB": 8,
+      "sampling": {
+        "temperature": 0.6,
+        "top_p": 0.95
+      },
+      "note": {
+        "en": "Runs its layers twice (looped). Strong reasoning for its size; slower than it looks.",
+        "ja": "同じ層を 2 回まわす作り。サイズの割に推論が強いが、見た目より遅い。"
+      },
+      "priority": "first",
       "thinking": true,
-      "thinkingSampling": {
-        "temperature": 1.0,
-        "top_p": 0.95,
-        "top_k": 20,
-        "min_p": 0,
-        "penalty_present": 1.5
-      }
+      "engine": "llama.rn",
+      "license": "apache-2.0",
+      "revision": "fe50591c889c2beeb957f0bc39a9bec23783846f",
+      "files": [
+        {
+          "role": "model",
+          "name": "Nanbeige4.3-3B-Q4_K_M.gguf",
+          "url": "https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/resolve/fe50591c889c2beeb957f0bc39a9bec23783846f/Nanbeige4.3-3B-Q4_K_M.gguf",
+          "bytes": 2793675360,
+          "sha256": "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8"
+        }
+      ]
     },
     {
       "id": "gemma4-e2b-it-q4km",
@@ -293,6 +322,7 @@
         "ja": "画像を読める。Gemma 3 1B より賢い。"
       },
       "priority": "first",
+      "thinking": true,
       "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "0314792d7f1f7e229411f620751375812bb9faf2",
@@ -311,8 +341,7 @@
           "bytes": 985654080,
           "sha256": "140be8d7849741f88c50757d529b84373ee8e27052cc2236855b537f4a8215fa"
         }
-      ],
-      "thinking": true
+      ]
     },
     {
       "id": "gemma4-e4b-it-q4km",
@@ -334,6 +363,7 @@
         "ja": "画像を読める。大きいほうの Gemma 4。"
       },
       "priority": "first",
+      "thinking": true,
       "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
@@ -352,8 +382,7 @@
           "bytes": 990372672,
           "sha256": "ddf46c21d7078e95338cfc22306b19b276a29a5ad089023449dd54d4b6170a51"
         }
-      ],
-      "thinking": true
+      ]
     },
     {
       "id": "hy-mt2-1.8b-q4km",
@@ -627,6 +656,7 @@
         "ja": "文の埋め込み（1024 次元）。"
       },
       "priority": "early",
+      "hidden": "No screen uses it yet.",
       "engine": "llama.rn",
       "license": "mit",
       "revision": "2d48f1737679ad900d5c26c5aad5410e9c70fdca",
@@ -638,8 +668,7 @@
           "bytes": 437778496,
           "sha256": "6d39681b26c61279ac1f82db35a04a05009e94c415b51c858ff571489a82fc06"
         }
-      ],
-      "hidden": "No screen uses it yet."
+      ]
     },
     {
       "id": "qwen3.5-35b-a3b-q4km",
@@ -653,6 +682,14 @@
         "ja": "35B の MoE（動くのは 3B 分）。重みをフラッシュから読む。約 22GB。"
       },
       "priority": "first",
+      "thinking": true,
+      "thinkingSampling": {
+        "temperature": 1,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0,
+        "penalty_present": 1.5
+      },
       "engine": "llama.rn",
       "license": "apache-2.0",
       "revision": "bc014a17be43adabd7066b7a86075ff935c6a4e2",
@@ -664,15 +701,7 @@
           "bytes": 22016023168,
           "sha256": "3b46d1066bc91cc2d613e3bc22ce691dd77e6f0d33c9060690d24ce6de494375"
         }
-      ],
-      "thinking": true,
-      "thinkingSampling": {
-        "temperature": 1.0,
-        "top_p": 0.95,
-        "top_k": 20,
-        "min_p": 0,
-        "penalty_present": 1.5
-      }
+      ]
     },
     {
       "id": "qwen4-35b-a3b-ud-q4km",
@@ -1090,6 +1119,7 @@
         "en": "Turns words into app actions.",
         "ja": "言葉をアプリの操作に変える。"
       },
+      "hidden": "No screen uses it yet.",
       "engine": "llama.rn",
       "license": "gemma",
       "revision": "1de0f7fc7cae0062012c2e91ef02e642c161aa57",
@@ -1101,8 +1131,7 @@
           "bytes": 253127904,
           "sha256": "7474135cf63b5de86bd29d2feb92c644d48e9df5e1ac31550662af373c67d0fc"
         }
-      ],
-      "hidden": "No screen uses it yet."
+      ]
     },
     {
       "id": "shieldgemma-2b-q4k",
@@ -1141,6 +1170,7 @@
         "ja": "写真やメモを意味で探す。"
       },
       "runtime": "embedding",
+      "hidden": "No screen uses it yet.",
       "engine": "llama.rn",
       "license": "gemma",
       "revision": "0f741b5a6585bd53aeb15cd1372c56f2a0f65e12",
@@ -1152,8 +1182,7 @@
           "bytes": 333590944,
           "sha256": "b5ce9d77a3fc4b3b39ccb5643c36777911cc4eb46a66962eadfa3f5f60490d63"
         }
-      ],
-      "hidden": "No screen uses it yet."
+      ]
     },
     {
       "id": "whisper-tiny",
