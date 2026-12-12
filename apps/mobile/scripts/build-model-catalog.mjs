@@ -115,7 +115,14 @@ for (const src of sources.models) {
   console.log(`ok: ${src.id} [${engine}] (${(files.reduce((s, f) => s + f.bytes, 0) / 1e9).toFixed(2)} GB, ${files.length} files, ${license})`)
 }
 
-const json = `${JSON.stringify({ version: 2, generatedAt: new Date().toISOString(), models }, null, 2)}\n`
+// おすすめセット。カタログにない id があれば止める
+const ids = new Set(models.map((m) => m.id))
+const presets = sources.presets ?? []
+for (const p of presets) {
+  const missing = p.ids.filter((id) => !ids.has(id))
+  if (missing.length) throw new Error(`preset ${p.key}: unknown ids ${missing.join(', ')}`)
+}
+const json = `${JSON.stringify({ version: 2, generatedAt: new Date().toISOString(), presets, models }, null, 2)}\n`
 await writeFile(OUT, json)
 await writeFile(PUBLIC_OUT, json)
 console.log(`wrote ${OUT}`)

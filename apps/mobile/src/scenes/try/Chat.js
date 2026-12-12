@@ -1,6 +1,6 @@
 // 「話す」: ふつうのチャット。画面の上でモデルを選び、下に計測バーを出す。
 // 画像を読めるモデル（VLM）を選ぶと、写真を添えて話せる。
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
@@ -21,6 +21,7 @@ import { useKeepAwake } from 'expo-keep-awake'
 import { Ionicons } from '@expo/vector-icons'
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown'
 import ScreenTemplate from '../../components/ScreenTemplate'
+import useClearChat from '../../components/ai/useClearChat'
 import ReplyAvatar from '../../components/ai/ReplyAvatar'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ModelGate from '../../components/ai/ModelGate'
@@ -228,13 +229,15 @@ export default function Chat() {
     })
   }, [llm.configure, answer]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // モデルを替えたら会話は最初から
-  useEffect(() => {
+  // モデルを替えたら会話は最初から。右上のボタンでも消せる
+  const clearChat = useCallback(() => {
     setMessages([])
     setImage(null)
     setFollowUps([])
     exchangeRef.current += 1
-  }, [model?.id])
+  }, [])
+  useEffect(clearChat, [model?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  useClearChat({ enabled: messages.length > 0 && !working, onClear: clearChat })
 
   const suggestNext = async (said, reply) => {
     const fixed = t('chat.next', { returnObjects: true })

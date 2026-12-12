@@ -1,5 +1,44 @@
 {
   "_comment": "搭載する予定のモデルの一覧の元（llama.rn、executorch、ONNX Runtime）。scripts/build-model-catalog.mjs がリビジョン、サイズ、sha256、ライセンスを Hugging Face から引いて catalog.json を作る。priority は企画書のジャンル表の優先度（first: 最初から、early: 早めに、later: 後で）。非商用と AGPL のモデル（YOLO26、FastSAM、Hammer 2.1、Reverb-TTS、RMBG など）は入れない。",
+  "_presetsComment": "おすすめのモデルセット（梅・竹・松）。初めて開いたときの選択と、モデルのタブの先頭で使う。役割ごとに 1 つ、なるべく少なく。翻訳と絵の説明書きは会話のモデルで、Gemma 4 は写真も読むので 1 つで足りる。12GB の端末でしか動かないもの（Gemma 4 E4B、Qwen3.5 9B）や、翻訳専用・OCR 専用のモデルは入れず、1 個ずつ選んでもらう。key は画面の言葉（presets.<key>）に使う。minLevel を書くと、そのレベル未満のアプリには出さない。",
+  "presets": [
+    {
+      "key": "ume",
+      "minRamGB": 4,
+      "ids": [
+        "qwen3.5-2b-q4km",
+        "lfm2.5-vl-450m-q4km",
+        "d1-omni-600m-q8",
+        "whisper-base",
+        "supertonic"
+      ]
+    },
+    {
+      "key": "take",
+      "minRamGB": 6,
+      "ids": [
+        "qwen3.5-2b-q4km",
+        "lfm2.5-vl-1.6b-q4km",
+        "d1-omni-600m-q8",
+        "whisper-small",
+        "supertonic",
+        "sdxs-512-dreamshaper",
+        "shieldgemma-2b-q4k"
+      ]
+    },
+    {
+      "key": "matsu",
+      "minRamGB": 8,
+      "ids": [
+        "gemma4-e2b-it-q4km",
+        "d1-omni-600m-q8",
+        "whisper-small",
+        "supertonic",
+        "sdxs-512-dreamshaper",
+        "shieldgemma-2b-q4k"
+      ]
+    }
+  ],
   "models": [
     {
       "id": "qwen3-0.6b-q4km",
@@ -74,6 +113,7 @@
     },
     {
       "id": "lfm3-1.7b-q4km",
+      "agent": true,
       "displayName": "LFM3 1.7B",
       "repo": "LiquidAI/LFM3-1.7B-GGUF",
       "files": [
@@ -142,6 +182,7 @@
     },
     {
       "id": "qwen3.5-2b-q4km",
+      "agent": true,
       "displayName": "Qwen3.5 2B",
       "repo": "unsloth/Qwen3.5-2B-GGUF",
       "files": [
@@ -168,6 +209,7 @@
     },
     {
       "id": "qwen3.5-4b-q4km",
+      "agent": true,
       "displayName": "Qwen3.5 4B",
       "repo": "unsloth/Qwen3.5-4B-GGUF",
       "files": [
@@ -194,6 +236,7 @@
     },
     {
       "id": "qwen3.5-9b-q4km",
+      "agent": true,
       "displayName": "Qwen3.5 9B",
       "repo": "unsloth/Qwen3.5-9B-GGUF",
       "files": [
@@ -220,6 +263,7 @@
     },
     {
       "id": "nanbeige4.3-3b-q4km",
+      "agent": true,
       "displayName": "Nanbeige4.3 3B",
       "repo": "Nanbeige/Nanbeige4.3-3B-GGUF",
       "files": [
@@ -243,6 +287,7 @@
     },
     {
       "id": "gemma4-e2b-it-q4km",
+      "agent": true,
       "displayName": "Gemma 4 E2B",
       "repo": "unsloth/gemma-4-E2B-it-GGUF",
       "files": [
@@ -275,6 +320,7 @@
     },
     {
       "id": "gemma4-e4b-it-q4km",
+      "agent": true,
       "displayName": "Gemma 4 E4B",
       "repo": "unsloth/gemma-4-E4B-it-GGUF",
       "files": [
@@ -524,6 +570,7 @@
     },
     {
       "id": "qwen3.5-35b-a3b-q4km",
+      "agent": true,
       "displayName": "Qwen3.5 35B-A3B",
       "repo": "unsloth/Qwen3.5-35B-A3B-GGUF",
       "files": [
@@ -551,6 +598,7 @@
     },
     {
       "id": "qwen4-35b-a3b-ud-q4km",
+      "agent": true,
       "displayName": "Qwen4 35B-A3B",
       "repo": "unsloth/Qwen4-35B-A3B-GGUF",
       "files": [

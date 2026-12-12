@@ -650,6 +650,11 @@ const en = {
     itemsPerSec: 'items/s',
     perItem: 'Per item',
   },
+  clearChat: {
+    title: 'Clear chat',
+    message: "This clears the conversation so far. It can't be undone.",
+    confirm: 'Clear',
+  },
   common: {
     aiNotice: 'AI can make mistakes. Check important information.',
     wifiHint: 'Models are large. We recommend connecting to Wi-Fi before downloading.',

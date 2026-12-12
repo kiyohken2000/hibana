@@ -650,6 +650,11 @@ const ja = {
     itemsPerSec: '件/秒',
     perItem: '1 件あたり',
   },
+  clearChat: {
+    title: '会話を消す',
+    message: 'ここまでの会話を消します。元には戻せません。',
+    confirm: '消す',
+  },
   common: {
     aiNotice: 'AI が作った内容は不正確なことがあります。大切なことは確かめてください。',
     wifiHint: 'モデルは大きいので、Wi-Fi につないでからダウンロードするのがおすすめです。',

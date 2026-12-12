@@ -107,8 +107,9 @@ const GENRE_LABELS = {
   guard: 'Guard',
   function: 'Function calling',
 }
-const LAB_MODELS = LLAMA_MODELS.filter((m) => m.runtime === 'completion' || m.runtime === 'decide')
-const GENRES = Object.keys(GENRE_LABELS).filter((g) => LAB_MODELS.some((m) => m.genre === g))
+// カタログは起動時に入れ替わることがあるので、使うときに絞る
+const labModels = () => LLAMA_MODELS.filter((m) => m.runtime === 'completion' || m.runtime === 'decide')
+const labGenres = (models) => Object.keys(GENRE_LABELS).filter((g) => models.some((m) => m.genre === g))
 
 // ファイル名から量子化の種類（Q4_K_M、Q8_0、F16 など）を拾う
 function quantOf(model) {
@@ -152,9 +153,11 @@ export default function VerifyLab() {
   useKeepAwake()
   const device = useMemo(() => deviceInfo(), [])
   const [stats, setStats] = useState(readStats())
+  const LAB_MODELS = useMemo(labModels, [])
+  const GENRES = useMemo(() => labGenres(LAB_MODELS), [LAB_MODELS])
   const [genre, setGenre] = useState(GENRES[0])
   const [modelId, setModelId] = useState(LAB_MODELS[0]?.id)
-  const model = useMemo(() => LAB_MODELS.find((m) => m.id === modelId), [modelId])
+  const model = useMemo(() => LAB_MODELS.find((m) => m.id === modelId), [modelId, LAB_MODELS])
   const [status, setStatus] = useState(null)
   const [shape, setShape] = useState(null)
   const [download, setDownload] = useState(null) // { percent, fileName, handle }

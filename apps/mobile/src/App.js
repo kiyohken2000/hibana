@@ -9,6 +9,7 @@ import './i18n'
 import useLanguageSync from './i18n/useLanguageSync'
 import { runLlamaSmoke, shouldRunLlamaSmoke } from './dev/autoLlamaSmoke'
 import initRevenueCat from './utils/revenuecat'
+import { loadSavedCatalog, refreshCatalog } from './ai/llama/remoteCatalog'
 
 // assets
 import { imageAssets } from 'theme/images'
@@ -24,8 +25,11 @@ export default function App() {
   // handler
   const handleLoadAssets = async () => {
     // assets preloading
-    await Promise.all([...imageAssets, ...fontAssets])
+    // 前に取ってきたモデルカタログがあれば、画面を出す前に入れ替える
+    await Promise.all([...imageAssets, ...fontAssets, loadSavedCatalog()])
     setDidLoad(true)
+    // 新しいカタログを取ってきて保存する（使うのは次の起動から）
+    refreshCatalog()
   }
 
   // lifecycle

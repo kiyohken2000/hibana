@@ -1,15 +1,9 @@
-// 道具を呼んでループを続けられるモデル（調べものに使えるもの）。
+import { LLAMA_MODELS } from '../llama/models'
+
+// 道具を呼んでループを続けられるモデル（調べものに使えるもの）は、カタログで agent: true にする。
 // 1B 前後以下（Qwen3 0.6B、Qwen3.5 0.8B、LFM2.5 1.2B など）は、道具を呼ばずに作り話をしたり、
 // 1 回呼んだだけで答えを決めつけたりして、調べものにならなかった。Gemma 3 は道具の書式を持たない。
-export const AGENT_MODEL_IDS = [
-  'lfm3-1.7b-q4km',
-  'qwen3.5-2b-q4km',
-  'qwen3.5-4b-q4km',
-  'qwen3.5-9b-q4km',
-  'gemma4-e2b-it-q4km',
-  'gemma4-e4b-it-q4km',
-  'qwen3.5-35b-a3b-q4km',
-  'qwen4-35b-a3b-ud-q4km',
-]
+// カタログは起動時に入れ替わることがあるので、使うときに作る。
+export const agentModelIds = () => LLAMA_MODELS.filter((m) => m.agent).map((m) => m.id)
 
-export const canResearch = (model) => !!model && AGENT_MODEL_IDS.includes(model.id)
+export const canResearch = (model) => !!model?.agent

@@ -33,7 +33,7 @@ import {
   useAnswerSettings,
 } from '../../ai/answerSettings'
 import { MARKDOWN_STYLE } from './Chat'
-import { AGENT_MODEL_IDS } from '../../ai/agent/models'
+import { agentModelIds } from '../../ai/agent/models'
 import { placeNeeds, useLocationPermission } from '../../ai/place'
 
 const DEFAULT_MODEL_ID = 'qwen3.5-2b-q4km'
@@ -141,7 +141,7 @@ export default function Research() {
   const { models, model, select, status, downloaded } = useGenreModel(
     ['text', 'vlm'],
     DEFAULT_MODEL_ID,
-    { only: AGENT_MODEL_IDS, prefKey: 'research' },
+    { only: agentModelIds(), prefKey: 'research' },
   )
   const isFocused = useIsFocused()
   // 画像は使わないので mmproj は読まない

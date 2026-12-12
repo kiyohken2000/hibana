@@ -1,6 +1,6 @@
 // おすすめセット（梅・竹・松）のカード。モデルのタブの先頭と、初めて開いたときの画面で使う。
 // この端末で動かないセットは押せない。おすすめ（動く中で一番大きいもの）に印を付ける。
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { colors, themed } from '../../theme'
@@ -15,7 +15,12 @@ import {
   stopPreset,
 } from '../../ai/presets'
 
-const ALL_PRESET_MODELS = [
+// セットの名前と説明。カタログに書いてあればそれを、なければ画面の言葉（presets.<key>.name など）
+const presetText = (preset, field, t, language) =>
+  preset[field]?.[language] ?? preset[field]?.en ?? t(`presets.${preset.key}.${field}`)
+
+// カタログは起動時に入れ替わることがあるので、使うときに集める
+const allPresetModels = () => [
   ...new Map(PRESETS.flatMap((p) => p.models).map((m) => [m.id, m])).values(),
 ]
 
@@ -61,8 +66,9 @@ function PresetContents({ preset, statuses }) {
 
 // onStarted: セットを落とし始めたあとに呼ぶ（初めての画面を閉じるのに使う）
 export default function PresetSets({ onStarted }) {
-  const { t } = useTranslation()
-  const statuses = useModelStatuses(ALL_PRESET_MODELS)
+  const { t, i18n } = useTranslation()
+  const presetModels = useMemo(allPresetModels, [])
+  const statuses = useModelStatuses(presetModels)
   const recommended = recommendedPreset()
 
   return (
@@ -106,12 +112,12 @@ export default function PresetSets({ onStarted }) {
             style={[styles.card, !fits && styles.cardDisabled]}
           >
             <View style={styles.titleLine}>
-              <Text style={styles.name}>{t(`presets.${preset.key}.name`)}</Text>
+              <Text style={styles.name}>{presetText(preset, 'name', t, i18n.language)}</Text>
               {recommended?.key === preset.key && (
                 <Text style={styles.badge}>{t('presets.recommended')}</Text>
               )}
             </View>
-            <Text style={styles.desc}>{t(`presets.${preset.key}.desc`)}</Text>
+            <Text style={styles.desc}>{presetText(preset, 'desc', t, i18n.language)}</Text>
             <Text style={styles.meta}>
               {t('presets.meta', {
                 size: fmtBytes(total),

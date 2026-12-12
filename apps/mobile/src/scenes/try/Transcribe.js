@@ -1,7 +1,7 @@
 // 「文字にする」: executorch の文字起こし（Whisper、Qwen3-ASR）。
 // - 押して話し、もう一度押すと文字にする（expo-audio の useAudioStream で 16 kHz の float32 を受け取る）
 // - 見本: 読み上げる（Supertonic）で作った声を、そのまま文字にして元の文と比べる。マイクも手入力もいらない
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Pressable,
@@ -43,7 +43,8 @@ const DEFAULT_STT_MODEL_ID = 'whisper-tiny'
 const LANGS = ['ja', 'en', 'ko', 'fr', 'es', 'de']
 // 見本の声を作る言語（Supertonic が読めて、Whisper が聞けるもの）
 const SAMPLE_LANGS = ['ja', 'en']
-const TTS_MODEL = ALL_MODELS.find((m) => m.id === DEFAULT_TTS_MODEL_ID)
+// カタログは起動時に入れ替わることがあるので、使うときに探す
+const ttsModel = () => ALL_MODELS.find((m) => m.id === DEFAULT_TTS_MODEL_ID)
 
 function KeepAwake() {
   useKeepAwake()
@@ -97,6 +98,7 @@ export default function Transcribe() {
   const [recSeconds, setRecSeconds] = useState(0)
 
   // 見本の声を作る TTS は、見本を押したときだけ読み込む
+  const TTS_MODEL = useMemo(ttsModel, [])
   const ttsStatus = useModelStatus(TTS_MODEL)
   const ttsDownloaded = ttsStatus?.state === 'downloaded'
   const [ttsWanted, setTtsWanted] = useState(false)

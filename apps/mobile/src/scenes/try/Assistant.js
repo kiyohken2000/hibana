@@ -2,7 +2,7 @@
 // - 振り分け: 入力の種類で決まるもの（写真 → 画像を読む、声 → 文字起こし）はそのまま。文だけのときは d1 が選ぶ
 // - 仕事をするモデルは 1 つずつ読み込んで入れ替える（ai/assistant/engines）
 // - 返事ごとに、どのモデルが何秒で答えたかを出す
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
@@ -28,6 +28,7 @@ import {
   useAudioStream,
 } from 'expo-audio'
 import ScreenTemplate from '../../components/ScreenTemplate'
+import useClearChat from '../../components/ai/useClearChat'
 import ReplyAvatar from '../../components/ai/ReplyAvatar'
 import ModelPicker from '../../components/ai/ModelPicker'
 import ImageViewer from '../../components/ai/ImageViewer'
@@ -400,6 +401,19 @@ export default function Assistant() {
   const spokenAudioRef = useRef({})
   const messagesRef = useRef([])
   messagesRef.current = messages
+
+  // 右上のボタンで会話を消す（前の話の続きとして読んでいたものも忘れる）
+  const clearChat = useCallback(() => {
+    stopPlayback()
+    setMessages([])
+    setImage(null)
+    setSuggestions([])
+    lastWorkRef.current = null
+    lastIntentRef.current = null
+    lastExchangeRef.current = null
+    spokenAudioRef.current = {}
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useClearChat({ enabled: messages.length > 0 && !busy && !recording, onClear: clearChat })
 
   const allReady = CORE_ROLES.every((k) => roles[k].downloaded)
   const canDraw = OPTIONAL_ROLES.every((k) => roles[k].downloaded)

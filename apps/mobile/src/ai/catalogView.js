@@ -1,5 +1,5 @@
 // 画面に出すためのモデル一覧の見せ方（ジャンルの並び、名前、量子化、サイズ）。
-import { ALL_MODELS, totalBytes } from './llama/models'
+import { ALL_MODELS, onCatalogChange, totalBytes } from './llama/models'
 
 // executorch でいま画面につないでいるジャンル（ほかは後で）
 const EXECUTORCH_GENRES = ['stt', 'tts', 'image-gen']
@@ -8,15 +8,16 @@ const EXECUTORCH_GENRES = ['stt', 'tts', 'image-gen']
 // - llama.rn のものと、executorch の文字起こし・読み上げ・画像生成と、ONNX Runtime の irodori-TTS
 // - llama.cpp のパッチが要るもの（Unlimited-SVG）と、使う前に手続きが要るもの（PLaMo の登録）は出さない
 // - hidden のもの（使う画面がまだないもの。カタログには残す）も出さない
-export const APP_MODELS = ALL_MODELS.filter(
-  (m) =>
-    (m.engine === 'llama.rn' ||
-      (m.engine === 'executorch' && EXECUTORCH_GENRES.includes(m.genre)) ||
-      (m.engine === 'onnxruntime' && m.genre === 'tts')) &&
-    !m.requiresPatch &&
-    !m.licenseAction &&
-    !m.hidden,
-)
+// カタログが入れ替わったら中身だけを作り直す（同じ配列を持ち続けられるように）
+const inApp = (m) =>
+  (m.engine === 'llama.rn' ||
+    (m.engine === 'executorch' && EXECUTORCH_GENRES.includes(m.genre)) ||
+    (m.engine === 'onnxruntime' && m.genre === 'tts')) &&
+  !m.requiresPatch &&
+  !m.licenseAction &&
+  !m.hidden
+export const APP_MODELS = ALL_MODELS.filter(inApp)
+onCatalogChange(() => APP_MODELS.splice(0, APP_MODELS.length, ...ALL_MODELS.filter(inApp)))
 
 // モデルのタブでの並び。辞書のキーは models.genres.<genre>
 export const GENRE_ORDER = [
