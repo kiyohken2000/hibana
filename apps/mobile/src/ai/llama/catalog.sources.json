@@ -523,7 +523,7 @@
       ],
       "genre": "decide",
       "runtime": "decide",
-      "minRamGB": 4,
+      "minRamGB": 6,
       "note": {
         "en": "Answers typed questions about text in one pass.",
         "ja": "文章についての問いに 1 回で答える。"
