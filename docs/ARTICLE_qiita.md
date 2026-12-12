@@ -203,13 +203,90 @@ skill は、大きいモデルなら自分で選んで読みますが、2B 前�
 
 逆に、cron、ゲートウェイ、サブエージェントのような、大きなモデルやサーバーが前提の仕組みは移していません。
 
+`AGENTS.md` や `MEMORY.md` のように、指示や記憶をファイルに書いて毎回コンテキストに入れる仕組みも、入れませんでした。
+
+- **コンテキストが足りません。** 調べものの文脈は 4096 トークンです。システムの指示、道具の説明、ページの抜粋、答えのぶんで、すでに古い道具の結果を削りながら回しています。この仕組みは 128K 以上の文脈があるクラウドのモデルが前提で、数百トークンでも常に入れれば、そのぶんページを読める量が減ります。
+- **小さいモデルは「何を覚えるか」を決めるのが苦手です。** 2B〜4B に記憶を書かせると、関係ないことや間違ったことを残しがちです。間違った記憶は次の質問にも毎回入るので、失敗があとまで残ります。
+- **調べものは 1 問ずつ完結します。** 前の会話を覚えていないと困る場面がほとんどありません。
+
+その代わりに、設定の「答え方」で、ユーザーが選ぶだけの簡単な項目を用意しました。答えの長さ（短く、ふつう、長く）、考えてから答えるか、答えの傾向（正確に、ふつう、自由に）、調べものの粘り強さ（道具を 4 回、6 回、10 回まで）の 4 つです。長さはシステムの指示に 1 行足すだけ、傾向は `temperature` を変えるだけなので、コンテキストはほとんど増えず、モデルが記憶を間違えることもありません。
+
 これらを入れて、2B〜9B 級でもそれなりに最後まで走るようになりました。
 
 <img src="article-images/research.png" alt="調べもの（検索、記事を読む、計算して答える）" width="300">
 
 なお、Wikimedia の API は、アプリ名と連絡先の入った User-Agent を付けないと断られることがあります（[User-Agent Policy](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy)）。
 
-### 4. 日本語の読み上げは irodori-TTS を ONNX Runtime で
+#### Shift_JIS のページが読めない
+
+`read_url` で日本の古いサイトを読ませると、文字化けしました。React Native の JS エンジン Hermes の `TextDecoder` は UTF-8 しか読めないからです。そこで、本文をバイト列で受け取り、文字コードを自分で調べています。
+
+- `Content-Type` の charset を見て、なければ先頭 4 KB を ASCII として読み、`<meta charset>` や `<?xml encoding>` を探します。コメントの中の宣言は無視します。
+- UTF-8（または BOM 付き）なら `TextDecoder` で読みます。
+- Shift_JIS（`windows-31j`、`cp932` などの別名も含む）、EUC-JP、ISO-2022-JP は [encoding-japanese](https://github.com/polygonplanet/encoding.js) で読みます。
+
+```js
+const ja = JA_CHARSETS[charset]   // shift_jis / cp932 → 'SJIS'、euc-jp → 'EUCJP' など
+if (ja) return Encoding.convert(bytes, { to: 'UNICODE', from: ja, type: 'string' })
+```
+
+### 4. 読み取りは、文法で JSON の形を縛る
+
+「読み取り」は、レシートや名刺の写真から決まった形の JSON を作ります。小さい VLM に「JSON で答えて」と頼むだけだと、カンマが抜けたり、項目名が変わったり、前置きの文が付いたりします。
+
+そこで、型ごとに JSON Schema を用意し、llama.rn の `response_format` に渡しています。llama.cpp は schema を文法（GBNF）に変換し、生成のたびに文法に合わないトークンを候補から外します。モデルの賢さに関係なく、出てくるのは schema どおりの JSON だけです。
+
+```js
+const receipt = {
+  type: 'object',
+  properties: {
+    store: { type: 'string' },
+    date: { type: 'string' },
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { name: { type: 'string' }, price: { type: 'integer' } },
+        required: ['name', 'price'],
+      },
+    },
+    total: { type: 'integer' },
+  },
+  required: ['store', 'date', 'items', 'total'],
+}
+
+await ctx.completion({
+  messages,
+  response_format: { type: 'json_schema', json_schema: { strict: true, schema: receipt } },
+})
+```
+
+- 形は文法で決まるので、プロンプトでは各項目が何を指すかだけを伝えます。
+- 文法が保証するのは形だけで、値が正しいか（読み間違いがないか）は別です。レシートでは品目の値段を足して「合計」と合うかを確かめ、合えば読めた見込みが高いと画面に出します。結果は写真と並べた表で見せ、CSV でも書き出せます。
+- 途中で止めたときは JSON が閉じていないことがあるので、読めなければ失敗として扱います。
+
+### 5. 考えるモデル（`<think>`）の扱い
+
+Qwen3 や Qwen3.5 のような考えるモデルは、答えの前に `<think>…</think>` で考えを書きます。スマホでは考える部分だけで数百トークン、20 tok/s なら数十秒かかるので、既定では考えさせず、設定の「答え方」でオンにできるようにしています。
+
+- モデルの一覧に `thinking` を持たせています。`true` は切り替えられるモデル、`"always"` はいつも考えるモデルです。llama.rn には `enable_thinking` で伝え、チャットテンプレートが考える部分を入れるかどうかを切り替えます。
+- 考えるときと考えないときで、モデルの推奨のサンプリング設定が違います（Qwen3 なら、考えるときは `temperature: 0.6`、`top_p: 0.95`、`top_k: 20`）。一覧に `thinkingSampling` として持たせ、考えるときだけ上に重ねます。
+- 考える部分も出力の上限を食うので、考えるときは上限を 3072 トークンに上げます（文脈 4096 に収まる範囲で）。
+
+考える部分は画面に出しません。ここで 1 つハマりました。チャットテンプレートが `<think>` を先に入れてしまうモデルでは、出力に**閉じタグだけ**が出ます。開きタグを探して消すだけだと、考えた文がそのまま答えに出てしまいます。
+
+```js
+// 閉じタグがあれば、その前はすべて考えた部分として捨てる。閉じていない途中のものも隠す
+export const stripThinking = (text) => {
+  const cut = text.lastIndexOf('</think>')
+  const rest = cut >= 0 ? text.slice(cut + '</think>'.length) : text
+  return rest.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trimStart()
+}
+```
+
+ストリーミング中は `</think>` がまだ来ていないので、閉じていない `<think>` 以降も隠します。そのあいだは「考えています」の点を出しています。
+
+### 6. 日本語の読み上げは irodori-TTS を ONNX Runtime で
 
 日本語の自然な読み上げには irodori-TTS v4.1 Small を使っています。CoreML 版の実装（Apache-2.0）の ONNX の経路にならい、JS から ONNX Runtime のセッションを順に呼んでいます。
 
@@ -217,7 +294,7 @@ skill は、大きいモデルなら自分で選んで読みますが、2B 前�
 文 → トークン → text_encoder → duration → context_kv → dit_step × 4（MeanFlow）→ dacvae_decode（48 kHz）
 ```
 
-### 5. 画像生成には安全フィルタを必ず通す
+### 7. 画像生成には安全フィルタを必ず通す
 
 自由入力から絵を描くときは、次の 3 段を通します。
 
@@ -229,7 +306,39 @@ skill は、大きいモデルなら自分で選んで読みますが、2B 前�
 
 AI の出力（文、画像、音声）にはすべて通報ボタンを付けています。ストアの AI 生成コンテンツのポリシーへの対応です。
 
-### 6. 計測結果の登録とランキング
+### 8. 速さの測り方をそろえる
+
+ランキングで端末どうしを比べるには、測る条件がそろっていないと意味がありません。チャットの速さは、答えの長さや乱数、考えるかどうかで大きく変わります。そこで「測る」では、条件を固定した標準ベンチだけを使います。
+
+```js
+export const STANDARD_CONDITIONS = {
+  nCtx: 4096,
+  nGpuLayers: 99,     // 載せられる層はすべて GPU に
+  useMmap: true,
+  useMmproj: false,   // 画像のモデルは読み込まない
+  nPredict: 128,
+  seed: 42,
+  sustainedMs: 5 * 60 * 1000,
+}
+
+const res = await ctx.completion({
+  messages,                 // 短い文と長い文の 2 種類。中身も版で固定
+  n_predict: 128,
+  temperature: 0,           // 貪欲法で、毎回同じトークン列
+  seed: 42,
+  ignore_eos: true,         // 途中で終わらせず、必ず 128 トークン書かせる
+  enable_thinking: false,
+})
+// res.timings の prompt_per_second / predicted_per_second をそのまま使う
+```
+
+- `ignore_eos: true` がないと、モデルが短く答えて終わったときに、書く速さの母数が端末ごとに変わってしまいます。
+- 最初の出力までの時間は、`completion()` を呼んでから最初のトークンのコールバックが来るまでを JS 側で測ります。
+- 5 分の連続生成では、時間ごとの速さを記録して、発熱でどれだけ落ちるかを見ます。
+- 一緒に、測り始めの発熱の状態、充電中かどうか、電池の残り、llama.rn のビルド番号とコミットも記録します。熱い端末や充電中の結果を、あとから見分けるためです。
+- 条件を 1 つでも変えたら `STANDARD_BENCH_VERSION` を上げます。版が違う結果は同じ表に並べません。
+
+### 9. 計測結果の登録とランキング
 
 結果は Cloudflare Pages Functions の API に送り、D1 に保存します。
 

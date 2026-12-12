@@ -63,6 +63,8 @@ Seeing a model answer is one thing. Knowing how well it runs on *your* phone is 
 - how much the speed drops after five minutes, as the phone warms up
 - memory use
 
+For the numbers to be comparable, the test leaves nothing to chance. The model answers fixed prompts with randomness turned off and a fixed seed, and it always writes exactly 128 tokens, even if it would rather stop early, so every phone does the same amount of work. Hibana also records how warm the phone was at the start, whether it was charging and the battery level, so results from a hot or charging phone can be told apart later. If any condition changes, the test gets a new version number, and results from different versions are never ranked together.
+
 ![Measure: Qwen3.5 4B writes about 20 tokens per second on an iPhone Air](article-images/measure.png)
 *Measure: Qwen3.5 4B writes about 20 tokens per second on an iPhone Air*
 
@@ -129,6 +131,14 @@ Small models are not always reliable agents. They break JSON arguments, call the
 - **Safe web reading** (OpenClaw): remove hidden text from pages, mark page text as data rather than instructions, and only open URLs from the question or from a page already read.
 
 I left out what needs big models or servers, such as scheduled jobs, gateways and sub-agents. With these guards, models in the 2B to 9B range can usually finish a research task.
+
+I also left out the `AGENTS.md` and `MEMORY.md` pattern, where instructions and memories live in files that are added to the context on every turn:
+
+- **There is no room.** The research agent has 4,096 tokens of context. The instructions, tool descriptions, page excerpts and the answer already fill it, and old tool results are trimmed as it runs. The pattern assumes cloud models with 128K tokens or more. Even a few hundred tokens of always-on memory would mean reading less of each page.
+- **Small models are bad at deciding what to remember.** A 2B to 4B model asked to write its own memory tends to save things that are irrelevant or wrong. A wrong memory then goes into every later question, so one mistake keeps coming back.
+- **Research is one question at a time.** Each task stands on its own, so there is little need to remember earlier conversations.
+
+Instead, a short **Answers** section in Settings offers a few choices you simply pick: answer length, whether to think before answering, answer style (precise, normal or creative), and research persistence (up to 4, 6 or 10 rounds of tool calls). Length adds one line to the instructions and style only changes the sampling temperature, so the context barely grows and there is nothing for the model to misremember.
 
 ## Meet Nimonyan
 
