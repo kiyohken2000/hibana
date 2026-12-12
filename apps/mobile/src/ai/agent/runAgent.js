@@ -4,7 +4,7 @@
 // （useLlamaRnLLM の generate(messages, { tools, full: true })）。
 // onUpdate(steps) で、画面に出すステップの列を毎回まるごと渡す。
 import { stripThinking } from '../llama/thinking'
-import { CORE_TOOLS, TOOL_DEFS, TOOLS, findUrls, runTool } from './tools'
+import { TOOL_DEFS, TOOLS, coreTools, findUrls, runTool } from './tools'
 import { createGuard, estimateTokens, fitToContext } from './guard'
 import { parseLooseToolCalls as repairCalls, resolveToolName } from './repair'
 import { pickSkill, skillPrompt } from './skills'
@@ -38,6 +38,10 @@ const SYSTEM = [
   '- Use weather for the weather or forecast, and nearby for places around the user.',
   '- Call one tool at a time.',
 ].join('\n')
+
+// ウェブ検索を設定してあるときだけ足す
+const WEB_LINE =
+  '- For news, prices, opening hours or anything that changes, call web_search. A snippet is enough for a short fact; for details, call read_url on the best result.'
 
 // 今日の日付は最初から渡す。小さいモデルは now を呼ばずに年を推測する（「今年は 2025 年なので」）
 const todayLine = (lang, d = new Date()) =>
@@ -100,11 +104,12 @@ export async function runAgent({
   const startedAt = Date.now()
   // 質問の種類に合う手順書と、それに要る道具だけを選ぶ（skills.js）
   const skill = pickSkill(question)
-  const tools = skill ? TOOLS.filter((d) => skill.tools.includes(d.function.name)) : CORE_TOOLS
+  const tools = skill ? TOOLS.filter((d) => skill.tools.includes(d.function.name)) : coreTools()
+  const web = tools.some((d) => d.function.name === 'web_search')
   const messages = [
     {
       role: 'system',
-      content: [SYSTEM, todayLine(lang), answerLine, ANSWER_IN[lang] ?? ANSWER_IN.en, context, skillPrompt(skill)]
+      content: [SYSTEM, web ? WEB_LINE : null, todayLine(lang), answerLine, ANSWER_IN[lang] ?? ANSWER_IN.en, context, skillPrompt(skill)]
         .filter(Boolean)
         .join('\n'),
     },

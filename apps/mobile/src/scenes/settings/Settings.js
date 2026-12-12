@@ -1,5 +1,6 @@
 import React from 'react'
-import { ScrollView, StyleSheet, Text, TouchableOpacity } from 'react-native'
+import { StyleSheet, Text, TouchableOpacity } from 'react-native'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import ScreenTemplate from '../../components/ScreenTemplate'
@@ -10,16 +11,18 @@ import AppearanceSection from './AppearanceSection'
 import DeviceSection from './DeviceSection'
 import LocationSection from './LocationSection'
 import MascotSection from './MascotSection'
+import WebSearchSection from './WebSearchSection'
 
 export default function Settings() {
   const { t } = useTranslation()
   const navigation = useNavigation()
   return (
     <ScreenTemplate>
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <KeyboardAwareScrollView bottomOffset={16} contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>{t('screens.settings.title')}</Text>
         <DeviceSection />
         <LocationSection />
+        <WebSearchSection />
         <AnswerSection />
         <AppearanceSection />
         <MascotSection />
@@ -32,7 +35,7 @@ export default function Settings() {
             <Text style={styles.labButtonText}>Open Verify Lab (dev)</Text>
           </TouchableOpacity>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </ScreenTemplate>
   )
 }

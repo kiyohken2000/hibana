@@ -1,0 +1,43 @@
+# 設定の「ウェブ検索」に API キーを入れて保存する。キーは環境変数で渡し、ファイルには書かない。
+#   maestro --device <UDID> test -e PROVIDER=tavily -e KEY=... apps/mobile/.maestro/websearch-key.yaml
+# PROVIDER は tavily か exa。保存すると、そのサービスが「使う方」になる。
+appId: net.votepurchase.hibana
+---
+- runFlow:
+    when:
+      visible:
+        id: preset-skip
+    commands:
+      - tapOn:
+          id: preset-skip
+- runFlow:
+    when:
+      visible: "完了|Done"
+    commands:
+      - tapOn: "完了|Done"
+- tapOn: ".*5 of 5"
+- scrollUntilVisible:
+    element:
+      id: settings-websearch-${PROVIDER}
+    centerElement: true
+- tapOn:
+    id: settings-websearch-${PROVIDER}
+# そのサービスのキーがもう保存してあれば、消してから入れ直す
+- runFlow:
+    when:
+      visible:
+        id: settings-websearch-clear
+    commands:
+      - tapOn:
+          id: settings-websearch-clear
+- tapOn:
+    id: settings-websearch-key
+- inputText: ${KEY}
+- hideKeyboard
+- tapOn:
+    id: settings-websearch-save
+- extendedWaitUntil:
+    visible:
+      id: settings-websearch-status
+    timeout: 30000
+- takeScreenshot: websearch-key-saved

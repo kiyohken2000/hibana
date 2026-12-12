@@ -1,0 +1,54 @@
+# 調べもの画面で、質問を手で入れて動かす。
+#   maestro --device <UDID> test -e MODEL="Qwen3.5 2B" -e Q="東京タワーの展望台の料金は？" -e NAME=price apps/mobile/.maestro/research-ask.yaml
+# MODEL はモデル選択に出る名前の頭（ダウンロード済みのもの）。
+appId: net.votepurchase.hibana
+---
+- runFlow:
+    when:
+      visible:
+        id: preset-skip
+    commands:
+      - tapOn:
+          id: preset-skip
+- tapOn: ".*1 of 5"
+- scrollUntilVisible:
+    element:
+      id: task-research
+- tapOn:
+    id: task-research
+- tapOn:
+    id: model-picker
+- tapOn: "${MODEL}.*"
+- scrollUntilVisible:
+    element:
+      id: research-custom-toggle
+    centerElement: true
+- tapOn:
+    id: research-custom-toggle
+- tapOn:
+    id: research-input
+- inputText: ${Q}
+# hideKeyboard は iOS で画面を払うので、下の見本を押してしまうことがある。ボタンを真ん中まで送ってから押す
+- scrollUntilVisible:
+    element:
+      id: research-run
+    centerElement: true
+- tapOn:
+    id: research-run
+- extendedWaitUntil:
+    visible:
+      id: research-stats
+    timeout: 900000
+- scrollUntilVisible:
+    element:
+      id: research-question
+    direction: UP
+- takeScreenshot: ${NAME}-1-steps
+- scrollUntilVisible:
+    element:
+      id: research-answer
+- takeScreenshot: ${NAME}-2-answer
+- scrollUntilVisible:
+    element:
+      id: research-stats
+- takeScreenshot: ${NAME}-3-stats

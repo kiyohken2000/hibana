@@ -92,6 +92,7 @@ import { followUpMessages, parseFollowUps } from '../../ai/assistant/followUps'
 import { runAgent, stripToolCalls } from '../../ai/agent/runAgent'
 import { findUrl } from '../../ai/agent/tools'
 import { needsResearch } from '../../ai/agent/skills'
+import { useWebSearchSettings } from '../../ai/agent/webSearch'
 import { canResearch } from '../../ai/agent/models'
 
 // 役割ごとのジャンルと既定のモデル（シミュレーターでも動く小さいもの）
@@ -1017,11 +1018,13 @@ export default function Assistant() {
   }
 
   // 位置を許可するまでは、天気や近くの見本は出さない
+  const webReady = useWebSearchSettings().ready
   const examples = t('assistant.examples', { returnObjects: true }).filter(
     (ex) =>
       (locationOk || !placeNeeds(ex.text)) &&
       (canDraw || !ex.draw) &&
-      (canResearchNow || !ex.research),
+      (canResearchNow || !ex.research) &&
+      (webReady || !ex.web),
   )
 
   return (

@@ -1,10 +1,10 @@
 // プライバシーポリシー。アプリが外と通信するところを変えたら、ここも直す
-// （モデルの取得、計測結果の登録、通報、位置情報、調べもの、ニュース、アプリの更新）
+// （モデルの取得、計測結果の登録、通報、位置情報、調べもの、ウェブ検索、ニュース、アプリの更新）
 import { lang } from '../i18n'
 import { LINKS } from '../site'
 import { SiteFooter } from './Home'
 
-const UPDATED = { ja: '2026 年 12 月 12 日', en: 'December 12, 2026' }
+const UPDATED = { ja: '2026 年 12 月 13 日', en: 'December 13, 2026' }
 
 function Ja() {
   return (
@@ -29,6 +29,7 @@ function Ja() {
         <li>アプリの設定（表示、マスコット、使うモデルの選択など）</li>
         <li>計測の履歴</li>
         <li>登録した計測結果を取り下げるための乱数（端末の安全な保存領域に保存）</li>
+        <li>ウェブ検索のために入力した検索サービスの API キー（端末の安全な保存領域に保存。本アプリのサーバには送りません）</li>
       </ul>
       <p>これらはアプリを削除すると消えます（写真ライブラリに保存した画像などを除く）。</p>
 
@@ -51,6 +52,10 @@ function Ja() {
       </p>
       <h3>調べもの</h3>
       <p>「調べもの」では、質問に応じて、検索する言葉や調べる名前を Wikipedia、Wikidata、Wiktionary、Open Library（本）、arXiv（論文）に、通貨と金額を Frankfurter（為替）に送ります。URL を渡した場合は、そのページを取得します。</p>
+      <h3>ウェブ検索（設定した場合のみ）</h3>
+      <p>
+        設定で検索サービス（Tavily または Exa）の API キーを入力した場合に限り、「調べもの」で検索する言葉を、そのキーとともに選んだ検索サービスへ送ります。保存するときにも、キーが使えるかを確かめるため 1 回検索します。検索サービスとの契約や利用料金は、利用者と各サービスとのあいだのものです。キーは設定からいつでも消せます。
+      </p>
       <h3>ニュースの見出し</h3>
       <p>「訳す」でニュースを表示するときは、各報道機関の RSS を取得します。</p>
       <h3>利用者数の把握（RevenueCat）</h3>
@@ -62,7 +67,7 @@ function Ja() {
 
       <h2>4. サーバと第三者への提供</h2>
       <p>
-        計測結果と通報は、Cloudflare のサービス上にある本アプリのサーバに保存します。法令に基づく場合を除き、これらを第三者に提供・販売することはありません。上記の通信先（Hugging Face、MET Norway、Wikipedia、Wikidata、Wiktionary、Open Library、arXiv、Frankfurter、各報道機関、RevenueCat、Expo）での情報の扱いは、それぞれのプライバシーポリシーに従います。
+        計測結果と通報は、Cloudflare のサービス上にある本アプリのサーバに保存します。法令に基づく場合を除き、これらを第三者に提供・販売することはありません。上記の通信先（Hugging Face、MET Norway、Wikipedia、Wikidata、Wiktionary、Open Library、arXiv、Frankfurter、Tavily、Exa、各報道機関、RevenueCat、Expo）での情報の扱いは、それぞれのプライバシーポリシーに従います。
       </p>
 
       <h2>5. 子供のプライバシー</h2>
@@ -104,6 +109,7 @@ function En() {
         <li>App settings (appearance, mascot, chosen models, and so on)</li>
         <li>Your measurement history</li>
         <li>A random token used to withdraw results you submitted (kept in the device’s secure storage)</li>
+        <li>The search service API key you enter for web search (kept in the device’s secure storage and never sent to the app’s server)</li>
       </ul>
       <p>These are removed when you delete the app (except images you saved to your photo library).</p>
 
@@ -124,6 +130,10 @@ function En() {
       </p>
       <h3>Research</h3>
       <p>Depending on the question, Research sends search terms or names to Wikipedia, Wikidata, Wiktionary, Open Library (books) and arXiv (papers), and currencies and amounts to Frankfurter (exchange rates). If you give it a URL, it fetches that page.</p>
+      <h3>Web search (only if you set it up)</h3>
+      <p>
+        Only if you enter an API key for a search service (Tavily or Exa) in Settings, Research sends its search terms, together with that key, to the service you chose. When you save the key, the app also runs one search to check that it works. Any account or charges with the search service are between you and that service. You can remove the key in Settings at any time.
+      </p>
       <h3>News headlines</h3>
       <p>When Translate shows news, the app fetches each publisher’s RSS feed.</p>
       <h3>Counting users (RevenueCat)</h3>
@@ -135,7 +145,7 @@ function En() {
 
       <h2>4. Our server and third parties</h2>
       <p>
-        Submitted results and reports are stored on the app’s server, which runs on Cloudflare. We do not share or sell them to third parties except where required by law. Hugging Face, MET Norway, Wikipedia, Wikidata, Wiktionary, Open Library, arXiv, Frankfurter, the news publishers, RevenueCat and Expo handle information under their own privacy policies.
+        Submitted results and reports are stored on the app’s server, which runs on Cloudflare. We do not share or sell them to third parties except where required by law. Hugging Face, MET Norway, Wikipedia, Wikidata, Wiktionary, Open Library, arXiv, Frankfurter, Tavily, Exa, the news publishers, RevenueCat and Expo handle information under their own privacy policies.
       </p>
 
       <h2>5. Children</h2>

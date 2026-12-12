@@ -13,6 +13,8 @@ import {
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useTranslation } from 'react-i18next'
 import { useIsFocused } from '@react-navigation/native'
+import { needsWeb } from '../../ai/agent/skills'
+import { useWebSearchSettings } from '../../ai/agent/webSearch'
 import { useKeepAwake } from 'expo-keep-awake'
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown'
 import ScreenTemplate from '../../components/ScreenTemplate'
@@ -51,6 +53,7 @@ const TOOL_ICONS = {
   dictionary: '📚',
   books: '📕',
   papers: '📄',
+  web_search: '🌐',
 }
 
 const argsLabel = (args) =>
@@ -141,6 +144,7 @@ function KeepAwake() {
 
 export default function Research() {
   const locationOk = useLocationPermission().status === 'granted'
+  const webReady = useWebSearchSettings().ready
   const { t, i18n } = useTranslation()
   const lang = i18n.language === 'ja' ? 'ja' : 'en'
   const { models, model, select, status, downloaded } = useGenreModel(
@@ -223,8 +227,9 @@ export default function Research() {
   const liveText = stripToolCalls(live)
   const choosingTool = /<tool_call>|"name"\s*:/.test(live)
   // 位置を許可するまでは、近くの見本は出さない
+  // ウェブ検索のキーを入れるまでは、ウェブ検索の見本も出さない
   const examples = t('research.examples', { returnObjects: true }).filter(
-    (q) => locationOk || !placeNeeds(q),
+    (q) => (locationOk || !placeNeeds(q)) && (webReady || !needsWeb(q)),
   )
   const stats = result?.stats
 

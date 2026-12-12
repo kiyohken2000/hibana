@@ -3,10 +3,14 @@
 // 小さいモデルにはその余裕がないので、ここで質問の言葉から 1 つ選んでシステムの指示に足す。
 // 道具を絞ると、2B 前後のモデルが道具を選び間違えにくくなる。
 //
-// 上から順に見て、最初に当てはまったものを使う。どれにも当てはまらなければ、よく使う道具（tools.js の CORE_TOOLS）を渡す。
+// 上から順に見て、最初に当てはまったものを使う。どれにも当てはまらなければ、よく使う道具（tools.js の coreTools）を渡す。
+// when(q, env) の env.web は、設定でウェブ検索のキーを入れてあるか。
+import { isWebSearchReady } from './webSearch'
 
 const URL = /https?:\/\//i
 const BOOK_WORDS = /書籍|著書|小説|絵本|(?:^|[^日])本(を|は|が|で|って)|の本|おすすめの本|\bbooks?\b|\bnovels?\b|written by/i
+// 変わりやすいこと。Wikipedia や Wikidata には載っていないので、ウェブ検索がいる
+const WEB_WORDS = /ニュース|最新|最近の|料金|値段|価格|入場料|運賃|営業時間|開館時間|定休日|チケット|発売日|いつから|イベント|開催|公式サイト|news|latest|recent|price|cost|fee|opening hours|open on|tickets?|release date|event/i
 const NEAR = /近く|近所|周辺|周り|このあたり|この辺|最寄り|一番近い|nearby|near me|nearest|closest|around (me|here)/i
 
 export const SKILLS = [
@@ -28,6 +32,16 @@ export const SKILLS = [
       "Call read_url on the user's URL.",
       'Answer from the page text. If the page does not say, tell the user so.',
       'Only if the question needs it, follow one link from the link list.',
+    ],
+  },
+  {
+    id: 'web',
+    when: (q, env) => !!env.web && WEB_WORDS.test(q) && !/論文|\bpapers?\b|arxiv/i.test(q),
+    tools: ['web_search', 'read_url', 'calculator', 'now'],
+    steps: [
+      'Call web_search with a few search words in the language of the question.',
+      'If the snippets answer the question, answer from them. Otherwise call read_url on the best result URL.',
+      'Answer with the facts you found and say when they were published if the results show it.',
     ],
   },
   {
@@ -129,16 +143,20 @@ export const SKILLS = [
 // なんでも画面で、判断役（d1）に聞かずに調べものへ回す手順書。
 // 道具がないと答えられないのに、d1-omni 600M が「翻訳」や「会話」に回しがちだったもの
 // （「推敲の意味」→ 翻訳、「村上春樹の小説」「LLM の論文」→ 会話）
-const DIRECT = new Set(['currency', 'dictionary', 'papers', 'books', 'years_since'])
+// web はウェブ検索を設定してあるときだけ当てはまる
+const DIRECT = new Set(['currency', 'dictionary', 'papers', 'books', 'years_since', 'web'])
 
 export function needsResearch(question) {
   const skill = pickSkill(question)
   return !!skill && DIRECT.has(skill.id)
 }
 
-export function pickSkill(question) {
+// ウェブ検索がいる質問か（キーがないときに見本を隠すのに使う）
+export const needsWeb = (question) => WEB_WORDS.test(String(question ?? ''))
+
+export function pickSkill(question, env = { web: isWebSearchReady() }) {
   const q = String(question ?? '')
-  return SKILLS.find((s) => s.when(q)) ?? null
+  return SKILLS.find((s) => s.when(q, env)) ?? null
 }
 
 export const skillPrompt = (skill) =>

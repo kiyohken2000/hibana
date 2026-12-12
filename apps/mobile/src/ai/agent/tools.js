@@ -4,6 +4,7 @@
 // - read_url はユーザーが渡した URL のページを読む（そのサイトに出る）
 // - calculator、now は端末の中だけで動く
 // - facts、currency、dictionary、books、papers はウェブ検索の代わりの情報源（sources.js）
+// - web_search は設定で検索サービスの API キーを入れたときだけ渡す（webSearch.js）
 //
 // TOOLS は llama.rn にそのまま渡す（OpenAI と同じ形）。runTool が実際に動かす。
 
@@ -11,6 +12,7 @@ import Encoding from 'encoding-japanese'
 import { findPlace, getWeather, nearbyPlaces, weatherText } from '../place'
 import { USER_AGENT } from './http'
 import { NO_LOCATION, books, currency, dictionary, facts, hereOrNull, papers } from './sources'
+import { isWebSearchReady, webSearch } from './webSearch'
 
 const READ_CHARS = 1500
 
@@ -661,6 +663,20 @@ export const TOOL_DEFS = {
       },
     },
   },
+  web_search: {
+    network: true,
+    required: ['query'],
+    run: webSearch,
+    spec: {
+      description:
+        'Search the web. Returns titles, short snippets and URLs. Use it for news, prices, opening hours, events and other things that change.',
+      parameters: {
+        type: 'object',
+        properties: { query: { type: 'string', description: 'Search words, in the language of the question' } },
+        required: ['query'],
+      },
+    },
+  },
   papers: {
     network: true,
     required: ['query'],
@@ -683,6 +699,11 @@ export const TOOLS = Object.entries(TOOL_DEFS).map(([name, d]) => ({
 
 // どの手順書にも当てはまらないときに渡す道具。全部渡すと小さいモデルが選び間違えるので、よく使うものだけ
 export const CORE_TOOLS = TOOLS.filter((d) => TOOL_DEFS[d.function.name].core)
+
+const WEB_TOOL = TOOLS.find((d) => d.function.name === 'web_search')
+
+// 手順書がないときの道具。ウェブ検索を設定してあれば足す
+export const coreTools = () => (isWebSearchReady() ? [...CORE_TOOLS, WEB_TOOL] : CORE_TOOLS)
 
 export const isNetworkTool = (name) => !!TOOL_DEFS[name]?.network
 
