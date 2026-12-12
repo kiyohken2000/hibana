@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import ScreenTemplate from '../../components/ScreenTemplate'
 import { colors, fontSize, themed } from '../../theme'
 import AboutSection from './AboutSection'
+import AnswerSection from './AnswerSection'
 import AppearanceSection from './AppearanceSection'
 import DeviceSection from './DeviceSection'
 import LocationSection from './LocationSection'
@@ -19,6 +20,7 @@ export default function Settings() {
         <Text style={styles.title}>{t('screens.settings.title')}</Text>
         <DeviceSection />
         <LocationSection />
+        <AnswerSection />
         <AppearanceSection />
         <MascotSection />
         <AboutSection />

@@ -13,6 +13,11 @@ const ja = {
     models: { title: 'モデル' },
     settings: { title: '設定' },
   },
+  thinking: {
+    live: '考えています…（{{count}} 文字）',
+    done: '考えた内容（{{count}} 文字）',
+    cutOff: '考えているうちに出力の上限に達し、答えまでたどり着けませんでした。考えた内容は上で読めます。',
+  },
   settings: {
     location: {
       title: '位置情報',
@@ -20,6 +25,40 @@ const ja = {
       status: { off: 'いまは使っていません', granted: '許可済み', denied: '許可されていません' },
       allow: '続ける',
       openSettings: '設定アプリを開く',
+    },
+    answer: {
+      title: '答え方',
+      row: '答えの長さ・考える・傾向・粘り強さ',
+      default: 'すべてふつう',
+      lead: 'チャット、なんでも、調べものでの答え方を決めます。小さいモデルは指示を守りきれないこともあります。',
+      length: {
+        label: '答えの長さ',
+        short: '短め',
+        normal: 'ふつう',
+        long: 'くわしく',
+        hint: 'チャット、なんでも、調べものの答えに効きます。小さいモデルは守りきれないこともあります。',
+      },
+      thinking: {
+        label: '考えてから答える',
+        off: 'オフ',
+        on: 'オン',
+        short: '考える',
+        hint: '🧠 の印があるモデル（Qwen3.5、Gemma 4 など）は、考えてから答えます。計算や推理に強くなりますが、待ち時間は数倍になります。チャットとなんでもの会話で使います。「いつも考える」モデル（LFM3）は、オフでも考えます。',
+      },
+      style: {
+        label: '答え方の傾向',
+        precise: '正確',
+        normal: 'ふつう',
+        free: '自由',
+        hint: '正確は同じ質問に同じように答え、自由は毎回ちがう言い回しやアイデアを出します。ふつうはモデルのおすすめのままです。',
+      },
+      steps: {
+        label: '調べものの粘り強さ',
+        quick: '速く',
+        normal: 'ふつう',
+        deep: 'じっくり',
+        hint: '道具を呼ぶ回数の上限です（速く 4 周、ふつう 6 周、じっくり 10 周）。増やすと時間はかかりますが、答えにたどり着くことが増えます。',
+      },
     },
     appearance: {
       title: '外観',
@@ -532,6 +571,8 @@ const ja = {
     delete: '削除',
     downloading: 'ダウンロード中',
     notDownloaded: '未ダウンロード',
+    thinkingTag: '🧠 考える',
+    thinkingAlwaysTag: '🧠 いつも考える',
     needsRam: '約 {{gb}} GB の RAM が必要です。この端末では動かないかもしれません。',
     failed: 'ダウンロードに失敗しました: {{error}}',
     deleteTitle: '{{name}} を削除しますか？',

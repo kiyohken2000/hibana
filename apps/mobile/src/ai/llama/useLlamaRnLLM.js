@@ -37,6 +37,13 @@ export const MMPROJ_USE_GPU = Device.isDevice !== false
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
+// モデルの推奨値。考えるときは、思考用の推奨値（thinkingSampling）を上に重ねる
+// （Qwen3.5 は考えるときに presence_penalty を入れないと、同じ思考をくり返しやすい）
+export const samplingFor = (model, generationConfig = {}) =>
+  generationConfig.enableThinking && model?.thinkingSampling
+    ? { ...(model.sampling ?? {}), ...model.thinkingSampling }
+    : model?.sampling
+
 // executorch 風の generationConfig の名前 → llama.rn の completion の引数。
 // 呼ぶ側が指定しなかったものは、モデルの推奨値を使う。
 export function toCompletionParams(generationConfig = {}, modelSampling = {}) {
@@ -49,6 +56,8 @@ export function toCompletionParams(generationConfig = {}, modelSampling = {}) {
   if (g.repetitionPenalty !== undefined)
     params.penalty_repeat = g.repetitionPenalty
   params.enable_thinking = !!g.enableThinking
+  // 考えるときは、思考と答えを llama.cpp に分けてもらう（モデルごとに書き方が違うため）
+  if (g.enableThinking) params.reasoning_format = 'auto'
   params.n_predict = g.maxNewTokens ?? DEFAULT_MAX_NEW_TOKENS
   return params
 }
@@ -73,6 +82,8 @@ export function useLlamaRnLLM({
   const [isReady, setIsReady] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
   const [response, setResponse] = useState('')
+  // 考えてから答えるときの思考の部分（生成中も伸びる）
+  const [reasoning, setReasoning] = useState('')
   const [error, setError] = useState(null)
   const [downloadProgress, setDownloadProgress] = useState(0)
   const [multimodal, setMultimodal] = useState(null)
@@ -188,7 +199,9 @@ export function useLlamaRnLLM({
       }
 
       setResponse('')
+      setReasoning('')
       setIsGenerating(true)
+      const thinking = !!genConfigRef.current.enableThinking
       lastTimingsRef.current = null
       const startedAt = Date.now()
       let firstTokenAt = null
@@ -196,7 +209,10 @@ export function useLlamaRnLLM({
         const res = await ctx.completion(
           {
             messages,
-            ...toCompletionParams(genConfigRef.current, model?.sampling),
+            ...toCompletionParams(
+              genConfigRef.current,
+              samplingFor(model, genConfigRef.current),
+            ),
             ...(tools?.length
               ? { tools, tool_choice: 'auto', parallel_tool_calls: false }
               : {}),
@@ -206,7 +222,14 @@ export function useLlamaRnLLM({
           (data) => {
             if (!data?.token) return
             if (firstTokenAt == null) firstTokenAt = Date.now()
-            setResponse((prev) => prev + data.token)
+            // 考えている間は content が無く、reasoning_content だけが届く
+            if (
+              thinking &&
+              (data.content != null || data.reasoning_content != null)
+            ) {
+              setResponse(data.content ?? '')
+              setReasoning(data.reasoning_content ?? '')
+            } else setResponse((prev) => prev + data.token)
           },
         )
         const timings = res?.timings ?? null
@@ -224,11 +247,17 @@ export function useLlamaRnLLM({
       generationRef.current = run
       try {
         const res = await run
-        const text = (res?.text ?? res?.content ?? '').toString()
+        // 考えたときは答えの部分だけ。考えるうちに上限に達すると答えは空になる
+        const raw = thinking
+          ? res?.content ?? (res?.reasoning_content ? '' : res?.text)
+          : res?.text ?? res?.content
+        const text = (raw ?? '').toString()
         setResponse(text)
+        setReasoning(res?.reasoning_content ?? '')
         if (!full) return text
         return {
           text,
+          reasoning: res?.reasoning_content ?? '',
           content: res?.content ?? null,
           toolCalls: res?.tool_calls ?? [],
           interrupted: !!res?.interrupted,
@@ -238,7 +267,7 @@ export function useLlamaRnLLM({
         setIsGenerating(false)
       }
     },
-    [model?.sampling],
+    [model],
   )
 
   const interrupt = useCallback(() => {
@@ -269,8 +298,9 @@ export function useLlamaRnLLM({
       const run = ctx.completion({
         messages,
         ...toCompletionParams(
-          { ...genConfigRef.current, maxNewTokens },
-          model?.sampling,
+          // 入力候補は短いので考えさせない
+          { ...genConfigRef.current, maxNewTokens, enableThinking: false },
+          samplingFor(model, { ...genConfigRef.current, enableThinking: false }),
         ),
         stop: STOP_WORDS,
       })
@@ -286,13 +316,14 @@ export function useLlamaRnLLM({
         asideRef.current = null
       }
     },
-    [model?.sampling],
+    [model],
   )
 
   return {
     isReady,
     isGenerating,
     response,
+    reasoning,
     error,
     downloadProgress,
     multimodal,

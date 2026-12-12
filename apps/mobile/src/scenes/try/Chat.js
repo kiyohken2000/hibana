@@ -36,6 +36,12 @@ import CopyButton from '../../components/ai/CopyButton'
 import AiNotice from '../../components/ai/AiNotice'
 import { contextFor, placeNeeds, useLocationPermission } from '../../ai/place'
 import { stripThinking } from '../../ai/llama/thinking'
+import {
+  chatGeneration,
+  useAnswerSettings,
+  withLength,
+} from '../../ai/answerSettings'
+import ThinkingBlock from '../../components/ai/ThinkingBlock'
 import { followUpMessages, parseFollowUps } from '../../ai/assistant/followUps'
 
 // ほかの画面もここから読んでいる
@@ -95,7 +101,17 @@ export const MARKDOWN_STYLE = themed((colors) => ({
 
 // report: { getReport, onReported }。AI の返事に ⚑ を出す。hidden なら中身の代わりに一行だけ出す
 // place: 返事に現在地や天気を使ったときの { area, weather } か { error }
-function Bubble({ role, text, image, thinking, hidden, report, place }) {
+function Bubble({
+  role,
+  text,
+  image,
+  thinking,
+  reasoning,
+  reasoningLive,
+  hidden,
+  report,
+  place,
+}) {
   const { t } = useTranslation()
   const mine = role === 'user'
   if (hidden) {
@@ -116,6 +132,13 @@ function Bubble({ role, text, image, thinking, hidden, report, place }) {
             style={styles.typing}
           />
         </View>
+      )}
+      {!mine && (
+        <ThinkingBlock
+          text={reasoning}
+          live={reasoningLive}
+          testID="chat-reasoning"
+        />
       )}
       {!!image && (
         <Image source={{ uri: image.uri }} style={styles.bubbleImage} />
@@ -196,11 +219,13 @@ export default function Chat() {
     return () => clearTimeout(id)
   }, [llm.isGenerating])
 
+  // 答え方（設定）。考えるかどうかや傾向が変わったら、次の返事から使う
+  const [answer] = useAnswerSettings()
   useEffect(() => {
     llm.configure({
-      generationConfig: { enableThinking: false, maxNewTokens: 1024 },
+      generationConfig: chatGeneration({ maxNewTokens: 1024 }, answer),
     })
-  }, [llm.configure]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [llm.configure, answer]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // モデルを替えたら会話は最初から
   useEffect(() => {
@@ -275,11 +300,23 @@ export default function Chat() {
       const msgs = next
         .filter((m) => !m.hidden)
         .map((m) => ({ role: m.role, content: toContent(m.text, m.image) }))
-      if (here?.system) msgs.unshift({ role: 'system', content: here.system })
-      const reply = await llm.generate(msgs)
-      const answer = stripThinking(reply)
-      setMessages([...next, { role: 'assistant', text: answer, place }])
-      suggestNext(next[next.length - 1].text, answer)
+      // 答えの長さの指示も、現在地と同じシステムの文に入れる
+      const system = withLength(here?.system, answer)
+      if (system) msgs.unshift({ role: 'system', content: system })
+      const reply = await llm.generate(msgs, { full: true })
+      const said =
+        stripThinking(reply.text) ||
+        (reply.reasoning ? t('thinking.cutOff') : '')
+      setMessages([
+        ...next,
+        {
+          role: 'assistant',
+          text: said,
+          reasoning: reply.reasoning || undefined,
+          place,
+        },
+      ])
+      suggestNext(next[next.length - 1].text, said)
     } catch (e) {
       setMessages([
         ...next,
@@ -292,8 +329,18 @@ export default function Chat() {
 
   // 生成が始まる前の llm.response は前の返事なので使わない
   const live = llm.isGenerating ? stripThinking(llm.response) : ''
+  const liveReasoning = llm.isGenerating ? llm.reasoning : ''
   const shown = working
-    ? [...messages, { role: 'assistant', text: live, thinking: !live }]
+    ? [
+        ...messages,
+        {
+          role: 'assistant',
+          text: live,
+          reasoning: liveReasoning,
+          reasoningLive: !live,
+          thinking: !live,
+        },
+      ]
     : messages
   const canSend = llm.isReady && !working && (!!input.trim() || !!image)
 
@@ -327,6 +374,8 @@ export default function Chat() {
                 text={item.text}
                 image={item.image}
                 thinking={item.thinking}
+                reasoning={item.reasoning}
+                reasoningLive={item.reasoningLive}
                 hidden={item.hidden}
                 place={item.place}
                 report={

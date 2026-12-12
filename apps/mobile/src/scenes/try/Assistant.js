@@ -81,6 +81,12 @@ import { playSamples, resample, stopPlayback } from '../../utils/audio'
 import { writeImageFile } from '../../utils/image'
 import { pickImages } from '../../utils/pickImage'
 import { MARKDOWN_STYLE, stripThinking } from './Chat'
+import {
+  chatGeneration,
+  getAnswerSettings,
+  withLength,
+} from '../../ai/answerSettings'
+import ThinkingBlock from '../../components/ai/ThinkingBlock'
 import { followUpMessages, parseFollowUps } from '../../ai/assistant/followUps'
 import { runAgent, stripToolCalls } from '../../ai/agent/runAgent'
 import { findUrl } from '../../ai/agent/tools'
@@ -186,6 +192,13 @@ function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
       )}
       {!!msg.spoken && (
         <Text style={styles.badge}>🔊 {t('assistant.spoken')}</Text>
+      )}
+      {!mine && (
+        <ThinkingBlock
+          text={msg.reasoning}
+          live={!!msg.pending && !msg.text}
+          testID="assistant-reasoning"
+        />
       )}
       {!!msg.text &&
         (mine ? (
@@ -448,7 +461,8 @@ export default function Assistant() {
   }
 
   // 仕事ごとの処理。id は返事の吹き出し
-  const doChat = async (id, history, system) => {
+  // styled: 設定の「答え方」（長さ、考えるか、傾向）を使う。翻訳のように形が決まっている仕事では使わない
+  const doChat = async (id, history, system, { styled = true } = {}) => {
     const model = need('chat')
     update(id, {
       status: t('assistant.status.loading', { name: model.displayName }),
@@ -456,11 +470,20 @@ export default function Assistant() {
     const w = await getWorker('llm', model)
     update(id, { status: t('assistant.status.thinking') })
     const msgs = history.map((m) => ({ role: m.role, content: m.text }))
-    if (system) msgs.unshift({ role: 'system', content: system })
+    const answer = getAnswerSettings()
+    const prompt = styled ? withLength(system, answer) : system
+    if (prompt) msgs.unshift({ role: 'system', content: prompt })
     const r = await complete(w.ctx, model, msgs, {
-      onToken: (s) => update(id, { text: stripThinking(s) }),
+      generation: styled ? chatGeneration({}, answer) : undefined,
+      onToken: (s, reasoning) =>
+        update(id, { text: stripThinking(s), reasoning: reasoning || undefined }),
     })
-    update(id, { text: stripThinking(r.text) })
+    update(id, {
+      text:
+        stripThinking(r.text) ||
+        (r.reasoning ? t('thinking.cutOff') : ''),
+      reasoning: r.reasoning || undefined,
+    })
     lastWorkRef.current = { model, ctx: w.ctx }
     update(id, { model })
     addStep(id, {
@@ -836,6 +859,7 @@ export default function Assistant() {
           `You are a translator. Translate the text the user gives into ${
             hasKana(said) ? 'English' : 'Japanese'
           }. If the user names a target language, use that one. Output only the translation.`,
+          { styled: false },
         )
       } else
         await doChat(replyId, history, (await hereFor(replyId, said))?.system)

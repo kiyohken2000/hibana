@@ -1,0 +1,82 @@
+# 設定の「答え方」を選び、チャットで聞く。思考がたたんで出るか、答えが短くなるかを見る。
+#   maestro --device <UDID> test -e MODEL=qwen3.5-0.8b-q4km -e THINK=on -e LENGTH=short apps/mobile/.maestro/answer-settings.yaml
+# MODEL はカタログの id（未ダウンロードならダウンロードする）。THINK は on / off、LENGTH は short / normal / long。
+appId: net.votepurchase.hibana
+---
+- runFlow:
+    when:
+      visible:
+        id: preset-skip
+    commands:
+      - tapOn:
+          id: preset-skip
+# 前回のモデル選択が開いたままなら閉じる
+- runFlow:
+    when:
+      visible: "完了|Done"
+    commands:
+      - tapOn: "完了|Done"
+- tapOn: ".*5 of 5"
+- scrollUntilVisible:
+    element:
+      id: settings-answer
+- waitForAnimationToEnd
+- tapOn:
+    id: settings-answer
+- tapOn:
+    id: settings-answer-length-${LENGTH}
+- tapOn:
+    id: settings-answer-thinking-${THINK}
+- takeScreenshot: answer-0-settings
+# 戻るボタン（左上）
+- tapOn:
+    point: "5%,9%"
+- waitForAnimationToEnd
+- takeScreenshot: answer-0-row
+- tapOn: ".*1 of 5"
+# 前回のチャット画面が残っていれば、そのまま使う
+- runFlow:
+    when:
+      visible:
+        id: task-chat
+    commands:
+      - tapOn:
+          id: task-chat
+- tapOn:
+    id: model-picker
+- scrollUntilVisible:
+    element:
+      id: model-${MODEL}
+- runFlow:
+    when:
+      visible:
+        id: download-${MODEL}
+    commands:
+      - tapOn:
+          id: download-${MODEL}
+      - extendedWaitUntil:
+          visible:
+            id: delete-${MODEL}
+          timeout: 900000
+- takeScreenshot: answer-1-picker
+- tapOn:
+    id: model-${MODEL}
+- extendedWaitUntil:
+    visible:
+      id: chat-suggestion-1
+    timeout: 600000
+- tapOn:
+    id: chat-suggestion-1
+- extendedWaitUntil:
+    visible:
+      id: chat-report
+    timeout: 900000
+- takeScreenshot: answer-2-answer
+- runFlow:
+    when:
+      visible:
+        id: chat-reasoning
+    commands:
+      - tapOn:
+          id: chat-reasoning
+      - takeScreenshot: answer-3-reasoning-open

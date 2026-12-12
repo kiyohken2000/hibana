@@ -26,7 +26,12 @@ import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
 import { colors, themed, resolveThemed } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { useLlamaRnLLM } from '../../ai/llama'
-import { MAX_STEPS, runAgent, stripToolCalls } from '../../ai/agent/runAgent'
+import { runAgent, stripToolCalls } from '../../ai/agent/runAgent'
+import {
+  researchAnswerLine,
+  researchSteps,
+  useAnswerSettings,
+} from '../../ai/answerSettings'
 import { MARKDOWN_STYLE } from './Chat'
 import { AGENT_MODEL_IDS } from '../../ai/agent/models'
 import { placeNeeds, useLocationPermission } from '../../ai/place'
@@ -153,6 +158,10 @@ export default function Research() {
   const [customOpen, setCustomOpen] = useState(false)
   const [input, setInput] = useState('')
   const [hidden, setHidden] = useState(false)
+  // 周の上限は設定の「調べものの粘り強さ」。走らせたときの値を、打ち切りの知らせに使う
+  const [answer] = useAnswerSettings()
+  const maxSteps = researchSteps(answer)
+  const [ranMax, setRanMax] = useState(maxSteps)
   const stoppedRef = useRef(false)
   const scrollRef = useRef(null)
 
@@ -177,6 +186,7 @@ export default function Research() {
     const text = (q ?? '').trim()
     if (!text || !llm.isReady || running) return
     reset()
+    setRanMax(maxSteps)
     setQuestion(text)
     setRunning(true)
     stoppedRef.current = false
@@ -188,6 +198,8 @@ export default function Research() {
           llm.generate(messages, { ...opts, full: true }),
         onUpdate: setSteps,
         isStopped: () => stoppedRef.current,
+        maxSteps,
+        answerLine: researchAnswerLine(answer),
       })
       setResult(out)
     } catch (e) {
@@ -231,7 +243,7 @@ export default function Research() {
         <ModelGate model={model} status={status} llm={llm} />
         <MetricsBar loadMs={llm.loadMs} stats={llm.lastStats} />
         <Text style={styles.lead}>
-          {t('research.lead', { max: MAX_STEPS })}
+          {t('research.lead', { max: maxSteps })}
         </Text>
 
         {!question && llm.isReady && (
@@ -332,7 +344,7 @@ export default function Research() {
                 )}
                 {result.capped && (
                   <Text style={styles.warn}>
-                    {t('research.capped', { max: MAX_STEPS })}
+                    {t('research.capped', { max: ranMax })}
                   </Text>
                 )}
                 {result.sources.map((s) => (

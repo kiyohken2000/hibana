@@ -17,6 +17,7 @@ import {
   cutRepetition,
   looksLikeAck,
 } from './answer'
+import { researchAnswerLine, researchSteps } from '../answerSettings'
 
 export const MAX_STEPS = 6
 
@@ -35,7 +36,6 @@ const SYSTEM = [
   '- Always use calculator for arithmetic. Use now when you need today or this year.',
   '- Use weather for the weather or forecast, and nearby for places around the user.',
   '- Call one tool at a time.',
-  '- When you have what you need, give a short final answer.',
 ].join('\n')
 
 const ANSWER_IN = { ja: 'Write the final answer in Japanese.', en: 'Write the final answer in English.' }
@@ -87,7 +87,9 @@ export async function runAgent({
   complete,
   onUpdate,
   isStopped = () => false,
-  maxSteps = MAX_STEPS,
+  // 周の上限と答えの長さは、設定の「答え方」に合わせる
+  maxSteps = researchSteps(),
+  answerLine = researchAnswerLine(),
   contextTokens = CONTEXT_TOKENS,
 }) {
   const startedAt = Date.now()
@@ -97,7 +99,7 @@ export async function runAgent({
   const messages = [
     {
       role: 'system',
-      content: [SYSTEM, ANSWER_IN[lang] ?? ANSWER_IN.en, context, skillPrompt(skill)]
+      content: [SYSTEM, answerLine, ANSWER_IN[lang] ?? ANSWER_IN.en, context, skillPrompt(skill)]
         .filter(Boolean)
         .join('\n'),
     },

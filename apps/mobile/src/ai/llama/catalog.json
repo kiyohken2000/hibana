@@ -24,7 +24,14 @@
           "bytes": 396705472,
           "sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
         }
-      ]
+      ],
+      "thinking": true,
+      "thinkingSampling": {
+        "temperature": 0.6,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0
+      }
     },
     {
       "id": "lfm2.5-1.2b-instruct-q4km",
@@ -111,7 +118,8 @@
           "bytes": 1099627808,
           "sha256": "3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4"
         }
-      ]
+      ],
+      "thinking": "always"
     },
     {
       "id": "gemma3-1b-it-q4km",
@@ -159,7 +167,15 @@
           "bytes": 532517120,
           "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"
         }
-      ]
+      ],
+      "thinking": true,
+      "thinkingSampling": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0,
+        "penalty_present": 1.5
+      }
     },
     {
       "id": "qwen3.5-2b-q4km",
@@ -183,7 +199,15 @@
           "bytes": 1280835840,
           "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
         }
-      ]
+      ],
+      "thinking": true,
+      "thinkingSampling": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0,
+        "penalty_present": 1.5
+      }
     },
     {
       "id": "qwen3.5-4b-q4km",
@@ -207,7 +231,15 @@
           "bytes": 2740937888,
           "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
         }
-      ]
+      ],
+      "thinking": true,
+      "thinkingSampling": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0,
+        "penalty_present": 1.5
+      }
     },
     {
       "id": "qwen3.5-9b-q4km",
@@ -231,7 +263,15 @@
           "bytes": 5680522464,
           "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
         }
-      ]
+      ],
+      "thinking": true,
+      "thinkingSampling": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0,
+        "penalty_present": 1.5
+      }
     },
     {
       "id": "gemma4-e2b-it-q4km",
@@ -271,7 +311,8 @@
           "bytes": 985654080,
           "sha256": "140be8d7849741f88c50757d529b84373ee8e27052cc2236855b537f4a8215fa"
         }
-      ]
+      ],
+      "thinking": true
     },
     {
       "id": "gemma4-e4b-it-q4km",
@@ -311,7 +352,8 @@
           "bytes": 990372672,
           "sha256": "ddf46c21d7078e95338cfc22306b19b276a29a5ad089023449dd54d4b6170a51"
         }
-      ]
+      ],
+      "thinking": true
     },
     {
       "id": "hy-mt2-1.8b-q4km",
@@ -622,7 +664,15 @@
           "bytes": 22016023168,
           "sha256": "3b46d1066bc91cc2d613e3bc22ce691dd77e6f0d33c9060690d24ce6de494375"
         }
-      ]
+      ],
+      "thinking": true,
+      "thinkingSampling": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0,
+        "penalty_present": 1.5
+      }
     },
     {
       "id": "qwen4-35b-a3b-ud-q4km",

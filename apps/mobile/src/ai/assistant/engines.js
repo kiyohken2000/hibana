@@ -13,6 +13,7 @@ import { mmprojPathFor, toNativePath, filePathFor } from '../llama/download'
 import {
   MMPROJ_USE_GPU,
   STOP_WORDS,
+  samplingFor,
   toCompletionParams,
   toInitParams,
 } from '../llama/useLlamaRnLLM'
@@ -164,15 +165,22 @@ export async function complete(
   ctx,
   model,
   messages,
-  { onToken, maxNewTokens = 1024, tools, responseFormat } = {},
+  { onToken, maxNewTokens = 1024, tools, responseFormat, generation } = {},
 ) {
+  // generation: 答え方の設定（temperature、enableThinking など。answerSettings の chatGeneration）
+  const thinking = !!generation?.enableThinking
   let text = ''
+  let content = ''
+  let reasoning = ''
   const t0 = Date.now()
   let firstMs = null
   const res = await ctx.completion(
     {
       messages,
-      ...toCompletionParams({ maxNewTokens }, model.sampling),
+      ...toCompletionParams(
+        { maxNewTokens, ...generation },
+        samplingFor(model, generation),
+      ),
       ...(tools?.length
         ? { tools, tool_choice: 'auto', parallel_tool_calls: false }
         : {}),
@@ -183,11 +191,21 @@ export async function complete(
       if (!data?.token) return
       if (firstMs == null) firstMs = Date.now() - t0
       text += data.token
-      onToken?.(text)
+      if (thinking && (data.content != null || data.reasoning_content != null)) {
+        content = data.content ?? ''
+        reasoning = data.reasoning_content ?? ''
+        onToken?.(content, reasoning)
+      } else onToken?.(text)
     },
   )
   return {
-    text: String(res?.text ?? text),
+    // 考えたときは答えの部分だけ（上限まで考えて答えが無ければ空）
+    text: String(
+      (thinking
+        ? res?.content ?? (res?.reasoning_content || reasoning ? content : res?.text)
+        : res?.text) ?? text,
+    ),
+    reasoning: res?.reasoning_content ?? reasoning,
     content: res?.content ?? null,
     toolCalls: res?.tool_calls ?? [],
     interrupted: !!res?.interrupted,

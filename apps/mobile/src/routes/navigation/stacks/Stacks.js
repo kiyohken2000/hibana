@@ -9,6 +9,7 @@ import Compare from '../../../scenes/compare/Compare'
 import Models from '../../../scenes/models/Models'
 import Settings from '../../../scenes/settings/Settings'
 import VerifyLab from '../../../scenes/settings/dev/VerifyLab'
+import AnswerSettings from '../../../scenes/settings/AnswerSettings'
 import Chat from '../../../scenes/try/Chat'
 import Assistant from '../../../scenes/try/Assistant'
 import Translate from '../../../scenes/try/Translate'
@@ -81,6 +82,9 @@ export const SettingsStacks = createTabStack(
   'Settings',
   Settings,
   'screens.settings.title',
-  // 検証用の画面は開発ビルドだけ
-  __DEV__ ? [{ name: 'VerifyLab', component: VerifyLab, title: 'Verify Lab' }] : [],
+  [
+    { name: 'AnswerSettings', component: AnswerSettings, titleKey: 'settings.answer.title' },
+    // 検証用の画面は開発ビルドだけ
+    ...(__DEV__ ? [{ name: 'VerifyLab', component: VerifyLab, title: 'Verify Lab' }] : []),
+  ],
 )

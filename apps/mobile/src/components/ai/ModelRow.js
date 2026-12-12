@@ -123,6 +123,16 @@ export default function ModelRow({ model, status, selected, onSelect }) {
           <Text style={styles.name} numberOfLines={1}>
             {model.displayName}
           </Text>
+          {/* 考えてから答えられるモデル。true は設定の「答え方」でオンにでき、'always' はいつも考える */}
+          {!!model.thinking && (
+            <Text style={styles.tag} testID={`thinking-${model.id}`}>
+              {t(
+                model.thinking === 'always'
+                  ? 'models.thinkingAlwaysTag'
+                  : 'models.thinkingTag',
+              )}
+            </Text>
+          )}
           {selected && <Text style={styles.check}>✓</Text>}
         </View>
         <Text style={styles.meta} numberOfLines={1}>
@@ -174,6 +184,16 @@ const styles = themed((colors) => StyleSheet.create({
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { fontSize: 16, fontWeight: '600', color: colors.black, flexShrink: 1 },
   check: { color: colors.purple, fontWeight: '700' },
+  tag: {
+    fontSize: 11,
+    color: colors.purple,
+    borderWidth: 1,
+    borderColor: colors.purple,
+    borderRadius: 6,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    overflow: 'hidden',
+  },
   meta: { fontSize: 12, color: colors.grayPrimary, marginTop: 2 },
   note: { fontSize: 13, color: colors.black, marginTop: 4 },
   warn: { fontSize: 12, color: colors.redSecondary, marginTop: 4 },

@@ -13,6 +13,11 @@ const en = {
     models: { title: 'Models' },
     settings: { title: 'Settings' },
   },
+  thinking: {
+    live: 'Thinking… ({{count}} characters)',
+    done: 'Thoughts ({{count}} characters)',
+    cutOff: 'The model used up its output limit while thinking and did not reach an answer. You can read its thoughts above.',
+  },
   settings: {
     location: {
       title: 'Location',
@@ -20,6 +25,40 @@ const en = {
       status: { off: 'Not in use', granted: 'Allowed', denied: 'Not allowed' },
       allow: 'Continue',
       openSettings: 'Open the Settings app',
+    },
+    answer: {
+      title: 'Answers',
+      row: 'Length, thinking, style, persistence',
+      default: 'All normal',
+      lead: 'Choose how Chat, Anything and Research answer. Small models may not always follow these.',
+      length: {
+        label: 'Answer length',
+        short: 'Short',
+        normal: 'Normal',
+        long: 'Detailed',
+        hint: 'Applies to Chat, Anything and Research. Small models may not always follow it.',
+      },
+      thinking: {
+        label: 'Think before answering',
+        off: 'Off',
+        on: 'On',
+        short: 'Thinking',
+        hint: 'Models marked 🧠 (Qwen3.5, Gemma 4 and others) think first. Better at math and reasoning, but answers take several times longer. Used in Chat and Anything conversations. Models marked "Always thinks" (LFM3) think even when this is off.',
+      },
+      style: {
+        label: 'Answer style',
+        precise: 'Precise',
+        normal: 'Normal',
+        free: 'Creative',
+        hint: 'Precise answers the same question the same way; Creative varies wording and ideas each time. Normal keeps the model\'s recommended setting.',
+      },
+      steps: {
+        label: 'Research persistence',
+        quick: 'Quick',
+        normal: 'Normal',
+        deep: 'Thorough',
+        hint: 'How many rounds of tool calls are allowed (Quick 4, Normal 6, Thorough 10). More rounds take longer but reach an answer more often.',
+      },
     },
     appearance: {
       title: 'Appearance',
@@ -532,6 +571,8 @@ const en = {
     delete: 'Delete',
     downloading: 'Downloading',
     notDownloaded: 'Not downloaded',
+    thinkingTag: '🧠 Thinks',
+    thinkingAlwaysTag: '🧠 Always thinks',
     needsRam: 'Needs about {{gb}} GB of RAM. It may not run on this phone.',
     failed: 'Download failed: {{error}}',
     deleteTitle: 'Delete {{name}}?',
