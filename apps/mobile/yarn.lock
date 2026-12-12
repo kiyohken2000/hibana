@@ -6192,10 +6192,10 @@ listr2@^3.2.2:
     through "^2.3.8"
     wrap-ansi "^7.0.0"
 
-llama.rn@0.13.0-rc.13:
-  version "0.13.0-rc.13"
-  resolved "https://registry.yarnpkg.com/llama.rn/-/llama.rn-0.13.0-rc.13.tgz#55f4c776ce38cc190dcba092d82ecb0762073296"
-  integrity sha512-Vg3C/XSbz91+i1myUn5zn3VINPvSF7hSLocmSZdyoW4P4/mki4xqdVd+N+elCoOEsX9VpARq77A6Vsl4fdc4cA==
+llama.rn@0.13.0:
+  version "0.13.0"
+  resolved "https://registry.yarnpkg.com/llama.rn/-/llama.rn-0.13.0.tgz#09de44282c29308b9431385249024644ec43cfc7"
+  integrity sha512-OQftXzAQiiKucpc0HyS5IJT6PJ7qb97NDetrcPIF579npk0kHa7Ycnp37bHo0IAPYbjFO6QALwQavcdlSkYNXQ==
 
 locate-path@^3.0.0:
   version "3.0.0"
