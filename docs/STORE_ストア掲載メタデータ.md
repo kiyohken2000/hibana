@@ -102,7 +102,7 @@ Hibana は、オープンな AI モデルを自分のスマホの中で動かし
 ・絵を描く: 文から絵を描く
 
 ■ 調べものをするエージェント
-モデルが Wikipedia を検索し、記事や渡した URL のページを読み、計算して、答えが出るまで何周も考えます。どの道具をどう使ったかもすべて見えます。
+モデルが Wikipedia や Wikidata、辞書、為替、本と論文の検索を使い、渡した URL のページも読み、計算して、答えが出るまで何周も考えます。どの道具をどう使ったかもすべて見えます。
 
 ■ 速さを測って、比べる
 読む速さ、書く速さ、最初の出力までの時間、5 分続けたときの落ち込み、メモリの使い方を同じ条件で測れます。結果は内容を確かめてから登録でき、ほかの端末やモデルとランキングで比べられます。登録はいつでも取り下げられます。
@@ -143,7 +143,7 @@ Tap a ready-made example to try each skill right away, or use your own text and 
 ・Draw: create images from text
 
 - A research agent
-The model searches Wikipedia, reads articles and pages you give it, calculates, and keeps going until it has an answer. You can see every tool it used.
+The model looks things up on Wikipedia, Wikidata, a dictionary, exchange rates, and book and paper search, reads pages you give it, calculates, and keeps going until it has an answer. You can see every tool it used.
 
 - Measure and compare
 Measure reading and writing speed, time to first output, the drop after five minutes and memory use, all under the same conditions. Review a result before you submit it, then compare phones and models in the rankings. You can withdraw a submission at any time.
@@ -196,7 +196,7 @@ The first release of Hibana. Run open AI models on your phone to chat, translate
 |---|---|
 | 暴力、性的な内容、薬物、ギャンブル、恐怖などの「アプリ内の内容」 | なし（アプリとして用意した内容にはない） |
 | ユーザー生成コンテンツ・ユーザー間のやり取り | なし（ほかのユーザーと内容を共有する機能はない） |
-| 制限のない Web アクセス | なし（ブラウザ機能はない。調べものは Wikipedia と渡した URL の本文を読むだけ） |
+| 制限のない Web アクセス | なし（ブラウザ機能はない。調べものは Wikipedia などの決まった情報源と、渡した URL の本文を読むだけ） |
 | 広告 | なし |
 | 医療・治療の情報 | なし |
 | AI による生成 | 文章と画像を生成する。画像は生成前に安全フィルタのモデルで判定し、出力は通報できる |
@@ -237,7 +237,7 @@ After a model is downloaded, the app works in airplane mode.
 - Model downloads from Hugging Face
 - At launch: RevenueCat SDK is initialized only to count users (anonymous ID). The app has no in-app purchases.
 - Optional: submitting benchmark results and reporting AI output, to our server (hibana.pages.dev)
-- Only when the user asks: Wikipedia search and pages for Research, weather from MET Norway, and RSS news headlines in Translate
+- Only when the user asks: Wikipedia, Wikidata, Wiktionary, Open Library, arXiv, and Frankfurter lookups and pages for Research, weather from MET Norway, and RSS news headlines in Translate
 - Location is used only after the user allows it in Settings, and only for weather and nearby-place questions
 
 [AI-generated content]

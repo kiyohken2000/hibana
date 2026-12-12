@@ -1,0 +1,44 @@
+# 調べもの画面で見本を 1 つ動かす（LFM3 1.7B を使う。先にダウンロードしておく）。
+#   maestro --device <UDID> test -e INDEX=7 -e NAME=currency apps/mobile/.maestro/research-example.yaml
+appId: net.votepurchase.hibana
+---
+- runFlow:
+    when:
+      visible:
+        id: preset-skip
+    commands:
+      - tapOn:
+          id: preset-skip
+- tapOn: ".*1 of 5"
+- scrollUntilVisible:
+    element:
+      id: task-research
+- tapOn:
+    id: task-research
+- tapOn:
+    id: model-picker
+- tapOn: "LFM3 1.7B.*"
+# 下の見本はタブバーの裏に隠れたまま「見えている」と判定されるので、真ん中まで送ってから押す
+- scrollUntilVisible:
+    element:
+      id: research-example-${INDEX}
+    centerElement: true
+- tapOn:
+    id: research-example-${INDEX}
+- extendedWaitUntil:
+    visible:
+      id: research-stats
+    timeout: 900000
+- scrollUntilVisible:
+    element:
+      id: research-question
+    direction: UP
+- takeScreenshot: ${NAME}-1-steps
+- scrollUntilVisible:
+    element:
+      id: research-answer
+- takeScreenshot: ${NAME}-2-answer
+- scrollUntilVisible:
+    element:
+      id: research-stats
+- takeScreenshot: ${NAME}-3-stats

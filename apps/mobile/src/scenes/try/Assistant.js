@@ -91,11 +91,13 @@ import ThinkingBlock from '../../components/ai/ThinkingBlock'
 import { followUpMessages, parseFollowUps } from '../../ai/assistant/followUps'
 import { runAgent, stripToolCalls } from '../../ai/agent/runAgent'
 import { findUrl } from '../../ai/agent/tools'
+import { needsResearch } from '../../ai/agent/skills'
 import { canResearch } from '../../ai/agent/models'
 
 // 役割ごとのジャンルと既定のモデル（シミュレーターでも動く小さいもの）
 const ROLES = {
-  router: { genres: 'decide', defaultId: 'd1-omni-600m-q8' },
+  // d1 2B は松のセット（8 GB 以上）だけに入る。落としていなければ、落としてある d1-omni 600M を使う（useGenreModel）
+  router: { genres: 'decide', defaultId: 'd1-2b-q4km' },
   chat: { genres: 'text', defaultId: SMOKE_TEST_MODEL_ID },
   vision: { genres: 'vlm', defaultId: 'lfm2.5-vl-450m-q4km' },
   draw: { genres: 'image-gen', defaultId: 'sdxs-512-dreamshaper' },
@@ -823,8 +825,13 @@ export default function Assistant() {
           loadMs: r.loadMs,
           ms: route.ms,
         })
-      } else if (findUrl(said) && canResearch(roles.chat.model) && roles.chat.downloaded) {
-        // URL が書いてあれば、振り分けずにそのページを読みに行く
+      } else if (
+        (findUrl(said) || needsResearch(said)) &&
+        canResearch(roles.chat.model) &&
+        roles.chat.downloaded
+      ) {
+        // URL が書いてあれば、振り分けずにそのページを読みに行く。
+        // 為替・言葉の意味・本・論文のように道具が要る質問も、振り分けずに調べものへ（skills.js）
         intent = 'research'
       } else {
         const routerModel = need('router')

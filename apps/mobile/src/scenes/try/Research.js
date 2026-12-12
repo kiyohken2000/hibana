@@ -46,6 +46,11 @@ const TOOL_ICONS = {
   now: '🕒',
   weather: '🌤',
   nearby: '📍',
+  facts: '📊',
+  currency: '💱',
+  dictionary: '📚',
+  books: '📕',
+  papers: '📄',
 }
 
 const argsLabel = (args) =>

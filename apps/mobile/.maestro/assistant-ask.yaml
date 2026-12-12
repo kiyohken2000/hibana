@@ -1,0 +1,38 @@
+# なんでも画面で 1 つ質問して、振り分けと答えを撮る（「話す」のモデルが調べもの対応のときだけ調べものに回る）。
+#   maestro --device <UDID> test -e Q="100ドルは今何円？" -e NAME=currency apps/mobile/.maestro/assistant-ask.yaml
+appId: net.votepurchase.hibana
+---
+- runFlow:
+    when:
+      visible:
+        id: preset-skip
+    commands:
+      - tapOn:
+          id: preset-skip
+- tapOn: ".*1 of 5"
+- tapOn:
+    id: task-assistant
+# 前の会話が残っていたら消す（残っていると前の答えのコピーボタンで待ちが終わってしまう）
+- runFlow:
+    when:
+      visible:
+        id: assistant-copy
+    commands:
+      - extendedWaitUntil:
+          notVisible:
+            id: assistant-stop
+          timeout: 120000
+      - tapOn:
+          id: chat-clear
+      - tapOn: "消す"
+- takeScreenshot: ${NAME}-0-open
+- tapOn:
+    id: assistant-input
+- inputText: ${Q}
+- tapOn:
+    id: assistant-send
+- extendedWaitUntil:
+    visible:
+      id: assistant-copy
+    timeout: 600000
+- takeScreenshot: ${NAME}-1-answer

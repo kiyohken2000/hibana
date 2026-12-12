@@ -4,7 +4,7 @@ import { lang } from '../i18n'
 import { LINKS } from '../site'
 import { SiteFooter } from './Home'
 
-const UPDATED = { ja: '2026 年 12 月 11 日', en: 'December 11, 2026' }
+const UPDATED = { ja: '2026 年 12 月 12 日', en: 'December 12, 2026' }
 
 function Ja() {
   return (
@@ -50,7 +50,7 @@ function Ja() {
         位置情報は、設定で許可した場合に限り、天気や近くの場所を尋ねたとき、または「これ何？」で 📍 を有効にしたときだけ使います。そのとき、座標（または写真に記録された撮影場所）を、天気のために MET Norway に、近くの記事を探すために Wikipedia に送ります。住所への変換には端末の OS の機能を使います。バックグラウンドでの位置の取得はしません。
       </p>
       <h3>調べもの</h3>
-      <p>「調べもの」では、検索する言葉を Wikipedia に送り、記事を読み込みます。URL を渡した場合は、そのページを取得します。</p>
+      <p>「調べもの」では、質問に応じて、検索する言葉や調べる名前を Wikipedia、Wikidata、Wiktionary、Open Library（本）、arXiv（論文）に、通貨と金額を Frankfurter（為替）に送ります。URL を渡した場合は、そのページを取得します。</p>
       <h3>ニュースの見出し</h3>
       <p>「訳す」でニュースを表示するときは、各報道機関の RSS を取得します。</p>
       <h3>利用者数の把握（RevenueCat）</h3>
@@ -62,7 +62,7 @@ function Ja() {
 
       <h2>4. サーバと第三者への提供</h2>
       <p>
-        計測結果と通報は、Cloudflare のサービス上にある本アプリのサーバに保存します。法令に基づく場合を除き、これらを第三者に提供・販売することはありません。上記の通信先（Hugging Face、MET Norway、Wikipedia、各報道機関、RevenueCat、Expo）での情報の扱いは、それぞれのプライバシーポリシーに従います。
+        計測結果と通報は、Cloudflare のサービス上にある本アプリのサーバに保存します。法令に基づく場合を除き、これらを第三者に提供・販売することはありません。上記の通信先（Hugging Face、MET Norway、Wikipedia、Wikidata、Wiktionary、Open Library、arXiv、Frankfurter、各報道機関、RevenueCat、Expo）での情報の扱いは、それぞれのプライバシーポリシーに従います。
       </p>
 
       <h2>5. 子供のプライバシー</h2>
@@ -123,7 +123,7 @@ function En() {
         Location is used only if you allow it in Settings, and only when you ask about the weather or nearby places, or turn on 📍 in What is this?. The coordinates (or the location recorded in a photo) are then sent to MET Norway for the weather and to Wikipedia to find nearby articles. Turning coordinates into an address uses your device’s operating system. The app never reads your location in the background.
       </p>
       <h3>Research</h3>
-      <p>Research sends search terms to Wikipedia and loads articles. If you give it a URL, it fetches that page.</p>
+      <p>Depending on the question, Research sends search terms or names to Wikipedia, Wikidata, Wiktionary, Open Library (books) and arXiv (papers), and currencies and amounts to Frankfurter (exchange rates). If you give it a URL, it fetches that page.</p>
       <h3>News headlines</h3>
       <p>When Translate shows news, the app fetches each publisher’s RSS feed.</p>
       <h3>Counting users (RevenueCat)</h3>
@@ -135,7 +135,7 @@ function En() {
 
       <h2>4. Our server and third parties</h2>
       <p>
-        Submitted results and reports are stored on the app’s server, which runs on Cloudflare. We do not share or sell them to third parties except where required by law. Hugging Face, MET Norway, Wikipedia, the news publishers, RevenueCat and Expo handle information under their own privacy policies.
+        Submitted results and reports are stored on the app’s server, which runs on Cloudflare. We do not share or sell them to third parties except where required by law. Hugging Face, MET Norway, Wikipedia, Wikidata, Wiktionary, Open Library, arXiv, Frankfurter, the news publishers, RevenueCat and Expo handle information under their own privacy policies.
       </p>
 
       <h2>5. Children</h2>

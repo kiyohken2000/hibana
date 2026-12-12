@@ -3,19 +3,17 @@
 // - weather は MET Norway、nearby は Wikipedia に座標を送る（位置は設定画面で許可したときだけ使う）
 // - read_url はユーザーが渡した URL のページを読む（そのサイトに出る）
 // - calculator、now は端末の中だけで動く
+// - facts、currency、dictionary、books、papers はウェブ検索の代わりの情報源（sources.js）
 //
 // TOOLS は llama.rn にそのまま渡す（OpenAI と同じ形）。runTool が実際に動かす。
 
-import * as Application from 'expo-application'
 import Encoding from 'encoding-japanese'
-import { findPlace, getHere, getWeather, nearbyPlaces, weatherText } from '../place'
+import { findPlace, getWeather, nearbyPlaces, weatherText } from '../place'
+import { USER_AGENT } from './http'
+import { NO_LOCATION, books, currency, dictionary, facts, hereOrNull, papers } from './sources'
 
 const READ_CHARS = 1500
 
-// Wikimedia はアプリ名と連絡先（ここではリポジトリの URL）の入った User-Agent を求めている。
-// 付けないと読み込みを断られることがある。
-// https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy
-const USER_AGENT = `Hibana/${Application.nativeApplicationVersion ?? '1.0'} (https://github.com/kiyohken2000/hibana)`
 const SNIPPET_CHARS = 80
 
 const stripHtml = (s) =>
@@ -160,17 +158,6 @@ function now(_, { lang }) {
     timeStyle: 'short',
   })
   return { text: `${local} (year ${d.getFullYear()})`, sources: [] }
-}
-
-const NO_LOCATION =
-  'The current place is unknown because location is not allowed. Ask the user to name a place.'
-
-async function hereOrNull(lang) {
-  try {
-    return await getHere({ lang })
-  } catch {
-    return null
-  }
 }
 
 // place があればその地名の天気、なければ現在地の天気
@@ -515,6 +502,7 @@ async function readUrl({ url: raw }, { allowedUrls } = {}) {
 
 export const TOOL_DEFS = {
   wiki_search: {
+    core: true,
     network: true,
     required: ['query'],
     run: wikiSearch,
@@ -528,6 +516,7 @@ export const TOOL_DEFS = {
     },
   },
   wiki_read: {
+    core: true,
     network: true,
     required: ['title'],
     run: wikiRead,
@@ -542,6 +531,7 @@ export const TOOL_DEFS = {
     },
   },
   read_url: {
+    core: true,
     network: true,
     required: ['url'],
     run: readUrl,
@@ -556,6 +546,7 @@ export const TOOL_DEFS = {
     },
   },
   weather: {
+    core: true,
     network: true,
     required: [],
     run: weather,
@@ -571,6 +562,7 @@ export const TOOL_DEFS = {
     },
   },
   nearby: {
+    core: true,
     network: true,
     required: [],
     run: nearby,
@@ -580,6 +572,7 @@ export const TOOL_DEFS = {
     },
   },
   calculator: {
+    core: true,
     network: false,
     required: ['expression'],
     run: ({ expression }) => ({ text: String(calculate(expression)), sources: [] }),
@@ -595,6 +588,7 @@ export const TOOL_DEFS = {
     },
   },
   now: {
+    core: true,
     network: false,
     required: [],
     run: now,
@@ -603,12 +597,86 @@ export const TOOL_DEFS = {
       parameters: { type: 'object', properties: {} },
     },
   },
+  facts: {
+    network: true,
+    core: true,
+    required: ['name'],
+    run: facts,
+    spec: {
+      description:
+        'Look up basic facts about a place, person, building or thing on Wikidata: population, area, height, length, elevation, dates (built, born, died), country, capital.',
+      parameters: {
+        type: 'object',
+        properties: { name: { type: 'string', description: 'One name, for example Tokyo Tower' } },
+        required: ['name'],
+      },
+    },
+  },
+  currency: {
+    network: true,
+    required: ['from', 'to'],
+    run: currency,
+    spec: {
+      description: 'Convert money between currencies at the latest exchange rate.',
+      parameters: {
+        type: 'object',
+        properties: {
+          amount: { type: 'number', description: 'How much money. 1 if not given.' },
+          from: { type: 'string', description: 'Currency code, for example USD' },
+          to: { type: 'string', description: 'Currency code, for example JPY' },
+        },
+        required: ['from', 'to'],
+      },
+    },
+  },
+  dictionary: {
+    network: true,
+    required: ['word'],
+    run: dictionary,
+    spec: {
+      description: 'Look up the meaning and reading of a word in Wiktionary.',
+      parameters: {
+        type: 'object',
+        properties: { word: { type: 'string', description: 'One word' } },
+        required: ['word'],
+      },
+    },
+  },
+  books: {
+    network: true,
+    required: ['query'],
+    run: books,
+    spec: {
+      description: 'Search books on Open Library by title, author or subject. Returns titles, authors and years.',
+      parameters: {
+        type: 'object',
+        properties: { query: { type: 'string', description: 'A title, an author or a subject' } },
+        required: ['query'],
+      },
+    },
+  },
+  papers: {
+    network: true,
+    required: ['query'],
+    run: papers,
+    spec: {
+      description: 'Search research papers on arXiv. Returns titles, authors, years and the start of each abstract.',
+      parameters: {
+        type: 'object',
+        properties: { query: { type: 'string', description: 'Search words in English' } },
+        required: ['query'],
+      },
+    },
+  },
 }
 
 export const TOOLS = Object.entries(TOOL_DEFS).map(([name, d]) => ({
   type: 'function',
   function: { name, ...d.spec },
 }))
+
+// どの手順書にも当てはまらないときに渡す道具。全部渡すと小さいモデルが選び間違えるので、よく使うものだけ
+export const CORE_TOOLS = TOOLS.filter((d) => TOOL_DEFS[d.function.name].core)
 
 export const isNetworkTool = (name) => !!TOOL_DEFS[name]?.network
 

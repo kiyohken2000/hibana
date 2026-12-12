@@ -13,6 +13,10 @@ export const EMPTY_START_NUDGE =
 export const ACK_NUDGE =
   'You said what you will do but did not call a tool. Do not describe the plan: make the tool call now.'
 
+// 手順書があるのに、道具を 1 回も使わずに記憶だけで答えたとき（「村上春樹の代表作」に別の作家の本を挙げた）
+export const memoryNudge = (tool) =>
+  `Do not answer from memory. Call ${tool} first, then answer from its result.`
+
 // 道具の呼び出しが残り 1 回のとき、いちばん新しい道具の結果のあとに足す
 export const LAST_CALL_NOTE =
   '[Note: you can make at most one more tool call. After that you must answer with what you have.]'
