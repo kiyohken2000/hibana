@@ -1,24 +1,46 @@
 // ランキング: 機種とモデルの組ごとの中央値。種類（標準ベンチ / 決定モデル）と、モデルや機種で絞り込める。
 // 既定ではシミュレーターも違う版のベンチもまぜる。「同じ版どうしだけ」「実機だけ」は切り替えで選ぶ。
 // URL の ?kind=decision&model=...&device=...&latest=1&real=1 をそのまま使うので、絞り込んだ表を共有できる。
+// 見出しを押すと並べ替える（&sort=列&dir=asc|desc も URL に残す）。1 回目は良い順、2 回目で逆。値のない行はいつも最後。
 import { useEffect, useMemo, useState } from 'react'
 import { t } from '../i18n'
 import { fmtBytes, fmtMs, fmtPct, fmtRate } from '../format'
 
+// [見出しの文言, 行の項目, 見せ方, 良い順（desc = 大きいほど良い）]
 const COLUMNS = {
   standard: [
-    ['tgShort', 'tg_short', fmtRate],
-    ['ppLong', 'pp_long', fmtRate],
-    ['ttft', 'ttft_ms', fmtMs],
-    ['sustained', 'sustained_avg', fmtRate],
-    ['peak', 'peak_memory', fmtBytes],
+    ['tgShort', 'tg_short', fmtRate, 'desc'],
+    ['ppLong', 'pp_long', fmtRate, 'desc'],
+    ['ttft', 'ttft_ms', fmtMs, 'asc'],
+    ['sustained', 'sustained_avg', fmtRate, 'desc'],
+    ['peak', 'peak_memory', fmtBytes, 'asc'],
   ],
   decision: [
-    ['itemsPerSec', 'items_per_sec', fmtRate],
-    ['accuracy', 'accuracy', fmtPct],
-    ['load', 'load_ms', fmtMs],
-    ['peak', 'peak_memory', fmtBytes],
+    ['itemsPerSec', 'items_per_sec', fmtRate, 'desc'],
+    ['accuracy', 'accuracy', fmtPct, 'desc'],
+    ['load', 'load_ms', fmtMs, 'asc'],
+    ['peak', 'peak_memory', fmtBytes, 'asc'],
   ],
+}
+
+// 数値以外で並べられる列
+const TEXT_SORTS = {
+  device: (r) => r.device ?? r.deviceId ?? '',
+  model: (r) => `${r.modelName ?? r.modelId ?? ''} ${r.quant ?? ''}`,
+}
+const sortValue = (r, key) => (TEXT_SORTS[key] ? TEXT_SORTS[key](r) : r[key])
+const isMissing = (v) => v === null || v === undefined || v === '' || (typeof v === 'number' && !Number.isFinite(v))
+
+function sortRows(rows, sort) {
+  if (!sort.key) return rows
+  const sign = sort.dir === 'asc' ? 1 : -1
+  return [...rows].sort((a, b) => {
+    const x = sortValue(a, sort.key)
+    const y = sortValue(b, sort.key)
+    if (isMissing(x) || isMissing(y)) return isMissing(x) - isMissing(y)
+    const c = typeof x === 'string' ? x.localeCompare(y) : x - y
+    return c * sign
+  })
 }
 
 function readQuery() {
@@ -29,6 +51,8 @@ function readQuery() {
     device: q.get('device') ?? '',
     latest: q.get('latest') === '1',
     real: q.get('real') === '1',
+    sort: q.get('sort') ?? '',
+    dir: q.get('dir') === 'asc' ? 'asc' : 'desc',
   }
 }
 
@@ -45,6 +69,10 @@ export default function Rankings() {
     if (query.device) q.set('device', query.device)
     if (query.latest) q.set('latest', '1')
     if (query.real) q.set('real', '1')
+    if (query.sort) {
+      q.set('sort', query.sort)
+      q.set('dir', query.dir)
+    }
     const s = q.toString()
     history.replaceState(null, '', `/rankings${s ? `?${s}` : ''}`)
   }, [query])
@@ -70,11 +98,37 @@ export default function Rankings() {
     return { models: sorted(models), devices: sorted(devices) }
   }, [data])
 
-  const rows = (data?.rows ?? []).filter(
-    (r) => (!query.model || r.modelId === query.model) && (!query.device || r.deviceId === query.device),
-  )
   const cols = COLUMNS[query.kind]
+  const sortable = new Set(['device', 'model', 'count', ...cols.map(([, key]) => key)])
+  const sort = sortable.has(query.sort) ? { key: query.sort, dir: query.dir } : { key: '' }
+  const rows = sortRows(
+    (data?.rows ?? []).filter(
+      (r) => (!query.model || r.modelId === query.model) && (!query.device || r.deviceId === query.device),
+    ),
+    sort,
+  )
   const set = (patch) => setQuery((q) => ({ ...q, ...patch }))
+  // 1 回目は良い順（文字の列は A→Z）、同じ列をもう一度押すと逆
+  const toggleSort = (key, best) =>
+    set(
+      sort.key === key
+        ? { sort: key, dir: sort.dir === 'asc' ? 'desc' : 'asc' }
+        : { sort: key, dir: best },
+    )
+  // 部品にすると描くたびに作り直されるので、関数として呼ぶ
+  const sortTh = (k, best, num, label) => {
+    const on = sort.key === k
+    return (
+      <th key={k} className={num ? 'num' : undefined} aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+        <button className={on ? 'sortBtn on' : 'sortBtn'} onClick={() => toggleSort(k, best)}>
+          {label}
+          <span className="sortMark" aria-hidden="true">
+            {on ? (sort.dir === 'asc' ? '▲' : '▼') : '↕'}
+          </span>
+        </button>
+      </th>
+    )
+  }
 
   return (
     <main className="page wide">
@@ -91,7 +145,7 @@ export default function Rankings() {
             role="tab"
             aria-selected={query.kind === k}
             className={query.kind === k ? 'tab on' : 'tab'}
-            onClick={() => set({ kind: k, model: '' })}
+            onClick={() => set({ kind: k, model: '', sort: '' })}
           >
             {t(k)}
           </button>
@@ -137,15 +191,11 @@ export default function Rankings() {
             <thead>
               <tr>
                 <th>#</th>
-                <th>{t('device')}</th>
-                <th>{t('model')}</th>
+                {sortTh('device', 'asc', false, t('device'))}
+                {sortTh('model', 'asc', false, t('model'))}
                 <th className="num">{t('version')}</th>
-                {cols.map(([label]) => (
-                  <th key={label} className="num">
-                    {t(label)}
-                  </th>
-                ))}
-                <th className="num">{t('count')}</th>
+                {cols.map(([label, key, , best]) => sortTh(key, best, true, t(label)))}
+                {sortTh('count', 'desc', true, t('count'))}
               </tr>
             </thead>
             <tbody>
