@@ -102,7 +102,7 @@ Hibana は、オープンな AI モデルを自分のスマホの中で動かし
 ・絵を描く: 文から絵を描く
 
 ■ 調べものをするエージェント
-モデルが Wikipedia や Wikidata、辞書、為替、本と論文の検索を使い、渡した URL のページも読み、計算して、答えが出るまで何周も考えます。どの道具をどう使ったかもすべて見えます。
+モデルが Wikipedia や Wikidata、辞書、為替、本と論文の検索を使い、渡した URL のページも読み、計算して、答えが出るまで何周も考えます。どの道具をどう使ったかもすべて見えます。設定で自分の API キーを入れれば、ウェブ検索も使えます。
 
 ■ 速さを測って、比べる
 読む速さ、書く速さ、最初の出力までの時間、5 分続けたときの落ち込み、メモリの使い方を同じ条件で測れます。結果は内容を確かめてから登録でき、ほかの端末やモデルとランキングで比べられます。登録はいつでも取り下げられます。
@@ -143,7 +143,7 @@ Tap a ready-made example to try each skill right away, or use your own text and 
 ・Draw: create images from text
 
 - A research agent
-The model looks things up on Wikipedia, Wikidata, a dictionary, exchange rates, and book and paper search, reads pages you give it, calculates, and keeps going until it has an answer. You can see every tool it used.
+The model looks things up on Wikipedia, Wikidata, a dictionary, exchange rates, and book and paper search, reads pages you give it, calculates, and keeps going until it has an answer. You can see every tool it used. Add your own API key in Settings to let it search the web too.
 
 - Measure and compare
 Measure reading and writing speed, time to first output, the drop after five minutes and memory use, all under the same conditions. Review a result before you submit it, then compare phones and models in the rankings. You can withdraw a submission at any time.
@@ -196,7 +196,7 @@ The first release of Hibana. Run open AI models on your phone to chat, translate
 |---|---|
 | 暴力、性的な内容、薬物、ギャンブル、恐怖などの「アプリ内の内容」 | なし（アプリとして用意した内容にはない） |
 | ユーザー生成コンテンツ・ユーザー間のやり取り | なし（ほかのユーザーと内容を共有する機能はない） |
-| 制限のない Web アクセス | なし（ブラウザ機能はない。調べものは Wikipedia などの決まった情報源と、渡した URL の本文を読むだけ） |
+| 制限のない Web アクセス | なし（ブラウザ機能はない。調べものは Wikipedia などの決まった情報源、渡した URL の本文、ユーザーが自分の API キーを設定したときのウェブ検索の結果の要約を、モデルが読むだけ。ユーザーがページを見て回る機能はない） |
 | 広告 | なし |
 | 医療・治療の情報 | なし |
 | AI による生成 | 文章と画像を生成する。画像は生成前に安全フィルタのモデルで判定し、出力は通報できる |
@@ -239,6 +239,7 @@ After a model is downloaded, the app works in airplane mode.
 - Optional: submitting benchmark results and reporting AI output, to our server (hibana.pages.dev)
 - Only when the user asks: Wikipedia, Wikidata, Wiktionary, Open Library, arXiv, and Frankfurter lookups and pages for Research, weather from MET Norway, and RSS news headlines in Translate
 - Location is used only after the user allows it in Settings, and only for weather and nearby-place questions
+- Optional web search: only if the user enters their own API key for Tavily or Exa in Settings, Research sends its search terms to that service. Without a key, everything else works the same. The key is stored only on the device.
 
 [AI-generated content]
 Image generation checks every prompt with an on-device safety model (ShieldGemma) before drawing and refuses unsafe requests. Every AI output (text, image, audio) has a report button; reported items are hidden immediately and reviewed by the developer.
@@ -262,6 +263,7 @@ Apple の定義では、リクエストに応えるためだけにその場で�
 | 診断 > パフォーマンスデータ（計測結果） | 収集する | しない | しない | アプリの機能（ランキング） |
 | ユーザーコンテンツ > その他のユーザーコンテンツ（通報したAIの出力・入力・コメント） | 収集する | しない | しない | アプリの機能（不適切な出力への対応） |
 | 位置情報 | 収集しない（その場で天気と近くの記事を調べるためだけに送り、残さない） | — | — | — |
+| 検索履歴 | 収集しない（ユーザーが自分の API キーを設定したときだけ、検索語をその場で Tavily か Exa に送り、残さない） | — | — | — |
 | ID > ユーザー ID（RevenueCat の匿名 ID） | 収集する | しない | しない | 分析（利用者数を数える） |
 | ID > デバイス ID | 収集しない（RevenueCat に IDFA・IDFV は渡さない。取り下げ用の乱数はアプリ内で作ったもので、人や端末を特定しない） | — | — | — |
 | それ以外 | 収集しない | — | — | — |
@@ -320,6 +322,7 @@ Google Play は、端末から外へ送るデータを、その場で処理す�
 | アプリのアクティビティ > その他のユーザー作成コンテンツ | する | しない | 任意 | アプリの機能 | 通報したAIの出力・入力・コメント |
 | アプリの情報とパフォーマンス > その他のアプリのパフォーマンス データ | する | しない | 任意 | アプリの機能 | 計測結果（公開される） |
 | アプリのアクティビティ > アプリの操作 | する | しない | 必須 | 分析 | RevenueCat に送る起動の記録 |
+| アプリのアクティビティ > アプリ内検索履歴 | する（一時的に処理） | しない※ | 任意 | アプリの機能 | ユーザーが設定で自分の API キーを入れたときだけ、調べものの検索語を Tavily か Exa に送る。※ユーザーが選んだサービスにユーザー自身の操作で送るので共有の例外に当たる |
 | デバイスまたはその他の ID | する | しない | 計測結果の乱数は任意、RevenueCat の ID は必須 | アプリの機能、分析 | 計測結果を取り下げるための乱数と、利用者数を数えるための RevenueCat の匿名 ID |
 | 写真と動画、音声、メッセージ、連絡先、財務情報、健康 | しない | しない | — | — | 端末の中だけで使う |
 

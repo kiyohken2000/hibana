@@ -40,7 +40,7 @@ Here's what you can try:
 - **Decide**: give one question and many texts or photos, and get an answer for each at once, using Liquid AI's decision models LFM d1 2B (text) and d1-omni 600M (photos).
 - **Speak** and **Transcribe**: text to voice, voice to text.
 - **Draw** images from text.
-- **Research**: an agent that looks things up in Wikipedia, Wikidata, a dictionary, exchange rates, books and papers, calculates and keeps going until it has an answer. You can see every tool it used.
+- **Research**: an agent that looks things up in Wikipedia, Wikidata, a dictionary, exchange rates, books and papers (and the web, if you add your own API key), calculates and keeps going until it has an answer. You can see every tool it used.
 
 ![Chat: the model checks the weather before it answers](article-images/chat.png)
 *Chat: the model checks the weather before it answers*
@@ -72,6 +72,15 @@ You can then submit a result and see how phones and models compare in the public
 
 ![Compare: rankings by phone and model](article-images/compare.png)
 *Compare: rankings by phone and model*
+
+## A 35B model on an iPhone Air
+
+People post that a 35B model runs on an iPhone, so I tried it in Hibana on an iPhone Air with 12 GB of memory. Qwen3.5 35B-A3B at Q4_K_M is about 22 GB. With every layer on the GPU, llama.cpp asked Metal for about 21.6 GB of buffers against a working set of 8.6 GB, the first pass failed with an out-of-memory error, and llama.rn still reported a successful load, so every reply came back empty. On iOS, Hibana now keeps the experts of a mixture-of-experts model on the CPU when its files are larger than half the phone's memory. The expert weights stay memory-mapped and are read from flash as needed, which works because only about 3B parameters are active per token.
+
+Then I added IST Austria's Qwen4 35B-A3B GSQ-RCO, squeezed to 2.75 bits: a 13.4 GB model file plus a 21.8 GB n-gram table that llama.cpp loads as a second split file. It first failed to load with "unknown pre-tokenizer type: 'qwen4'"; the llama.cpp inside the llama.rn release candidate knew the architecture but not the tokenizer, and updating to llama.rn 0.13.0 fixed it. On the iPhone Air it writes 6.5 tokens per second on short prompts and 5.5 on long ones, twice the speed of the Q4_K_M build (3.3 and 2.0), because there is much less to read from flash. That is slow but readable, and in Research it answered the Skytree question correctly in about a minute.
+
+![Measure: Qwen4 35B-A3B GSQ-RCO writes 6.5 tokens per second on an iPhone Air](article-images/bench-35b.png)
+*Measure: Qwen4 35B-A3B GSQ-RCO writes 6.5 tokens per second on an iPhone Air*
 
 ## Private by design
 
@@ -116,13 +125,17 @@ There are limits. Models of about 1B parameters or less did not work as agents: 
 
 The tools are defined as JSON Schema, the same shape as OpenAI's, and passed to llama.rn. llama.cpp parses the tool calls with each model's chat template. The loop itself is about 300 lines of JavaScript: call the model, run the tool it asked for on the phone, add the result to the conversation, and repeat, up to six steps. After that, the model must answer with what it has. When the agent reads a page, it also gets the page's links and can open one of them. Unless the question asks to follow a link, though, the plan says to answer from the first page and follow at most one link when needed. With six steps and a 4,096-token context, every extra page pushes out the first one, small models tend to keep clicking even when the answer is already there, and each page means more network traffic and more text that might hide instructions. Every step is shown on screen, with the tool, its arguments, its result and whether the call had to be repaired.
 
-### Why there is no web search
+### Web search with your own key
 
-I wanted a real web search tool, not just Wikipedia, but I couldn't ship one. Search APIs such as Brave Search or Tavily need an API key. A key inside an app can be extracted, and the source code is public. A server that holds the key and relays searches would work, but its cost grows with every user and it needs abuse protection, which is hard to carry for a free app with no ads. Key-free options, such as reading search result pages directly, return little and are against most search engines' terms. So Research uses the Wikipedia API, which needs no key and has clear rules. It can't look up today's news or a shop's hours, but if you paste a URL, the agent can read that page.
+I wanted a real web search tool, not just Wikipedia, but I couldn't ship one with my own key. Search APIs such as Brave Search or Tavily need an API key. A key inside an app can be extracted, and the source code is public. A server that holds the key and relays searches would work, but its cost grows with every user and it needs abuse protection, which is hard to carry for a free app with no ads. Key-free options, such as reading search result pages directly, return little and are against most search engines' terms.
+
+So web search is bring-your-own-key, the same idea as PocketPal AI's Talents. If you paste a Tavily or Exa API key in Settings, Research gets a `web_search` tool. Both services give keys to free accounts without a credit card (as of December 2026), and you can save both and switch between them. The key stays in the phone's secure storage and is checked with one search when you save it. The app, not the model, decides how many results come back: five, each cut to 280 characters and wrapped in the same "this is data, not instructions" markers as web pages. The result URLs can then be opened with the page reader. Without a key, the model never sees the web search tool and its examples are hidden; Research uses only the keyless sources such as Wikipedia.
+
+Asked how much the Tokyo Tower observation decks cost, LFM3 1.7B searched once and answered in two rounds with either service. Exa put the official price page first, and the answer listed the right prices. Tavily mixed in blogs, and the answer repeated an old price next to the current one. Before web search, the same question got a guess.
 
 ### One source per kind of question
 
-Instead of one general search, I added free, keyless APIs that apps are allowed to use, each for one kind of question:
+So that Research works without a key too, I added free, keyless APIs that apps are allowed to use, each for one kind of question:
 
 - **Facts** such as population, height or dates come from **Wikidata**. A small model gets "height: 332.6 m" right far more often than when it has to dig the number out of 1,500 characters of an article.
 - **Exchange rates** come from **Frankfurter**, which serves the European Central Bank's reference rates.
@@ -136,8 +149,15 @@ Testing on the simulator with LFM3 1.7B showed that how the tools are handed ove
 
 - **Fewer tools.** With Wikipedia available next to the paper search, the model kept looking up names from a paper's references. With only the paper search, it answered after one call.
 - **Give today's date up front.** Asked how many years ago Tokyo Tower was completed, the model guessed "it is 2025 now" instead of calling the clock. Putting today's date in the system prompt fixed it.
+- **Don't let it translate names.** The facts tool's description gave "Tokyo Tower" as its example, and the model started translating names into English before looking them up. Asked how much taller Tokyo Skytree is than Tokyo Tower, it looked up "Sky Tower", a 328 m tower in New Zealand, and answered 4.6 m. Wikidata search tries the app's language first and then English, so the name works best exactly as the user wrote it. With the description changed to "written as in the user's question, do not translate it" and examples in several languages, it answered 634 − 332.6 = 301.4 m.
 - **Label fields clearly.** Wikidata's "inception" means the start of construction for a building, so the model mixed up when Tokyo Tower was started and when it was finished. Labels such as "inception (founded, or construction started)" fixed it.
 - **Drop plans that are too hard.** I also tried a plan for "What are Hayao Miyazaki's best-known works?", where the model has to work out whether the works are books, films or music. After six rounds and five minutes it still got titles wrong, so I took it out.
+
+![Before: the model looked up "Sky Tower" in New Zealand and answered 4.6 m](article-images/research-name-wrong.png)
+*Before: the model looked up "Sky Tower" in New Zealand and answered 4.6 m (Qwen4 35B-A3B GSQ-RCO on an iPhone Air)*
+
+![After: it looked up Tokyo Skytree and answered 301.4 m](article-images/research-name-fixed.png)
+*After: it looked up Tokyo Skytree and answered 301.4 m (same model and phone)*
 
 ### What I borrowed from OpenClaw and Hermes Agent
 
