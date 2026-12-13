@@ -56,6 +56,7 @@ a { color: #ffb74d; }
 .tab { background: none; border: 1px solid #3949ab; color: #c5cae9; border-radius: 999px; padding: 6px 16px; font: inherit; cursor: pointer; }
 .tab.on { background: #ffb74d; border-color: #ffb74d; color: #000624; font-weight: 700; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.filters .search { background: #0b1238; color: #e8eaf6; border: 1px solid #3949ab; border-radius: 8px; padding: 6px 10px; font: inherit; min-width: 200px; }
 .filters select { background: #0b1238; color: #e8eaf6; border: 1px solid #3949ab; border-radius: 8px; padding: 6px 8px; font: inherit; }
 .tableWrap { overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
@@ -75,6 +76,7 @@ a { color: #ffb74d; }
 .topBar { position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; background: rgba(0, 6, 36, 0.85); backdrop-filter: blur(8px); border-bottom: 1px solid #1a237e; }
 .topBrand { display: inline-flex; align-items: center; gap: 8px; color: #e8eaf6; font-weight: 700; text-decoration: none; }
 .topBrand img { border-radius: 7px; }
+.topLinks { display: flex; gap: 8px; }
 .topLink { border: 1px solid #ffb74d; color: #ffb74d; border-radius: 999px; padding: 4px 14px; font-size: 0.9rem; font-weight: 600; text-decoration: none; }
 .topLink:hover { background: #ffb74d; color: #000624; }
 .heroRankings { display: inline-block; margin-top: 12px; background: #ffb74d; color: #000624; font-weight: 700; padding: 10px 24px; border-radius: 999px; text-decoration: none; }
@@ -126,3 +128,5 @@ a { color: #ffb74d; }
 .shotButton { display: block; width: 100%; padding: 0; border: none; background: none; cursor: zoom-in; }
 .lightbox { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, 0.9); display: flex; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
 .lightbox img { max-width: 90vw; max-height: 90vh; object-fit: contain; border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
+.genreSection { margin-top: 28px; scroll-margin-top: 16px; }
+.genreTitle { font-size: 1.15rem; margin: 0 0 8px; color: #ffb74d; }

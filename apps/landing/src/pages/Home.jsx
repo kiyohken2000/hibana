@@ -64,6 +64,7 @@ function Feature({ f, index }) {
             ))}
           </ul>
           {f.cta && <a href="/rankings">{T.rankings} →</a>}
+          {f.models && <a href="/models">{T.modelsLink} →</a>}
         </div>
         <div className="shots">
           {f.shots.map((s) => (
@@ -110,9 +111,14 @@ export default function Home() {
           <img src="/icon.png" alt="" width="28" height="28" />
           Hibana
         </a>
-        <a className="topLink" href="/rankings">
-          {T.rankingsShort}
-        </a>
+        <span className="topLinks">
+          <a className="topLink" href="/models">
+            {T.modelsShort}
+          </a>
+          <a className="topLink" href="/rankings">
+            {T.rankingsShort}
+          </a>
+        </span>
       </nav>
       <header className="hero">
         <img className="icon" src="/icon.png" alt="" width="112" height="112" />
@@ -180,6 +186,7 @@ export function SiteFooter() {
       <a href="/privacy">{T.privacy}</a>
       <a href="/terms">{T.terms}</a>
       <a href="/rankings">{T.rankings}</a>
+      <a href="/models">{T.modelsShort}</a>
       <a href={LINKS.support}>{T.support}</a>
       <a href={LINKS.github} target="_blank" rel="noopener noreferrer">
         GitHub
