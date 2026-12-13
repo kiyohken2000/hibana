@@ -51,6 +51,9 @@ const GENRES = {
 // 変えるときは両方そろえる
 const EXECUTORCH_GENRES = ['stt', 'tts', 'image-gen']
 const CATALOG_LEVEL = 1 // apps/mobile/src/ai/llama/models.js と同じ
+// genres があれば、そのジャンルの欄にも出す（アプリでもその画面で選べる。Gemma 4 や Qwen4 QAT は画像も文章も）。
+const genresOf = (m) => m.genres ?? [m.genre]
+
 const inApp = (m) =>
   (m.engine === 'llama.rn' ||
     (m.engine === 'executorch' && EXECUTORCH_GENRES.includes(m.genre)) ||
@@ -86,7 +89,7 @@ export default function Models() {
   }, [query])
 
   useEffect(() => {
-    fetch('/models.json')
+    fetch('/models.json', { cache: 'no-cache' })
       .then((r) => r.json())
       .then(setData)
       .catch((e) => setError(String(e)))
@@ -94,13 +97,13 @@ export default function Models() {
 
   const models = useMemo(() => (data?.models ?? []).filter(inApp), [data])
   const genres = useMemo(
-    () => [...new Set(models.map((m) => m.genre))].sort((a, b) => genreRank(a) - genreRank(b)),
+    () => [...new Set(models.flatMap(genresOf))].sort((a, b) => genreRank(a) - genreRank(b)),
     [models],
   )
   const needle = query.q.trim().toLowerCase()
   const rows = models.filter(
     (m) =>
-      (!query.genre || m.genre === query.genre) &&
+      (!query.genre || genresOf(m).includes(query.genre)) &&
       (!needle || `${m.displayName} ${m.repo ?? ''} ${m.id}`.toLowerCase().includes(needle)),
   )
   const set = (patch) => setQuery((q) => ({ ...q, ...patch }))
@@ -139,9 +142,9 @@ export default function Models() {
         <p className="muted">{t('loading')}</p>
       ) : (
         genres
-          .filter((g) => rows.some((m) => m.genre === g))
+          .filter((g) => rows.some((m) => genresOf(m).includes(g)))
           .map((g) => {
-            const list = rows.filter((m) => m.genre === g)
+            const list = rows.filter((m) => genresOf(m).includes(g))
             return (
               <section key={g} id={g} className="genreSection">
                 <h2 className="genreTitle">
