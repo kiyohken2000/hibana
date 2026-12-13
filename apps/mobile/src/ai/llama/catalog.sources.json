@@ -647,6 +647,34 @@
       "priority": "first"
     },
     {
+      "id": "qwen4-35b-a3b-qat-q4_0",
+      "agent": true,
+      "displayName": "Qwen4 35B-A3B QAT",
+      "repo": "Tiiny/Qwen4-35B-A3B-Q4_0-QAT-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "Qwen4-35B-A3B-Q4_0-QAT-Pure-Q4_0.gguf"
+        },
+        {
+          "role": "mmproj",
+          "path": "mmproj-Qwen4-35B-A3B-Q4_0-QAT-Q8_0.gguf"
+        }
+      ],
+      "genre": "vlm",
+      "genres": [
+        "vlm",
+        "text"
+      ],
+      "moe": true,
+      "minRamGB": 8,
+      "note": {
+        "en": "Qwen4 35B-A3B trained for 4-bit (QAT), close to the original quality. Reads images. ~19 GB model + n-gram table read from flash. ~40 GB.",
+        "ja": "Qwen4 35B-A3B を 4 ビット前提で学習しなおしたもの（QAT）。元の精度に近い。画像も読める。本体約 19GB と、フラッシュから読む n-gram 表。約 40GB。"
+      },
+      "priority": "first"
+    },
+    {
       "id": "smolvlm2-500m-q8",
       "displayName": "SmolVLM2 500M",
       "repo": "ggml-org/SmolVLM2-500M-Video-Instruct-GGUF",
