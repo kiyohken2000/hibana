@@ -11,6 +11,13 @@ appId: net.votepurchase.hibana
       - tapOn:
           id: preset-skip
 - tapOn: ".*1 of 5"
+# 一覧が前回の位置（下のほう）に残っていることがあるので、先に上へ戻す
+- scrollUntilVisible:
+    element:
+      id: task-research
+    direction: UP
+    timeout: 8000
+    optional: true
 - scrollUntilVisible:
     element:
       id: task-research
@@ -23,6 +30,8 @@ appId: net.votepurchase.hibana
     element:
       id: research-custom-toggle
     centerElement: true
+    # モデルの読み込みが終わるまで出ない
+    timeout: 120000
 - tapOn:
     id: research-custom-toggle
 - tapOn:

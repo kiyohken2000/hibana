@@ -211,6 +211,13 @@ export default function Research() {
         answerLine: researchAnswerLine(answer),
       })
       setResult(out)
+      // 計測用（docs/PLAN_agent-context.md の手順 1）。Metro のログで拾う
+      if (__DEV__) {
+        console.log(
+          '[agent-stats]',
+          JSON.stringify({ model: model?.id, question: text, ...out.stats, answer: out.answer }),
+        )
+      }
     } catch (e) {
       setError(e?.message ?? String(e))
     } finally {
@@ -394,11 +401,23 @@ export default function Research() {
                   t('research.statsRepeat', { count: stats.repeatNotes })}
                 {stats.trimmed > 0 &&
                   t('research.statsTrimmed', { count: stats.trimmed })}
+                {stats.shortened > 0 &&
+                  t('research.statsShortened', { count: stats.shortened })}
                 {stats.repaired > 0 &&
                   t('research.statsRepaired', { count: stats.repaired })}
                 {stats.nudges > 0 &&
                   t('research.statsNudges', { count: stats.nudges })}
                 {stats.loopCut && t('research.statsLoopCut')}
+                {stats.perRound?.length > 0 &&
+                  t('research.statsPrompt', {
+                    read: stats.promptTokens,
+                    cached: stats.cachedTokens,
+                    promptSec: (stats.promptMs / 1000).toFixed(1),
+                    genSec: (stats.predictedMs / 1000).toFixed(1),
+                    rounds: stats.perRound
+                      .map((r) => `${r.prompt}/${r.cached}`)
+                      .join(' '),
+                  })}
               </Text>
             )}
           </View>

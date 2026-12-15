@@ -212,6 +212,7 @@ export async function complete(
     firstMs,
     ms: Date.now() - t0,
     tokPerSec: res?.timings?.predicted_per_second ?? null,
+    timings: res?.timings ?? null,
   }
 }
 

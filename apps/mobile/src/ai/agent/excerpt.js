@@ -1,0 +1,161 @@
+// 長い記事から、冒頭と、質問の言葉に関係するところだけを選ぶ（docs/PLAN_agent-context.md の手順 2）。
+// 2B〜4B では読み込みがいちばん時間を食うので、道具の結果を短くする。選ぶのに LLM は使わない。
+
+export const EXCERPT_CHARS = 700
+const CHUNK_CHARS = 180
+const LEAD_CHARS = 260
+// 概要の節がこれより長ければ、手がかりのない質問には概要だけで足りるとみなす
+const ENOUGH_INTRO_CHARS = 300
+const WANTS_WHOLE = /まとめ|要約|要点|内容|summar|key points|tl;?dr/i
+
+// 質問によく出るが、本文を選ぶ手がかりにならない言葉
+const STOP = new Set(
+  ('ページ リンク サイト 記事 教え 違い 違う 両方 全部 説明 要約 質問 以下 調べ 読ん 何年 何本 何人 何歳 何回 今年 今日 一番 次の 行で 見て 知り 思い 比べ 比較 ' +
+    'the and for are was were what when where which who how why does did this that these those with from about page pages link article read tell please summarize explain between difference both each')
+    .split(' '),
+)
+
+const STOP_KANJI = new RegExp([...STOP].filter((w) => /^[一-龠々]{2,}$/.test(w)).join('|'), 'g')
+
+// 答えに使わない節
+const SKIP_SECTION = /^(外部リンク|参考文献|出典|脚注|注釈|関連項目|関連書籍|references|external links|see also|notes|further reading|bibliography)$/i
+
+// 質問から手がかりの言葉を取り出す。日本語は漢字・カタカナ・英数字の続きで切る
+export function queryTerms(question) {
+  const q = String(question ?? '').replace(/https?:\/\/[^\s<>"'「」『』（）()、。]+/gi, ' ').toLowerCase().replace(STOP_KANJI, ' ')
+  const out = new Set()
+  const add = (w) => {
+    if (w.length >= 2 && !STOP.has(w)) out.add(w)
+  }
+  for (const m of q.matchAll(/[一-龠々]+/g)) {
+    const w = m[0]
+    // 1 文字の漢字は送り仮名をつけて 1 語にする（高さ、違い）
+    if (w.length === 1) {
+      const next = q[m.index + 1]
+      if (next && /[さいみりきけ]/.test(next)) add(w + next)
+    } else {
+      add(w)
+      // 長い続きは 2 文字ずつにも分ける（展望台料金 → 料金）
+      if (w.length >= 4) for (let i = 0; i + 2 <= w.length; i += 2) add(w.slice(i, i + 2))
+    }
+  }
+  for (const m of q.matchAll(/[ァ-ヴー]{2,}/g)) add(m[0])
+  for (const m of q.matchAll(/[a-z0-9][a-z0-9'-]{2,}/g)) add(m[0])
+  return [...out]
+}
+
+const isProse = (text) => text.trim().length >= 25 && /[。．]|\.\s|\.$/.test(text)
+
+// 本文を、見出しつきの小さなかたまりに分ける。見出しの行は "## " で始まる
+function toChunks(text) {
+  const chunks = []
+  let heading = ''
+  let buf = ''
+  const flush = () => {
+    if (buf.trim() && !SKIP_SECTION.test(heading)) chunks.push({ heading, text: buf.trim(), at: chunks.length })
+    buf = ''
+  }
+  for (const raw of String(text ?? '').split('\n')) {
+    const line = raw.trim()
+    if (!line) continue
+    if (line.startsWith('## ')) {
+      flush()
+      heading = line.slice(3).trim()
+      continue
+    }
+    // 表や案内の短い行と、本文の文とは混ぜない
+    if (buf && isProse(line) !== isProse(buf)) flush()
+    // 文の切れ目で分ける。小数点（332.6）では切らない
+    const parts = line.split(/(?<=[。！？])(?![。！？」』）)])|(?<=[.!?] )/)
+    for (let part of parts) {
+      while (part.length) {
+        const piece = part.slice(0, CHUNK_CHARS * 2)
+        part = part.slice(piece.length)
+        if (buf && buf.length + piece.length > CHUNK_CHARS) flush()
+        buf += piece
+      }
+    }
+    buf += '\n'
+  }
+  flush()
+  return chunks
+}
+
+// { text, clipped }。飛ばしたところには … を入れる
+export function excerpt(text, question, max = EXCERPT_CHARS) {
+  const chunks = toChunks(text)
+  const whole = chunks.reduce((n, c) => n + c.text.length, 0)
+  if (whole <= max) return { text: render(chunks), clipped: false }
+
+  const picked = new Set()
+  let used = 0
+  const take = (c, limit = max) => {
+    if (picked.has(c) || used + c.text.length > limit) return false
+    picked.add(c)
+    used += c.text.length
+    return true
+  }
+  // 冒頭の文（概要）は必ず入れる。表や案内の短い行は飛ばす
+  const first = Math.max(0, chunks.findIndex((c) => isProse(c.text)))
+  picked.add(chunks[first])
+  used += chunks[first].text.length
+  for (let i = first + 1; i < chunks.length && chunks[i].heading === chunks[first].heading; i += 1) {
+    if (!take(chunks[i], LEAD_CHARS)) break
+  }
+
+  // どこにでも出る言葉（記事の題名など）は軽く、珍しい言葉は重く数える
+  const low = chunks.map((c) => ({ body: c.text.toLowerCase(), head: c.heading.toLowerCase() }))
+  const terms = queryTerms(question)
+    .map((w) => {
+      const n = low.filter((c) => c.body.includes(w) || c.head.includes(w)).length
+      return { w, weight: n ? Math.log(1 + chunks.length / n) * Math.min(w.length, 4) : 0 }
+    })
+    .filter((t) => t.weight > 0)
+  const scored = chunks
+    .map((c, i) => ({
+      c,
+      score: terms.reduce(
+        (n, t) => n + (low[i].body.includes(t.w) ? t.weight : 0) + (low[i].head.includes(t.w) ? t.weight : 0),
+        0,
+      ),
+    }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.c.at - b.c.at)
+  for (const { c } of scored) take(c)
+  // 手がかりがないとき（「まとめて」など）や余ったときは、続きを上から入れる
+  // ただし、違いや説明をきかれて概要が十分に長いときは、概要だけにする（「歴史」の頭などを足すと取り違えやすい）
+  const intro = chunks.filter((c, i) => i >= first && c.heading === chunks[first].heading && isProse(c.text))
+  const introOnly =
+    !terms.length &&
+    !WANTS_WHOLE.test(String(question ?? '')) &&
+    intro.reduce((n, c) => n + c.text.length, 0) >= ENOUGH_INTRO_CHARS
+  for (const c of introOnly ? intro : chunks.slice(first)) if (isProse(c.text)) take(c)
+
+  return { text: render(chunks.filter((c) => picked.has(c))), clipped: true }
+}
+
+function render(list) {
+  const out = []
+  let prev = null
+  for (const c of list) {
+    if (prev && c.at !== prev.at + 1) out.push('…')
+    if (c.heading && c.heading !== prev?.heading) out.push(`## ${c.heading}`)
+    out.push(c.text)
+    prev = c
+  }
+  return out.join('\n')
+}
+
+// リンクは、質問の言葉が入っているものを先にする
+export function pickLinks(links, question, max) {
+  const terms = queryTerms(question)
+  const score = (l) => {
+    const label = l.label.toLowerCase()
+    return terms.reduce((n, w) => n + (label === w ? 10 : label.includes(w) ? w.length : 0), 0)
+  }
+  return links
+    .map((l, i) => ({ l, i, s: score(l) }))
+    .sort((a, b) => b.s - a.s || a.i - b.i)
+    .slice(0, max)
+    .map((x) => x.l)
+}

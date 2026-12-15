@@ -128,7 +128,67 @@ export function estimateTokens(text) {
 const messageTokens = (m) =>
   estimateTokens(m.content) + estimateTokens(JSON.stringify(m.tool_calls ?? '')) + 8
 
+// 文脈をどれだけ使ったかを、llama.rn の実測（生成後の合計 cache_n）で数える。
+// 見積もりは多めに出るので、見積もるのはまだ読ませていない新しいメッセージの分だけにする。
+// 実測がないとき（最初の周など）は、全部を見積もる
+export function createMeter(limit, baseTokens) {
+  let measured = null
+  let seen = 0
+  // 見積もりに対する実際の割合。実測から覚える（少し多めに見る）
+  let scale = 1
+  let learned = false
+  // 直前の返事（assistant）は実測に入っているので数えない
+  const fresh = (messages) =>
+    messages.slice(seen).filter((m) => m.role !== 'assistant').reduce((n, m) => n + messageTokens(m), 0)
+  const used = (messages) =>
+    measured == null
+      ? baseTokens + messages.reduce((n, m) => n + messageTokens(m), 0)
+      : measured + fresh(messages) * scale
+  return {
+    // 生成が終わったら、読ませた messages と timings を渡す
+    record(messages, timings) {
+      const total = timings?.cache_n
+      if (!(total > 0)) {
+        measured = null
+        return
+      }
+      const guess = measured == null ? 0 : fresh(messages)
+      const read = timings.prompt_n ?? 0
+      // 使い回しが効かず全部読み直した周は、割合の手がかりにしない
+      if (guess >= 200 && read > 0 && read <= guess * 1.2) {
+        const ratio = Math.min(1, Math.max(0.5, (read / guess) * 1.05))
+        scale = learned ? Math.max(scale, ratio) : ratio
+        learned = true
+      }
+      measured = total
+      seen = messages.length
+    },
+    // 会話を書き換えたら、次の実測までは見積もりに戻す
+    reset() {
+      measured = null
+      seen = 0
+    },
+    room: (messages) => limit - used(messages),
+    tokens: (text) => estimateTokens(text) * scale,
+  }
+}
+
 const MIN_KEEP_CHARS = 200
+const NO_ROOM = 'There is no room left to read more. Answer now from the results above.'
+
+// 新しい道具の結果を、会話に入れる前に残り（room トークン）に収める。
+// 前のメッセージを書き換えると先頭の使い回しが切れるので、短くするのは新しいほうだけ
+export function fitResult(text, room, tokens, endMarker) {
+  const s = String(text ?? '')
+  const need = tokens(s)
+  if (need <= room) return { text: s, cut: false }
+  const keep = Math.floor((s.length * Math.max(0, room - 40)) / need)
+  if (keep < MIN_KEEP_CHARS) return { text: NO_ROOM, cut: true, dropped: true }
+  const head = s.slice(0, keep)
+  // ウェブの文の区切りは閉じておく（中の文が指示に見えないように）
+  const end = endMarker && s.includes(endMarker) && !head.includes(endMarker) ? `\n${endMarker}` : ''
+  return { text: `${head}${end}\n[${s.length - keep} characters omitted to fit the context window]`, cut: true }
+}
 
 // 予算を超えるなら、古い道具の結果から短くする。いちばん新しい結果は最後まで残す。
 // OpenClaw の tool-result context guard と同じく、削ったことを本文に書いておく

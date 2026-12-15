@@ -270,6 +270,7 @@ export function useLlamaRnLLM({
           content: res?.content ?? null,
           toolCalls: res?.tool_calls ?? [],
           interrupted: !!res?.interrupted,
+          timings: res?.timings ?? null,
         }
       } finally {
         generationRef.current = null

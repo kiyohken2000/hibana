@@ -4,8 +4,9 @@
 // （useLlamaRnLLM の generate(messages, { tools, full: true })）。
 // onUpdate(steps) で、画面に出すステップの列を毎回まるごと渡す。
 import { stripThinking } from '../llama/thinking'
-import { TOOL_DEFS, TOOLS, coreTools, findUrls, runTool } from './tools'
-import { createGuard, estimateTokens, fitToContext } from './guard'
+import { PAGE_END, TOOL_DEFS, TOOLS, coreTools, findUrls, runTool } from './tools'
+import { EXCERPT_CHARS } from './excerpt'
+import { createGuard, createMeter, estimateTokens, fitResult, fitToContext } from './guard'
 import { parseLooseToolCalls as repairCalls, resolveToolName } from './repair'
 import { pickSkill, skillPrompt } from './skills'
 import { coerceArgs, missingArgsMessage, parseArgsLoose, unknownToolMessage } from './args'
@@ -25,6 +26,10 @@ export const MAX_STEPS = 6
 // 文脈の長さ（useLlamaRnLLM の既定の n_ctx）と、答えのために空けておく分
 const CONTEXT_TOKENS = 4096
 const REPLY_TOKENS = 600
+// 道具の結果のあとに足す短い指示（残り 1 回の知らせ、まとめの指示）の分
+const NOTE_TOKENS = 80
+// 生成の上限（512）は REPLY_TOKENS より少ないので、このくらいの超過なら読み直しより安い
+const SLACK_TOKENS = 80
 
 // 小さいモデルは英語の指示のほうが道具を呼びやすい。答えの言語だけ合わせる。
 // 出典は画面が読んだ記事から出すので、モデルには書かせない（書かせると小さいモデルが出典だけを作り出す）
@@ -124,10 +129,37 @@ export async function runAgent({
     networkCalls: 0,
     repeatNotes: 0,
     trimmed: 0,
+    shortened: 0,
     repaired: 0,
     nudges: 0,
     loopCut: false,
     skill: skill?.id ?? null,
+    // 周ごとの読み込み（新しく読んだトークン数、使い回したトークン数、読み込みと生成の時間）
+    perRound: [],
+    promptTokens: 0,
+    cachedTokens: 0,
+    promptMs: 0,
+    predictedMs: 0,
+  }
+  const note = (res) => {
+    const t = res?.timings
+    meter.record(messages, t)
+    if (!t) return
+    // llama.rn の cache_n は使い回した数ではなく、生成後の合計（n_past）。新しく読んだ分と作った分を引く
+    const prompt = t.prompt_n ?? 0
+    const predicted = t.predicted_n ?? 0
+    const r = {
+      prompt,
+      cached: Math.max(0, (t.cache_n ?? 0) - prompt - predicted),
+      predicted,
+      promptMs: Math.round(t.prompt_ms ?? 0),
+      predictedMs: Math.round(t.predicted_ms ?? 0),
+    }
+    stats.perRound.push(r)
+    stats.promptTokens += r.prompt
+    stats.cachedTokens += r.cached
+    stats.promptMs += r.promptMs
+    stats.predictedMs += r.predictedMs
   }
   const toolNames = tools.map((d) => d.function.name)
   // 一押しは種類ごとに 1 回まで
@@ -137,12 +169,17 @@ export async function runAgent({
   // read_url で開いてよい URL: 質問に書いてあるものと、読んだページのリンク一覧に載っていたもの
   const allowedUrls = new Set(findUrls(question))
   // 道具の説明やテンプレートの分を引いた、会話に使える長さ
-  const budget = contextTokens - REPLY_TOKENS - estimateTokens(JSON.stringify(tools)) - 150
+  const base = estimateTokens(JSON.stringify(tools)) + 150
+  const budget = contextTokens - REPLY_TOKENS - base
+  const meter = createMeter(contextTokens - REPLY_TOKENS, base)
+  // 結果は入れる前に残りに収めてあるので、ふつうはそのまま通る。古い結果を削るのは最後の安全策
   const fit = () => {
+    if (meter.room(messages) >= -SLACK_TOKENS) return messages
     const out = fitToContext(messages, budget)
     if (out.trimmed) {
       stats.trimmed += out.trimmed
       messages.splice(0, messages.length, ...out.messages)
+      meter.reset()
     }
     return messages
   }
@@ -169,6 +206,7 @@ export async function runAgent({
     if (isStopped()) return finish(null, { stopped: true })
     stats.rounds += 1
     const res = await complete(fit(), { tools })
+    note(res)
     if (res.interrupted || isStopped()) return finish(null, { stopped: true })
 
     const parsed = res.toolCalls ?? []
@@ -235,6 +273,7 @@ export async function runAgent({
         : null
     const gate = refusal ? { run: true } : args ? guard.before(name, args) : { run: true }
     let content
+    const added = []
     let display
     let error = false
     let hint = false
@@ -248,11 +287,21 @@ export async function runAgent({
       content = gate.content
       error = gate.kind === 'failed'
     } else {
-      const result = args
-        ? await runTool(name, args, { lang, allowedUrls })
+      let result = args
+        ? await runTool(name, args, { lang, allowedUrls, question })
         : { text: 'Error: the arguments were not valid JSON.', sources: [], error: true }
+      // 残りに収まらなければ、まず本文を選び直して短くする
+      const over = meter.tokens(result.text) - (meter.room(messages) - NOTE_TOKENS)
+      if (over > 0 && result.shorter) {
+        stats.shortened += 1
+        const perChar = meter.tokens('あ'.repeat(100)) / 100
+        result = result.shorter(Math.max(150, Math.floor(EXCERPT_CHARS - over / perChar) - 20))
+      }
       for (const s of result.sources ?? []) {
-        if (!sources.some((x) => x.url === s.url)) sources.push(s)
+        if (!sources.some((x) => x.url === s.url)) {
+          sources.push(s)
+          added.push(s)
+        }
       }
       for (const u of result.links ?? []) allowedUrls.add(u)
       const checked = args ? guard.after(name, args, result) : { content: result.text }
@@ -282,6 +331,14 @@ export async function runAgent({
         },
       ],
     })
+    // それでも収まらなければ、新しい結果の終わりを切る（前のメッセージは書き換えない）
+    const fitted = fitResult(content, meter.room(messages) - NOTE_TOKENS, meter.tokens, PAGE_END)
+    if (fitted.cut) {
+      stats.shortened += 1
+      content = fitted.text
+      // モデルに渡せなかったページは出典に出さない
+      if (fitted.dropped) sources.splice(0, sources.length, ...sources.filter((x) => !added.includes(x)))
+    }
     // 残りが 1 回になったら、そのことを結果のあとに書いておく（Hermes Agent の iteration budget warning）
     if (!lastCallNoted && round === maxSteps - 2) {
       lastCallNoted = true
@@ -294,6 +351,7 @@ export async function runAgent({
   if (isStopped()) return finish(null, { stopped: true })
   messages.push({ role: 'user', content: WRAP_UP[lang] ?? WRAP_UP.en })
   const res = await complete(fit(), {})
+  note(res)
   if (res.interrupted) return finish(null, { stopped: true })
   return finish(cleanAnswer(stripToolCalls(res.content ?? res.text), stats), { capped: true })
 }

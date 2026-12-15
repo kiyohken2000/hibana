@@ -553,6 +553,13 @@ export default function Assistant() {
         })
       },
     })
+    // 計測用（調べもの画面と同じ形）
+    if (__DEV__) {
+      console.log(
+        '[agent-stats]',
+        JSON.stringify({ screen: 'assistant', model: model.id, question, ...res.stats, answer: res.answer }),
+      )
+    }
     if (res.stopped) {
       update(id, { text: t('research.stopped') })
       return
