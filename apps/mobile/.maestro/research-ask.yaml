@@ -54,11 +54,62 @@ appId: net.votepurchase.hibana
       id: research-question
     direction: UP
 - takeScreenshot: ${NAME}-1-steps
-- scrollUntilVisible:
-    element:
-      id: research-answer
-- takeScreenshot: ${NAME}-2-answer
+# 長い答えも欠けないよう、計測結果が出るまで 1 画面ずつ送りながら撮る（答えの枠が 1 画面より長いと、枠を待つ形では失敗する）
+- runFlow:
+    when:
+      notVisible:
+        id: research-stats
+    commands:
+      - scroll
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: ${NAME}-2
+- runFlow:
+    when:
+      notVisible:
+        id: research-stats
+    commands:
+      - scroll
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: ${NAME}-3
+- runFlow:
+    when:
+      notVisible:
+        id: research-stats
+    commands:
+      - scroll
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: ${NAME}-4
+- runFlow:
+    when:
+      notVisible:
+        id: research-stats
+    commands:
+      - scroll
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: ${NAME}-5
+- runFlow:
+    when:
+      notVisible:
+        id: research-stats
+    commands:
+      - scroll
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: ${NAME}-6
+- runFlow:
+    when:
+      notVisible:
+        id: research-stats
+    commands:
+      - scroll
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: ${NAME}-7
 - scrollUntilVisible:
     element:
       id: research-stats
-- takeScreenshot: ${NAME}-3-stats
+- takeScreenshot: ${NAME}-9-end

@@ -5,13 +5,20 @@
 //
 // 上から順に見て、最初に当てはまったものを使う。どれにも当てはまらなければ、よく使う道具（tools.js の coreTools）を渡す。
 // when(q, env) の env.web は、設定でウェブ検索のキーを入れてあるか。
+import { asksFee, asksPrice } from './excerpt'
 import { isWebSearchReady } from './webSearch'
 
 const URL = /https?:\/\//i
 const BOOK_WORDS = /書籍|著書|小説|絵本|(?:^|[^日])本(を|は|が|で|って)|の本|おすすめの本|\bbooks?\b|\bnovels?\b|written by/i
 // 変わりやすいこと。Wikipedia や Wikidata には載っていないので、ウェブ検索がいる
-const WEB_WORDS = /ニュース|最新|最近の|料金|値段|価格|入場料|運賃|営業時間|開館時間|定休日|チケット|発売日|いつから|イベント|開催|公式サイト|news|latest|recent|price|cost|fee|opening hours|open on|tickets?|release date|event/i
+const WEB_WORDS = /ニュース|最新|最近の|料金|値段|価格|入場料|運賃|(?:営業|開館|開園|開場|拝観|受付|参拝)時間|何時(?:まで|から)|定休日|チケット|発売日|いつから|イベント|開催|公式サイト|news|latest|recent|price|cost|fee|opening hours|open on|tickets?|release date|event/i
 const NEAR = /近く|近所|周辺|周り|このあたり|この辺|最寄り|一番近い|nearby|near me|nearest|closest|around (me|here)/i
+
+const isCurrency = (q) =>
+  !asksFee(q) &&
+  (/為替|レート|何円|日本円|両替|exchange rate|currency|in yen/i.test(q) ||
+    /(米ドル|ドル|ユーロ|ポンド|ウォン|人民元|バーツ|ルピー|日本円)(?:(で|に|だと|は)?|(で|に)[^。？?]{0,12})(いくら|換算)/.test(q) ||
+    /\d[\d,.]*\s*[万千億]?\s*(米ドル|ドル|ユーロ|ポンド|ウォン|人民元|元|バーツ|ルピー|dollars?|euros?|pounds?|usd|eur|gbp)|[$€£]\s*\d/i.test(q))
 
 export const SKILLS = [
   {
@@ -36,7 +43,7 @@ export const SKILLS = [
   },
   {
     id: 'web',
-    when: (q, env) => !!env.web && WEB_WORDS.test(q) && !/論文|\bpapers?\b|arxiv/i.test(q),
+    when: (q, env) => !!env.web && (WEB_WORDS.test(q) || (asksPrice(q) && !isCurrency(q))) && !/論文|\bpapers?\b|arxiv/i.test(q),
     tools: ['web_search', 'read_url', 'calculator', 'now'],
     steps: [
       'Call web_search with a few search words in the language of the question.',
@@ -46,10 +53,7 @@ export const SKILLS = [
   },
   {
     id: 'currency',
-    when: (q) =>
-      /為替|レート|何円|日本円|両替|exchange rate|currency|in yen/i.test(q) ||
-      /(米ドル|ドル|ユーロ|ポンド|ウォン|人民元|バーツ|ルピー|日本円)(で|に|だと)?(いくら|換算)/.test(q) ||
-      /\d[\d,.]*\s*[万千億]?\s*(米ドル|ドル|ユーロ|ポンド|ウォン|人民元|元|バーツ|ルピー|dollars?|euros?|pounds?|usd|eur|gbp)|[$€£]\s*\d/i.test(q),
+    when: isCurrency,
     tools: ['currency', 'calculator'],
     steps: [
       'Call currency with the amount and the two currency codes.',
@@ -152,14 +156,23 @@ export function needsResearch(question) {
 }
 
 // ウェブ検索がいる質問か（キーがないときに見本を隠すのに使う）
-export const needsWeb = (question) => WEB_WORDS.test(String(question ?? ''))
+export const needsWeb = (question) => {
+  const q = String(question ?? '')
+  return WEB_WORDS.test(q) || (asksPrice(q) && !isCurrency(q))
+}
 
 export function pickSkill(question, env = { web: isWebSearchReady() }) {
   const q = String(question ?? '')
   return SKILLS.find((s) => s.when(q, env)) ?? null
 }
 
-export const skillPrompt = (skill) =>
+// 料金は改定される。古いページの金額を答えないよう、今年の年を入れて探させる（金閣寺で改定前の 400 円を先に挙げた）
+const priceNote = (skill, question) =>
+  skill.id === 'web' && (asksPrice(question) || /料金|値段|価格/.test(question))
+    ? `Add ${new Date().getFullYear()} to the search words. If results give different prices, answer with the newest one.`
+    : null
+
+export const skillPrompt = (skill, question = '') =>
   skill
-    ? ['Plan for this question:', ...skill.steps.map((s, i) => `${i + 1}. ${s}`)].join('\n')
+    ? ['Plan for this question:', ...skill.steps.map((s, i) => `${i + 1}. ${s}`), priceNote(skill, question)].filter(Boolean).join('\n')
     : ''

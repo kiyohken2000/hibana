@@ -37,6 +37,9 @@ export const STOP_WORDS = [
 // シミュレーターの Metal では mmproj を GPU に載せると落ちる（MTLSimDevice の newBuffer で止まる）。CPU で読む。
 export const MMPROJ_USE_GPU = Device.isDevice !== false
 
+// prewarm で、user の文の場所を見つけるための印
+const WARM_MARK = 'HIBANA_WARM_MARK'
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // モデルの推奨値。考えるときは、思考用の推奨値（thinkingSampling）を上に重ねる
@@ -62,6 +65,16 @@ export function toCompletionParams(generationConfig = {}, modelSampling = {}) {
   if (g.enableThinking) params.reasoning_format = 'auto'
   params.n_predict = g.maxNewTokens ?? DEFAULT_MAX_NEW_TOKENS
   return params
+}
+
+// 長さの上限で切れた返事（text）の、すぐ後ろから書き続けさせるための入力。
+// 「続けて」と新しく頼むと会話の頭から読み直しになる（シミュレーターで 40〜50 秒）ので、同じ入力に、書けた分を足して渡す
+export async function continuedPrompt(ctx, messages, { tools, thinking, text }) {
+  const formatted = await ctx.getFormattedChat(messages, null, {
+    ...(tools?.length ? { tools, tool_choice: 'auto', parallel_tool_calls: false } : {}),
+    enable_thinking: !!thinking,
+  })
+  return `${formatted?.prompt ?? ''}${text}`
 }
 
 // initLlama の引数。loadOptions で n_ctx、n_gpu_layers、use_mmap、n_cpu_moe などを上書きできる。
@@ -97,6 +110,8 @@ export function useLlamaRnLLM({
   const generationRef = useRef(null)
   // 裏で作っているもの（入力候補など）。画面の返事とは別に、1 つだけ
   const asideRef = useRef(null)
+  // 先に読み込んである出だし（prewarm）
+  const warmRef = useRef(null)
   const genConfigRef = useRef({})
   const lastTimingsRef = useRef(null)
   // 直前の生成の数値（最初のトークンまでの時間、速さ）
@@ -165,6 +180,7 @@ export function useLlamaRnLLM({
       // 切り替えや取り消しのときは、途中のダウンロードも止める（続きは次回）
       download?.cancel().catch(() => {})
       ctxRef.current = null
+      warmRef.current = null
       setIsReady(false)
       if (!ctx) return
       const release = () =>
@@ -190,7 +206,8 @@ export function useLlamaRnLLM({
 
   const generate = useCallback(
     // responseFormat: llama.rn の response_format（json_schema で出力の形を文法で縛る）
-    async (messages, { tools, full = false, responseFormat } = {}) => {
+    // continueFrom: 切れた返事の文。そのすぐ後ろから書き続ける。maxNewTokens はこの回だけの上限
+    async (messages, { tools, full = false, responseFormat, continueFrom, maxNewTokens } = {}) => {
       const ctx = ctxRef.current
       if (!ctx) throw new Error('Model is not loaded')
       if (generationRef.current) throw new Error('Model is already generating')
@@ -202,6 +219,7 @@ export function useLlamaRnLLM({
         await asideRef.current.catch(() => {})
       }
 
+      warmRef.current = null
       setResponse('')
       setReasoning('')
       setIsGenerating(true)
@@ -212,12 +230,14 @@ export function useLlamaRnLLM({
       const run = (async () => {
         const res = await ctx.completion(
           {
-            messages,
+            ...(continueFrom
+              ? { prompt: await continuedPrompt(ctx, messages, { tools, thinking, text: continueFrom }) }
+              : { messages }),
             ...toCompletionParams(
-              genConfigRef.current,
+              maxNewTokens ? { ...genConfigRef.current, maxNewTokens } : genConfigRef.current,
               samplingFor(model, genConfigRef.current),
             ),
-            ...(tools?.length
+            ...(tools?.length && !continueFrom
               ? { tools, tool_choice: 'auto', parallel_tool_calls: false }
               : {}),
             ...(responseFormat ? { response_format: responseFormat } : {}),
@@ -270,6 +290,8 @@ export function useLlamaRnLLM({
           content: res?.content ?? null,
           toolCalls: res?.tool_calls ?? [],
           interrupted: !!res?.interrupted,
+          // 長さの上限で切れたか
+          cut: !!res?.stopped_limit,
           timings: res?.timings ?? null,
         }
       } finally {
@@ -329,7 +351,51 @@ export function useLlamaRnLLM({
     [model],
   )
 
+  // 最後の user の文より前（システムの指示と道具の一覧）だけを、裏で先に読み込んでおく。何も作らない。
+  // 続けて同じ出だしで generate を呼ぶと、そのぶんを読まずに済む。途中で止めても、読んだところまでは残る。
+  // OpenClaw の prompt-cache-keep-warm の考え方
+  const prewarm = useCallback(async (messages, { tools } = {}) => {
+    const ctx = ctxRef.current
+    if (!ctx || generationRef.current) return false
+    const formatted = await ctx.getFormattedChat(
+      [...messages.slice(0, -1), { role: 'user', content: WARM_MARK }],
+      null,
+      {
+        ...(tools?.length ? { tools, tool_choice: 'auto', parallel_tool_calls: false } : {}),
+        enable_thinking: !!genConfigRef.current.enableThinking,
+      },
+    )
+    const before = String(formatted?.prompt ?? '').split(WARM_MARK)[0]
+    // user の印（<|im_start|>user など）の手前で切る。文の途中で切ると、トークンの切れ目がずれて使い回せない
+    const cut = before.lastIndexOf('<')
+    if (cut <= 0 || before.length - cut > 60) return false
+    const prompt = before.slice(0, cut)
+    if (warmRef.current === prompt) return true
+    if (ctxRef.current !== ctx || generationRef.current) return false
+    if (asideRef.current) {
+      await Promise.resolve()
+        .then(() => ctx.stopCompletion())
+        .catch(() => {})
+      await asideRef.current.catch(() => {})
+    }
+    if (ctxRef.current !== ctx || generationRef.current || asideRef.current) return false
+    warmRef.current = prompt
+    const run = ctx.completion({ prompt, n_predict: 0 })
+    asideRef.current = run
+    try {
+      const res = await run
+      return !res?.interrupted
+    } catch (e) {
+      warmRef.current = null
+      console.warn('[llama.rn] prewarm failed:', e?.message ?? e)
+      return false
+    } finally {
+      asideRef.current = null
+    }
+  }, [])
+
   return {
+    prewarm,
     isReady,
     isGenerating,
     response,

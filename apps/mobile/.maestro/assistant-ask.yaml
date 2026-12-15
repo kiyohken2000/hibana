@@ -31,8 +31,9 @@ appId: net.votepurchase.hibana
 - inputText: ${Q}
 - tapOn:
     id: assistant-send
-- extendedWaitUntil:
-    visible:
+# 答えが長いと、コピーのボタンは画面の外に出る。下へ送りながら待つ
+- scrollUntilVisible:
+    element:
       id: assistant-copy
     timeout: 600000
 - takeScreenshot: ${NAME}-1-answer

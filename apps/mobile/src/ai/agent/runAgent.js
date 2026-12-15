@@ -6,7 +6,8 @@
 import { stripThinking } from '../llama/thinking'
 import { SEARCH_END, isWebSearchReady } from './webSearch'
 import { PAGE_END, TOOL_DEFS, TOOLS, coreTools, findUrls, runTool } from './tools'
-import { EXCERPT_CHARS, lacksAmount } from './excerpt'
+import { EXCERPT_CHARS, answeredBySearch, lacksAmount } from './excerpt'
+import { madeUpAnswer, unsupportedNumbers, wrongSums } from './grounding'
 import { createGuard, createMeter, estimateTokens, fitResult, fitToContext } from './guard'
 import { parseLooseToolCalls as repairCalls, resolveToolName } from './repair'
 import { pickSkill, skillPrompt } from './skills'
@@ -14,11 +15,13 @@ import { coerceArgs, missingArgsMessage, parseArgsLoose, unknownToolMessage } fr
 import {
   ACK_NUDGE,
   EMPTY_NUDGE,
+  ENOUGH_NOTE,
+  ENOUGH_STOP,
   EMPTY_START_NUDGE,
   elsewhereNote,
   stillUnreadNote,
   fallbackQuery,
-  FALLBACK_NOTE,
+  fallbackNote,
   elsewhereNudge,
   followNote,
   followNudge,
@@ -31,6 +34,8 @@ import {
 import { researchAnswerLine, researchSteps } from '../answerSettings'
 
 export const MAX_STEPS = 6
+// 切れた答えの続きに使う長さ
+const CONTINUE_TOKENS = 256
 
 // 文脈の長さ（useLlamaRnLLM の既定の n_ctx）と、答えのために空けておく分
 const CONTEXT_TOKENS = 4096
@@ -103,6 +108,25 @@ function cleanAnswer(text, stats) {
   return out.text
 }
 
+// 会話の出だし（手順書、道具、システムの指示）。質問の種類で決まる。
+// 入力中に先に読み込んでおく（useLlamaRnLLM の prewarm）ときも、同じものを使う
+export function agentStart({ question, context, lang = 'ja', answerLine = researchAnswerLine() }) {
+  // 質問の種類に合う手順書と、それに要る道具だけを選ぶ（skills.js）
+  const skill = pickSkill(question)
+  const tools = skill ? TOOLS.filter((d) => skill.tools.includes(d.function.name)) : coreTools()
+  const web = tools.some((d) => d.function.name === 'web_search')
+  const messages = [
+    {
+      role: 'system',
+      content: [SYSTEM, web ? WEB_LINE : null, todayLine(lang), answerLine, ANSWER_IN[lang] ?? ANSWER_IN.en, context, skillPrompt(skill, question)]
+        .filter(Boolean)
+        .join('\n'),
+    },
+    { role: 'user', content: question },
+  ]
+  return { skill, tools, messages }
+}
+
 export async function runAgent({
   question,
   context,
@@ -116,19 +140,7 @@ export async function runAgent({
   contextTokens = CONTEXT_TOKENS,
 }) {
   const startedAt = Date.now()
-  // 質問の種類に合う手順書と、それに要る道具だけを選ぶ（skills.js）
-  const skill = pickSkill(question)
-  const tools = skill ? TOOLS.filter((d) => skill.tools.includes(d.function.name)) : coreTools()
-  const web = tools.some((d) => d.function.name === 'web_search')
-  const messages = [
-    {
-      role: 'system',
-      content: [SYSTEM, web ? WEB_LINE : null, todayLine(lang), answerLine, ANSWER_IN[lang] ?? ANSWER_IN.en, context, skillPrompt(skill)]
-        .filter(Boolean)
-        .join('\n'),
-    },
-    { role: 'user', content: question },
-  ]
+  const { skill, tools, messages } = agentStart({ question, context, lang, answerLine })
   const steps = []
   const sources = []
   const stats = {
@@ -150,7 +162,14 @@ export async function runAgent({
     promptMs: 0,
     predictedMs: 0,
   }
-  const note = (res) => {
+  // 実際にかかった時間も残す。先に読み込んだ回（prewarm）は、llama.rn の prompt_ms と合わない
+  const ask = async (opts) => {
+    const at = Date.now()
+    const res = await complete(fit(), opts)
+    note(res, Date.now() - at)
+    return res
+  }
+  const note = (res, wallMs) => {
     const t = res?.timings
     meter.record(messages, t)
     if (!t) return
@@ -163,6 +182,7 @@ export async function runAgent({
       predicted,
       promptMs: Math.round(t.prompt_ms ?? 0),
       predictedMs: Math.round(t.predicted_ms ?? 0),
+      wallMs,
     }
     stats.perRound.push(r)
     stats.promptTokens += r.prompt
@@ -182,9 +202,32 @@ export async function runAgent({
   // 渡されたページの題名と、そこに載っていなかったときの検索（1 回だけ）を済ませたか
   let firstTitle = null
   let searched = false
+  // 検索結果だけで答えられそうか。止めるのは 2 回まで（それでも調べるなら、足りない理由があるとみなす）
+  let enough = false
+  let held = 0
+  // 長さの上限で切れた答えは、1 回だけ、切れたすぐ後ろから続きを書かせる（Hermes Agent の turn_truncation）。
+  // 繰り返しで長くなったものは続けない
+  const finishCut = async (text, res, opts, extra) => {
+    const left = contextTokens - (res.timings?.cache_n ?? contextTokens) - 20
+    if (!res.cut || !text || left < 40 || cutRepetition(text).cut || isStopped()) {
+      return finish(cleanAnswer(text, stats), extra)
+    }
+    stats.continued = true
+    const raw = String(res.text ?? '')
+    const more = await ask({ ...opts, continueFrom: raw, maxNewTokens: Math.min(CONTINUE_TOKENS, left) })
+    const whole = stripToolCalls(raw + String(more.text ?? ''))
+    // まだ途中なら、途中だと分かるように … を付ける
+    return finish(cleanAnswer(more.cut ? `${whole.trimEnd()}…` : whole, stats), extra)
+  }
+  const canFallBack = () =>
+    skill?.id === 'read_page' ||
+    ((!skill || skill.id === 'facts') && !steps.some((s) => s.name === 'web_search'))
+  // モデルに渡した文。答えの数字がここにあるかを、あとで調べる（古い結果を削っても残るように別に持つ）
+  const read = [question, context, todayLine(lang)]
   const guard = createGuard()
   // read_url で開いてよい URL: 質問に書いてあるものと、読んだページのリンク一覧に載っていたもの
   const allowedUrls = new Set(findUrls(question))
+  const allowedUrlsGiven = allowedUrls.size > 0
   // 道具の説明やテンプレートの分を引いた、会話に使える長さ
   const base = estimateTokens(JSON.stringify(tools)) + 150
   const budget = contextTokens - REPLY_TOKENS - base
@@ -211,6 +254,10 @@ export async function runAgent({
   }
   const finish = (answer, extra = {}) => ({
     answer,
+    // 読んだ文にない数字。何も読んでいない答え（計算だけ、記憶だけ）は比べるものがないので見ない
+    unsupported: answer && sources.length ? unsupportedNumbers(answer, read.join('\n')) : [],
+    // 答えに書いてある式を計算し直して、合わなかったもの
+    wrongSums: answer ? wrongSums(answer) : [],
     sources,
     steps,
     stats: { ...stats, ms: Date.now() - startedAt },
@@ -238,7 +285,8 @@ export async function runAgent({
     for (const s of result.sources) if (!sources.some((x) => x.url === s.url)) sources.push(s)
     for (const u of result.links) allowedUrls.add(u)
     elsewhere = null
-    messages.push(call, { role: 'tool', tool_call_id: id, name: 'web_search', content: `${fitted.text}\n\n${FALLBACK_NOTE}` })
+    messages.push(call, { role: 'tool', tool_call_id: id, name: 'web_search', content: `${fitted.text}\n\n${fallbackNote(allowedUrlsGiven)}` })
+    read.push(fitted.text)
     return true
   }
 
@@ -247,8 +295,7 @@ export async function runAgent({
   for (let round = 0; round < maxSteps; round += 1) {
     if (isStopped()) return finish(null, { stopped: true })
     stats.rounds += 1
-    const res = await complete(fit(), { tools })
-    note(res)
+    const res = await ask({ tools })
     if (res.interrupted || isStopped()) return finish(null, { stopped: true })
 
     const parsed = res.toolCalls ?? []
@@ -291,13 +338,17 @@ export async function runAgent({
       }
       // 渡されたページにもリンク先にも載っていなければ、アプリがウェブで 1 回だけ検索して、答え直してもらう。
       // 道具として渡すと 2B は同じ検索を繰り返しやすく、読む量も増えるので、アプリが決める
-      if (!searched && skill?.id === 'read_page' && (saysNotFound(said) || lacksAmount(question, said)) && isWebSearchReady() && round < maxSteps - 1) {
+      // 聞かれた時刻や数が、読んだ文にないものばかりのとき（作った数）も同じ
+      const unanswered = () =>
+        saysNotFound(said) || lacksAmount(question, said) || madeUpAnswer(question, said, read.join('\n'))
+      // URL のない質問でも、事実を調べて見つからなければ同じ。モデルがもう検索していれば、繰り返さない
+      if (!searched && canFallBack() && isWebSearchReady() && round < maxSteps - 1 && unanswered()) {
         searched = true
         const query = fallbackQuery(question, firstTitle)
         if (query && (await searchInstead(query, round))) continue
         if (isStopped()) return finish(null, { stopped: true })
       }
-      return finish(cleanAnswer(said, stats))
+      return finishCut(said, res, { tools })
     }
     if (said) push({ kind: 'think', text: said })
 
@@ -323,11 +374,18 @@ export async function runAgent({
 
     const i = push({ kind: 'tool', name, args: args ?? {}, valid, repaired, network, running: true })
     // 知らない道具・足りない引数は実行せずに直し方を返す。同じ呼び出しで結果がもう分かっているときも実行しない
-    const refusal = !toolNames.includes(name)
-      ? unknownToolMessage(name, toolNames)
-      : args
-        ? missingArgsMessage(name, TOOL_DEFS[name], args)
-        : null
+    const hold = enough && network && held < 2
+    if (hold) {
+      held += 1
+      stats.held = held
+    }
+    const refusal = hold
+      ? ENOUGH_STOP
+      : !toolNames.includes(name)
+        ? unknownToolMessage(name, toolNames)
+        : args
+          ? missingArgsMessage(name, TOOL_DEFS[name], args)
+          : null
     const gate = refusal ? { run: true } : args ? guard.before(name, args) : { run: true }
     let content
     const added = []
@@ -338,7 +396,8 @@ export async function runAgent({
     if (refusal) {
       if (network) stats.networkCalls -= 1
       content = refusal
-      error = true
+      error = !hold
+      if (hold) display = ''
     } else if (!gate.run) {
       if (network) stats.networkCalls -= 1
       stats.repeatNotes += 1
@@ -386,7 +445,8 @@ export async function runAgent({
       error,
       skipped: !gate.run,
       hint,
-      refused: !!refusal,
+      refused: !!refusal && !hold,
+      held: hold,
     })
 
     messages.push({
@@ -408,6 +468,11 @@ export async function runAgent({
       // モデルに渡せなかったページは出典に出さない
       if (fitted.dropped) sources.splice(0, sources.length, ...sources.filter((x) => !added.includes(x)))
     }
+    read.push(content)
+    if (name === 'web_search' && skill?.id === 'web' && !error && !fitted.dropped && answeredBySearch(question, content)) {
+      enough = true
+      content = `${content}\n\n${ENOUGH_NOTE}`
+    }
     const hintNote = toFollow ? followNote(toFollow) : elsewhere?.missing ? elsewhereNote(elsewhere) : null
     if (hintNote) {
       content = `${content}\n\n${openedPage ? hintNote : stillUnreadNote(toFollow ?? elsewhere)}`
@@ -420,11 +485,11 @@ export async function runAgent({
     messages.push({ role: 'tool', tool_call_id: id, name, content })
   }
 
-  // 上限まで回ったら、道具なしで答えさせる
+  // 上限まで回ったら、道具なしで答えさせる。一覧を残して「道具を使わないで」と書く形も測ったが、
+  // 2B は 2 回に 1 回また道具を呼び、やり直しの分で得が消えた（docs/PLAN_agent-context.md）
   if (isStopped()) return finish(null, { stopped: true })
   messages.push({ role: 'user', content: WRAP_UP[lang] ?? WRAP_UP.en })
-  const res = await complete(fit(), {})
-  note(res)
+  const res = await ask({})
   if (res.interrupted) return finish(null, { stopped: true })
-  return finish(cleanAnswer(stripToolCalls(res.content ?? res.text), stats), { capped: true })
+  return finishCut(stripToolCalls(res.content ?? res.text), res, {}, { capped: true })
 }

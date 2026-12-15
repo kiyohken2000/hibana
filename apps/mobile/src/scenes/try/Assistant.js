@@ -217,6 +217,18 @@ function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
             flavor={msg.extracted ? 'github' : undefined}
           />
         ))}
+      {!!msg.unsupported?.length && (
+        <Text style={styles.unsupported} testID="assistant-unsupported">
+          {t('research.unsupported', { list: msg.unsupported.slice(0, 5).join(', ') })}
+        </Text>
+      )}
+      {!!msg.wrongSums?.length && (
+        <Text style={styles.unsupported} testID="assistant-wrong-sum">
+          {t('research.wrongSum', {
+            list: msg.wrongSums.map((x) => `${x.text} = ${x.right}`).join(', '),
+          })}
+        </Text>
+      )}
       {!!msg.sources?.length && (
         <View style={styles.sources} testID="assistant-sources">
           {msg.sources.map((s) => (
@@ -524,8 +536,8 @@ export default function Assistant() {
       question,
       context,
       lang: hasKana(question) ? 'ja' : 'en',
-      complete: (messages, { tools } = {}) =>
-        complete(w.ctx, model, messages, { tools, maxNewTokens: 512 }),
+      complete: (messages, opts = {}) =>
+        complete(w.ctx, model, messages, { maxNewTokens: 512, ...opts }),
       isStopped: () => stoppedRef.current,
       onUpdate: (steps) => {
         steps.forEach((s, i) => {
@@ -557,7 +569,7 @@ export default function Assistant() {
     if (__DEV__) {
       console.log(
         '[agent-stats]',
-        JSON.stringify({ screen: 'assistant', model: model.id, question, ...res.stats, answer: res.answer }),
+        JSON.stringify({ screen: 'assistant', model: model.id, question, ...res.stats, answer: res.answer, unsupported: res.unsupported }),
       )
     }
     if (res.stopped) {
@@ -568,6 +580,8 @@ export default function Assistant() {
     // 近くの名所のリンクを先に入れていれば、残して足す
     update(id, (m) => ({
       text: answer,
+      unsupported: res.unsupported,
+      wrongSums: res.wrongSums,
       sources: [
         ...(m.sources ?? []),
         ...res.sources.filter(
@@ -944,6 +958,8 @@ export default function Assistant() {
     if (busy || (!text && !image)) return
     const img = image
     setSuggestions([])
+    // 開いたままだと、小さい画面では会話が隠れる
+    setPanelOpen(false)
     setInput('')
     setImage(null)
     handle({ text, img })
@@ -1340,6 +1356,7 @@ const styles = themed((colors) => StyleSheet.create({
   },
   prompt: { fontSize: 11, color: colors.grayPrimary, fontStyle: 'italic' },
   error: { fontSize: 13, color: colors.redSecondary },
+  unsupported: { marginTop: 6, fontSize: 12, color: colors.pink },
   sources: { marginTop: 6, gap: 2 },
   sourceLink: { fontSize: 12, color: colors.purple },
   trace: {

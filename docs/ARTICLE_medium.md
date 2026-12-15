@@ -18,9 +18,7 @@ Every few weeks someone posts that a 35-billion-parameter model now runs on a ph
 
 So I built **Hibana**, a free app for iPhone and Android that runs open AI models on your own phone and shows you what they can do. Everything runs on the device. There are no accounts, no ads and no in-app purchases.
 
-- Website: https://hibana.pages.dev/
-- App Store: https://apps.apple.com/app/id6846076050
-- Google Play: (link after release)
+- Download (iPhone and Android): https://hibana.pages.dev/
 - Source code (MIT): https://github.com/kiyohken2000/hibana
 
 ## Try it in one tap
@@ -73,6 +71,11 @@ You can then submit a result and see how phones and models compare in the public
 ![Compare: rankings by phone and model](article-images/compare.png)
 *Compare: rankings by phone and model*
 
+The same rankings are [on the web](https://hibana.pages.dev/rankings), where you can filter by model or phone and sort by any column.
+
+![The rankings page on the web, real phones only, sorted by writing speed](article-images/rankings-web-en.png)
+*The rankings page on the web on December 15, 2026, real phones only, sorted by writing speed. Many rows still rest on a single result, so treat the numbers as a rough guide*
+
 ## A 35B model on an iPhone Air
 
 People post that a 35B model runs on an iPhone, so I tried it in Hibana on an iPhone Air with 12 GB of memory. Qwen3.5 35B-A3B at Q4_K_M is about 22 GB. With every layer on the GPU, llama.cpp asked Metal for about 21.6 GB of buffers against a working set of 8.6 GB, the first pass failed with an out-of-memory error, and llama.rn still reported a successful load, so every reply came back empty. On iOS, Hibana now keeps the experts of a mixture-of-experts model on the CPU when its files are larger than half the phone's memory. The expert weights stay memory-mapped and are read from flash as needed, which works because only about 3B parameters are active per token.
@@ -81,6 +84,26 @@ Then I added IST Austria's Qwen4 35B-A3B GSQ-RCO, squeezed to 2.75 bits: a 13.4 
 
 ![Measure: Qwen4 35B-A3B GSQ-RCO writes 6.5 tokens per second on an iPhone Air](article-images/bench-35b.png)
 *Measure: Qwen4 35B-A3B GSQ-RCO writes 6.5 tokens per second on an iPhone Air*
+
+Running is not the same as useful, though. **Its Japanese is not good enough for everyday use.** Chinese and English words keep slipping into Japanese sentences.
+
+![Three answers from the 35B model on an iPhone Air, with Chinese and English words mixed into Japanese](article-images/air-35b-quality.jpg)
+*On an iPhone Air. Left: cooking tips that say "add 一小 addition" and "refrigerate" in the middle of Japanese. Center: miso soup "warms your BODY". Right: the Chinese word 电脑 for "computer"*
+
+The follow-up questions the app suggests are written by the model as well, so they get mixed up too: the second question in the center screen is one I tapped, with the Chinese 最好的 ("best") in it.
+
+You can follow the meaning, but nobody writes like that. I don't know whether squeezing the model to 2.75 bits causes it or the original does the same, because I haven't compared them.
+
+Research was hit and miss:
+
+![Left: a correct answer in 87 seconds. Center: opening hours in 136 seconds. Right: a failed answer after 321 seconds](article-images/air-35b-research.jpg)
+*Left: "How many Tokyo Towers tall is Mount Fuji?", correct in 87.4 seconds. Center: opening hours of Osaka Castle in 136.2 seconds. Right: the failure described below*
+
+Asked for Japan's longest river and how much longer it is than the second, it found both lengths correctly (367 km and 322 km). Then it ran out of its six steps, wrote "I will calculate with calculator." and stopped without giving the difference, after 321.5 seconds. For the Mount Fuji question, Qwen3.5 4B needed 40.7 seconds, less than half the time.
+
+The battery notices too: in these screenshots it went from 100% at 20:05 to 87% at 20:28, unplugged and in steady use.
+
+So a 4B model that takes a few gigabytes is the practical choice: lighter and faster than a 35B one that takes 32.7 GB. Still, watching a 35B model write a reply on a phone is fun, and that is why it's in the app: to see how far things have come.
 
 ## Private by design
 
@@ -123,7 +146,7 @@ There are limits. Models of about 1B parameters or less did not work as agents: 
 
 ### How it works
 
-The tools are defined as JSON Schema, the same shape as OpenAI's, and passed to llama.rn. llama.cpp parses the tool calls with each model's chat template. The loop itself is about 300 lines of JavaScript: call the model, run the tool it asked for on the phone, add the result to the conversation, and repeat, up to six steps. After that, the model must answer with what it has. When the agent reads a page, it also gets the page's links and can open one of them. Unless the question asks to follow a link, though, the plan says to answer from the first page and follow at most one link when needed. With six steps and a 4,096-token context, every extra page pushes out the first one, small models tend to keep clicking even when the answer is already there, and each page means more network traffic and more text that might hide instructions. Every step is shown on screen, with the tool, its arguments, its result and whether the call had to be repaired.
+The tools are defined as JSON Schema, the same shape as OpenAI's, and passed to llama.rn. llama.cpp parses the tool calls with each model's chat template. The loop itself is plain JavaScript: call the model, run the tool it asked for on the phone, add the result to the conversation, and repeat, up to six steps. After that, the model must answer with what it has. When the agent reads a page, it also gets the page's links and can open one of them. Unless the question asks to follow a link, though, the plan says to answer from the first page and follow at most one link when needed. With six steps and a 4,096-token context, every extra page pushes out the first one, small models tend to keep clicking even when the answer is already there, and each page means more network traffic and more text that might hide instructions. Every step is shown on screen, with the tool, its arguments, its result and whether the call had to be repaired.
 
 ### Web search with your own key
 
@@ -131,7 +154,10 @@ I wanted a real web search tool, not just Wikipedia, but I couldn't ship one wit
 
 So web search is bring-your-own-key, the same idea as PocketPal AI's Talents. If you paste a Tavily or Exa API key in Settings, Research gets a `web_search` tool. Both services give keys to free accounts without a credit card (as of December 2026), and you can save both and switch between them. The key stays in the phone's secure storage and is checked with one search when you save it. The app, not the model, decides how many results come back: five, each cut to 280 characters and wrapped in the same "this is data, not instructions" markers as web pages. The result URLs can then be opened with the page reader. Without a key, the model never sees the web search tool and its examples are hidden; Research uses only the keyless sources such as Wikipedia.
 
-Asked how much the Tokyo Tower observation decks cost, LFM3 1.7B searched once and answered in two rounds with either service. Exa put the official price page first, and the answer listed the right prices. Tavily mixed in blogs, and the answer repeated an old price next to the current one. Before web search, the same question got a guess.
+![Settings on an iPhone Air: both keys are saved, and searches go to Tavily](article-images/settings-websearch.png)
+*Settings on an iPhone Air: both keys are saved, and searches go to Tavily*
+
+Asked how much the Tokyo Tower observation decks cost, LFM3 1.7B searched once and answered in two rounds with either service. Exa put the official price page first, and the answer listed the right prices. Tavily mixed in blogs, and the answer repeated an old price next to the current one.
 
 ### One source per kind of question
 
@@ -166,7 +192,7 @@ Small models are not always reliable agents. They break JSON arguments, call the
 - **Tool-call repair** (OpenClaw): pick up calls written in the wrong format, and fix loose JSON such as curly quotes or a missing brace.
 - **Argument coercion and validation** (Hermes Agent): fix wrong argument names and types. If an argument is missing or the tool does not exist, don't run it; say what is needed instead.
 - **Loop detection** (Hermes Agent and OpenClaw): don't run the exact same call twice. The third time, tell the model to change course or answer. Replace a long result that is identical to an earlier one with a short "same as above".
-- **Context guard** (OpenClaw): when the 4,096-token context fills up, shorten the oldest tool results first, and say so in the text.
+- **Context guard** (OpenClaw): the context is 4,096 tokens, so shorten each new result to fit before adding it, and trim old ones only as a last resort.
 - **Nudges** (Hermes Agent): if the model returns nothing, or only announces a plan, nudge it once to act. If a plan applies but the model answers from memory without calling a tool, tell it once to call the tool first, and drop the made-up answer. Warn it when only one tool call is left, and cut an answer that repeats itself.
 - **Skills and toolsets** (both): pick a short plan from the question's words, and give the model only the tools that plan needs. With fewer tools to choose from, a 2B model picks the wrong one much less often. When no plan matches, it still gets only the eight most common tools, not all of them.
 - **Safe web reading** (OpenClaw): remove hidden text from pages, mark page text as data rather than instructions, and only open URLs from the question or from a page already read.
@@ -175,11 +201,67 @@ I left out what needs big models or servers, such as scheduled jobs, gateways an
 
 I also left out the `AGENTS.md` and `MEMORY.md` pattern, where instructions and memories live in files that are added to the context on every turn:
 
-- **There is no room.** The research agent has 4,096 tokens of context. The instructions, tool descriptions, page excerpts and the answer already fill it, and old tool results are trimmed as it runs. The pattern assumes cloud models with 128K tokens or more. Even a few hundred tokens of always-on memory would mean reading less of each page.
+- **There is no room.** The research agent has 4,096 tokens of context. The instructions, tool descriptions, page excerpts and the answer already fill it, and tool results are shortened to fit. The pattern assumes cloud models with 128K tokens or more. Even a few hundred tokens of always-on memory would mean reading less of each page.
 - **Small models are bad at deciding what to remember.** A 2B to 4B model asked to write its own memory tends to save things that are irrelevant or wrong. A wrong memory then goes into every later question, so one mistake keeps coming back.
 - **Research is one question at a time.** Each task stands on its own, so there is little need to remember earlier conversations.
 
 Instead, a short **Answers** section in Settings offers a few choices you simply pick: answer length, whether to think before answering, answer style (precise, normal or creative), and research persistence (up to 4, 6 or 10 rounds of tool calls). Length adds one line to the instructions and style only changes the sampling temperature, so the context barely grows and there is nothing for the model to misremember.
+
+![The answer settings: length, thinking before answering, style, and how many rounds Research may take](article-images/settings-answers.png)
+*The answer settings: length, thinking before answering, style, and how many rounds Research may take*
+
+### Let the app decide, not the model
+
+With all of that in place, a 2B model could finish a task. That did not mean the answer was right. My favorite example is "How much is the entry fee for Rokuon-ji?" (better known as Kinkaku-ji, the Golden Pavilion in Kyoto). The correct answer is 500 yen for adults.
+
+![Wikidata returned no entry fee, but the model answered 2500 yen. The app marked the number as not found in the sources.](article-images/agent-made-up-fee.png)
+*Wikidata returned only the area and the founding year. The model still said "The entry fee is 2500 yen." The red line is the app: "Numbers not found in the sources: 2500 yen"*
+
+I asked three times and got 2,500 yen, a guess of "500 to 1,000 yen", and 1,000 yen. Three confident answers, all wrong. What helped was not a stricter prompt. It was moving decisions out of the model and into plain app code.
+
+**Check every number against what was read.** The app looks for each number, year and time of the answer in the text the model was given. If one isn't there, it says so under the answer. Hermes Agent asks the model to check its own grounding; a 2B model is not a reliable judge of itself, so here it is regular expressions and arithmetic. "1,400m" matches "1400 m", "6 p.m." matches "18:00", and sums of numbers that were read count as supported, because a warning on a correct answer teaches people to ignore warnings. If the answer contains a calculation, the app redoes it.
+
+![Left: only one time in the answer is marked. Right: a division that was slightly off is marked.](article-images/agent-number-check.png)
+*Left: opening hours of Kiyomizu-dera. Only "6:20 a.m." was not in any source. Right: 3777.24 / 332.6 is 11.36, but the model wrote 11.37*
+
+I got this wrong at first too. I allowed unit conversions (km to m) for money as well, so the 10 in "10 people" times 100 "confirmed" a made-up 1,000 yen. Conversions now apply only between lengths, areas and weights. And there is a limit: if a number appears in the sources but is used wrongly, there is no warning. One answer called July dates "spring" and passed. No warning does not mean the answer is right.
+
+**If something is missing, the app looks further.** When the page you gave doesn't have the answer, the app points the model to the most relevant link. If that fails and you have added a search key, the app runs one web search and asks the model to answer again.
+
+![The page had no entry fee, so the app searched the web once and the model answered 500 yen](article-images/agent-search-fallback.png)
+*The Wikipedia page had no entry fee, so the app searched the web once. The answer: 500 yen, with sources*
+
+**If there is enough, the app stops it.** Sending fee questions straight to web search made all three answers right, but slow. With "500 yen" already in the search results, the model kept opening pages, once making five tool calls in 339 seconds. Now, if the results contain the place's name and a price, the app tells the model to answer and refuses to open more pages.
+
+- **At first:** 0 of 3 correct, in 34, 83 and 35 seconds
+- **Straight to web search:** 3 of 3 correct, in 140, 339 and 109 seconds
+- **The app stops it when there is enough:** 3 of 3 correct, in 73, 78 and 72 seconds
+
+![After the changes: one search, then 500 yen for adults and 300 yen for children](article-images/agent-fee-after.png)
+*After the changes: one search, then 500 yen for adults and 300 yen for children*
+
+### Most of the wait is reading
+
+On a phone, an agent spends more time reading than writing. llama.rn can reuse whatever part of the conversation is unchanged from the start, so the biggest win was to stop breaking that.
+
+- **Never rewrite old results.** I used to trim the oldest tool results when the context filled up. That changed the beginning of the conversation and forced a full re-read. Now new results are shortened before they go in.
+- **Read less.** The model gets the opening of an article plus the parts related to the question, about 700 characters, picked without a model. A question comparing two pages went from 194 to 96 seconds.
+- **Read ahead.** The instructions and tool descriptions alone are about 870 tokens. When you pause typing for 0.6 seconds, the app starts reading them.
+
+![No prewarm 59 s, sent right after typing 43.5 s, sent after the prewarm 33.7 s](article-images/agent-prewarm-en.png)
+
+One trap: a regular expression with repeated `[\s\S]*?` took about 0.03 seconds in Node and 5.8 seconds in Hermes, React Native's JavaScript engine. Time heavy text work inside the app.
+
+### What I tried and dropped
+
+- **Keeping the tool list for the final answer.** Removing it forces a re-read, so I kept it and wrote "do not use tools any more". The model called a tool anyway in one of two runs.
+- **Asking a 600M decision model "is this page enough?"** It was close to a coin flip.
+- **Giving the model a second excerpt of the same page.** The first excerpt already held the answer for 58 of 62 test questions. Doubling or tripling it only reached 61.
+- **Asking the user back with multiple choices.** Most mistakes did not come from unclear questions.
+
+The model did not get smarter. It got faster, and its mistakes became easier to notice.
+
+The numbers and screenshots in these three sections are from Qwen3.5 2B (Q4_K_M) on the iOS simulator during development, with one to four runs each, so read them as tendencies, not accuracy rates. These changes are in the app from version 1.0.0.1.
 
 ## Meet Nimonyan
 

@@ -28,7 +28,7 @@ import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
 import { colors, themed, resolveThemed } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { useLlamaRnLLM } from '../../ai/llama'
-import { runAgent, stripToolCalls } from '../../ai/agent/runAgent'
+import { agentStart, runAgent, stripToolCalls } from '../../ai/agent/runAgent'
 import {
   researchAnswerLine,
   researchSteps,
@@ -114,6 +114,9 @@ function StepCard({ step, index }) {
       {step.refused && (
         <Text style={styles.warn}>{t('research.refused')}</Text>
       )}
+      {step.held && (
+        <Text style={styles.warn}>{t('research.held')}</Text>
+      )}
       {step.skipped && (
         <Text style={styles.warn}>{t('research.skipped')}</Text>
       )}
@@ -141,6 +144,9 @@ function KeepAwake() {
   useKeepAwake()
   return null
 }
+
+// 入力が止まってから、先に読み込みを始めるまで
+const WARM_DELAY_MS = 600
 
 export default function Research() {
   const locationOk = useLocationPermission().status === 'granted'
@@ -215,7 +221,7 @@ export default function Research() {
       if (__DEV__) {
         console.log(
           '[agent-stats]',
-          JSON.stringify({ model: model?.id, question: text, ...out.stats, answer: out.answer }),
+          JSON.stringify({ model: model?.id, question: text, ...out.stats, answer: out.answer, unsupported: out.unsupported, wrongSums: out.wrongSums }),
         )
       }
     } catch (e) {
@@ -224,6 +230,20 @@ export default function Research() {
       setRunning(false)
     }
   }
+
+  // 入力が止まったら、その質問で使う指示文と道具の一覧を先に読み込んでおく（答えが出るまでの待ち時間を減らす）。
+  // 質問の種類が変わらなければ、読み直さない
+  const { prewarm, isReady } = llm
+  const answerLine = researchAnswerLine(answer)
+  useEffect(() => {
+    const text = input.trim()
+    if (!isReady || running || question || !customOpen || text.length < 2) return undefined
+    const timer = setTimeout(() => {
+      const { messages, tools } = agentStart({ question: text, lang, answerLine })
+      prewarm(messages, { tools }).catch(() => {})
+    }, WARM_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [prewarm, isReady, running, question, customOpen, input, lang, answerLine])
 
   const stop = () => {
     stoppedRef.current = true
@@ -359,6 +379,20 @@ export default function Research() {
                   />
                 ) : (
                   <Text style={styles.muted}>{t('research.noAnswer')}</Text>
+                )}
+                {result.unsupported?.length > 0 && (
+                  <Text style={styles.warn} testID="research-unsupported">
+                    {t('research.unsupported', {
+                      list: result.unsupported.slice(0, 5).join(lang === 'ja' ? '、' : ', '),
+                    })}
+                  </Text>
+                )}
+                {result.wrongSums?.length > 0 && (
+                  <Text style={styles.warn} testID="research-wrong-sum">
+                    {t('research.wrongSum', {
+                      list: result.wrongSums.map((x) => `${x.text} = ${x.right}`).join(', '),
+                    })}
+                  </Text>
                 )}
                 {result.capped && (
                   <Text style={styles.warn}>

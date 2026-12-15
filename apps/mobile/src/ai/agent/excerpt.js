@@ -46,14 +46,21 @@ export function queryTerms(question) {
 
 // 質問の言い方と、記事での書かれ方の対応。unit は、答えに出てくるはずの形（数と単位、年など）
 const YEAR = /\d{3,4}年|\b1\d{3}\b|\b20\d{2}\b/
+// 「いくら」は料金のほかに、魚卵（いくらの、いくら丼）や「いくら食べても」にも使う。後ろの言葉で見分ける
+const IKURA = 'いくら(?=\\s*(?:[?？。!！]|$|です|でしょ|だ|か(?:[か?？。]|$)|する|しま|した|ぐらい|くらい|ほど|払|必要|に(?:な|し)|で(?!も)))'
+// 入るのに払う料金。「再建に約 3,000 万円」のような別の金額を、答えと取り違えない
+const FEE = '(?:拝観|入場|入館|入園|入山|参拝|観覧|見学|利用|使用|駐車)料|運賃|チケット代|admission|entry fee|entrance fee'
+export const asksFee = (q) => new RegExp(FEE, 'i').test(String(q ?? ''))
+export const asksPrice = (q) => asksFee(q) || new RegExp(IKURA).test(String(q ?? ''))
 const ASKED = [
+  { ask: new RegExp(FEE, 'i'), words: ['拝観料', '入場料', '入館料', '料金', '大人', 'fee', 'admission'], unit: /\d ?円|[$¥]\d|無料|free/i },
   { ask: /長さ|全長|何(km|キロ)|how long/i, words: ['長さ', '全長', '延長', '橋長', '総延長', '路線距離', 'length'], unit: /\d ?(m|km|メートル|キロ)/i },
   { ask: /高さ|標高|how (tall|high)/i, words: ['高さ', '標高', '全高', 'height', 'elevation'], unit: /\d ?(m|メートル)/i },
   { ask: /深さ|深い|水深|how deep/i, words: ['水深', '深さ', '最深', 'depth'], unit: /\d ?(m|メートル)/i },
   { ask: /広さ|面積|how (large|big)/i, words: ['面積', 'area'], unit: /\d ?(km|平方|ha|m2|㎡)/i },
   { ask: /重さ|体重|how heavy/i, words: ['体重', '重量', '重さ', 'weight'], unit: /\d ?(kg|g|t|キロ|トン)/i },
   { ask: /速さ|速度|how fast/i, words: ['最高速度', '速度', 'speed'], unit: /\d ?(km\/h|キロ)/i },
-  { ask: /いくら|値段|料金|費用|how much/i, words: ['料金', '価格', '費用', '工費', 'price', 'cost'], unit: /\d ?[万億]?円|[$¥]\d/ },
+  { ask: new RegExp(`^(?!.*(?:${FEE})).*(?:${IKURA}|値段|料金|費用|how much)`, 'is'), words: ['料金', '価格', '費用', '工費', 'price', 'cost'], unit: /\d ?[万億]?円|[$¥]\d/ },
   { ask: /何歳|how old/i, words: ['享年', '満', '歳', 'aged'], unit: /\d ?歳|享年/ },
   { ask: /生まれ|誕生|生年|born/i, words: ['生誕', '生まれ', '誕生', '出生', 'born'], unit: YEAR },
   { ask: /亡くな|死ん|没年|死去|died?\b|death/i, words: ['死没', '死去', '没', '亡くな', '最期', '自害', '享年', 'died', 'death'] },
@@ -79,6 +86,27 @@ export function lacksAmount(question, said) {
   // 「いつ」は「江戸時代」「10 月」などとも答えられるので、年は「何年」と聞かれたときだけ見る
   const units = ASKED.filter((a) => a.unit && a.ask.test(q) && (a.unit !== YEAR || /何年/.test(q))).map((a) => a.unit)
   return units.length > 0 && !units.some((u) => u.test(String(said ?? '').replace(/[*_,，]/g, '')))
+}
+
+// 検索結果の短い文だけで、料金や時間の質問に答えられそうか。
+// 2B は答えが目の前にあってもページを開き続ける（「鹿苑寺の拝観料はいくら？」で 5 回、339 秒）
+const FEE_NEAR = '(?:料金?|大人|一般|価格|値段|税込|fee|admission|adults?|price)'
+const YEN = '(?:\\d[\\d,]* ?(?:円|yen)|[¥$] ?\\d|無料)'
+const FEE_FOUND = new RegExp(`${FEE_NEAR}[^\\n]{0,40}${YEN}|${YEN}[^\\n]{0,15}${FEE_NEAR}`, 'i')
+const CLOCK = '(?:午前|午後)? ?\\d{1,2}(?::\\d{2}|時(?!間)(?:\\d{1,2}分|半)?)(?: ?[ap]\\.?m\\.?)?'
+const HOURS_FOUND = new RegExp(`${CLOCK}[^\\n\\d]{0,10}(?:~|〜|-|–|から|to|閉)[^\\n\\d]{0,10}${CLOCK}`, 'i')
+const ASKS_HOURS = /(?:営業|開館|開園|開場|拝観|受付|参拝)時間|何時|opening hours|what time/i
+const KIND = /料|時間|何時|いくら|値段|価格|大人|子供|営業|fee|price|cost|hours|open|much/i
+export function answeredBySearch(question, text) {
+  const q = String(question ?? '')
+  const found = String(text ?? '').normalize('NFKC')
+  const price = asksPrice(q) || /料金|値段|価格/.test(q)
+  const hours = ASKS_HOURS.test(q)
+  if (!price && !hours) return false
+  // 別の場所の話ではないか。質問にある名前が、結果に出てくること
+  const names = queryTerms(q).filter((w) => !KIND.test(w))
+  if (names.length && !names.some((w) => found.toLowerCase().includes(w))) return false
+  return (!price || FEE_FOUND.test(found)) && (!hours || HOURS_FOUND.test(found))
 }
 
 // 記事の題名の言葉の重さ。どのかたまりにも出るので、選ぶ決め手にしない

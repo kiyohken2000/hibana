@@ -13,6 +13,7 @@ import { mmprojPathFor, toNativePath, filePathFor } from '../llama/download'
 import {
   MMPROJ_USE_GPU,
   STOP_WORDS,
+  continuedPrompt,
   samplingFor,
   toCompletionParams,
   toInitParams,
@@ -165,7 +166,7 @@ export async function complete(
   ctx,
   model,
   messages,
-  { onToken, maxNewTokens = 1024, tools, responseFormat, generation } = {},
+  { onToken, maxNewTokens = 1024, tools, responseFormat, generation, continueFrom } = {},
 ) {
   // generation: 答え方の設定（temperature、enableThinking など。answerSettings の chatGeneration）
   const thinking = !!generation?.enableThinking
@@ -176,12 +177,15 @@ export async function complete(
   let firstMs = null
   const res = await ctx.completion(
     {
-      messages,
+      // 切れた返事のすぐ後ろから書き続ける（useLlamaRnLLM の continuedPrompt）
+      ...(continueFrom
+        ? { prompt: await continuedPrompt(ctx, messages, { tools, thinking, text: continueFrom }) }
+        : { messages }),
       ...toCompletionParams(
         { maxNewTokens, ...generation },
         samplingFor(model, generation),
       ),
-      ...(tools?.length
+      ...(tools?.length && !continueFrom
         ? { tools, tool_choice: 'auto', parallel_tool_calls: false }
         : {}),
       ...(responseFormat ? { response_format: responseFormat } : {}),
@@ -208,6 +212,8 @@ export async function complete(
     reasoning: res?.reasoning_content ?? reasoning,
     content: res?.content ?? null,
     toolCalls: res?.tool_calls ?? [],
+    // 長さの上限で切れたか
+    cut: !!res?.stopped_limit,
     interrupted: !!res?.interrupted,
     firstMs,
     ms: Date.now() - t0,
