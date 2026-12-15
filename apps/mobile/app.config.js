@@ -45,7 +45,7 @@ module.exports = ({ config }) => ({
   slug: 'hibana',
   scheme: 'hibana',
   platforms: ['ios', 'android'],
-  version: '1.0.0',
+  version: '1.0.1',
   orientation: 'portrait',
   icon: './assets/images/icon/hibana-icon-ios-1024.png',
   userInterfaceStyle: 'automatic',
