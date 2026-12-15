@@ -14,6 +14,8 @@ import {
   ACK_NUDGE,
   EMPTY_NUDGE,
   EMPTY_START_NUDGE,
+  followNote,
+  followNudge,
   memoryNudge,
   LAST_CALL_NOTE,
   cutRepetition,
@@ -165,6 +167,9 @@ export async function runAgent({
   // 一押しは種類ごとに 1 回まで
   const nudged = new Set()
   let lastCallNoted = false
+  // 質問で名前を挙げられた、まだ開いていないリンク（follow_link の手順書のときだけ）
+  let toFollow = null
+  let pagesRead = 0
   const guard = createGuard()
   // read_url で開いてよい URL: 質問に書いてあるものと、読んだページのリンク一覧に載っていたもの
   const allowedUrls = new Set(findUrls(question))
@@ -228,15 +233,20 @@ export async function runAgent({
           ? ACK_NUDGE
           : memory
             ? memoryNudge(skill.tools[0])
-            : null
+            : toFollow
+              ? followNudge(toFollow)
+              : null
+      // 開いていないページの中身を語った答えも、記憶だけの答えと同じく捨てる
+      const unread = !!said && !memory && !!toFollow && usedTools
       if (nudge && !nudged.has(nudge) && round < maxSteps - 1) {
         nudged.add(nudge)
         stats.nudges += 1
         // 記憶だけの答えは出さない（作り話を画面に残さない）
-        if (said && !memory) push({ kind: 'think', text: said })
-        push({ kind: 'nudge', reason: memory ? 'memory' : said ? 'ack' : 'empty' })
+        const drop = memory || unread
+        if (said && !drop) push({ kind: 'think', text: said })
+        push({ kind: 'nudge', reason: memory ? 'memory' : unread ? 'link' : said ? 'ack' : 'empty' })
         // 作り話の答えは会話に残さない（残すとモデルがそれに引きずられる）
-        if (said && !memory) messages.push({ role: 'assistant', content: said })
+        if (said && !drop) messages.push({ role: 'assistant', content: said })
         messages.push({ role: 'user', content: nudge })
         continue
       }
@@ -304,6 +314,10 @@ export async function runAgent({
         }
       }
       for (const u of result.links ?? []) allowedUrls.add(u)
+      if (name === 'read_url' && !result.error) {
+        pagesRead += 1
+        toFollow = skill?.id === 'follow_link' && pagesRead === 1 ? result.namedLink ?? null : null
+      }
       const checked = args ? guard.after(name, args, result) : { content: result.text }
       content = checked.content
       hint = !!checked.hint
@@ -338,6 +352,9 @@ export async function runAgent({
       content = fitted.text
       // モデルに渡せなかったページは出典に出さない
       if (fitted.dropped) sources.splice(0, sources.length, ...sources.filter((x) => !added.includes(x)))
+    }
+    if (toFollow && name === 'read_url' && !error && !refusal && gate.run) {
+      content = `${content}\n\n${followNote(toFollow)}`
     }
     // 残りが 1 回になったら、そのことを結果のあとに書いておく（Hermes Agent の iteration budget warning）
     if (!lastCallNoted && round === maxSteps - 2) {

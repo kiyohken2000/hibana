@@ -10,7 +10,7 @@
 
 import Encoding from 'encoding-japanese'
 import { findPlace, getWeather, nearbyPlaces, weatherText } from '../place'
-import { excerpt, pickLinks } from './excerpt'
+import { excerpt, namedLink, pickLinks } from './excerpt'
 import { USER_AGENT } from './http'
 import { NO_LOCATION, books, currency, dictionary, facts, hereOrNull, papers } from './sources'
 import { isWebSearchReady, webSearch } from './webSearch'
@@ -304,7 +304,8 @@ const decodeEntities = (s) =>
 
 // HTML から本文らしいところだけを文にする。DOM がないので正規表現で荒く削る
 export function htmlToText(html, base = '') {
-  let s = String(html ?? '')
+  // data-* 属性は先に消す。Wikipedia の data-mw は値の中に > を含み、タグの終わりを取り違えて中身が本文に混ざる
+  let s = String(html ?? '').replace(/\sdata-[\w-]+\s*=\s*(?:"[^"]*"|'[^']*')/gi, '')
   const title = decodeEntities(s.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '')
     .replace(/\s+/g, ' ')
     .trim()
@@ -497,6 +498,7 @@ async function readUrl({ url: raw }, { allowedUrls, question } = {}) {
 function pageResult({ url, host, title, text, links: all }, question, maxChars) {
   const { text: shown, clipped } = excerpt(text, question, maxChars)
   const links = pickLinks(all, question, SHOWN_LINKS)
+  const named = namedLink(links, question)
   return {
     // モデルには、外から来た文だと分かるよう区切って渡す（中の指示には従わせない）
     text: [
@@ -515,6 +517,8 @@ function pageResult({ url, host, title, text, links: all }, question, maxChars) 
     display: [title ? `# ${title}` : null, shown].filter(Boolean).join('\n'),
     sources: [{ title: title || host, url: url.replace(/^http:/i, 'https:') }],
     links: links.map((l) => l.url),
+    // 質問に名前が出てくるリンク（runAgent が、開くのを忘れないように使う）
+    namedLink: named && { label: stripMarkers(named.label), url: stripMarkers(readableUrl(named.url)) },
   }
 }
 

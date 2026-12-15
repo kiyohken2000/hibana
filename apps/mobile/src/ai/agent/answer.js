@@ -17,6 +17,15 @@ export const ACK_NUDGE =
 export const memoryNudge = (tool) =>
   `Do not answer from memory. Call ${tool} first, then answer from its result.`
 
+// 「リンクをたどって」と頼まれたとき、最初のページの結果のあとに足す。
+// 2B 前後のモデルは、開かないまま「リンク先によると」と答えがち（5 回中 3 回）
+export const followNote = ({ label, url }) =>
+  `[Next step: the user wants the page behind the link "${label}". You have not opened it yet. Call read_url with ${url}]`
+
+// それでも開かずに答えたとき
+export const followNudge = ({ label, url }) =>
+  `You have not opened the link "${label}" yet. Do not answer from the first page. Call read_url with ${url} now.`
+
 // 道具の呼び出しが残り 1 回のとき、いちばん新しい道具の結果のあとに足す
 export const LAST_CALL_NOTE =
   '[Note: you can make at most one more tool call. After that you must answer with what you have.]'

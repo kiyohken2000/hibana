@@ -146,6 +146,19 @@ function render(list) {
   return out.join('\n')
 }
 
+// 質問に名前が書いてあるリンク（「黒色火薬」のリンクをたどって、など）。なければ null。
+// かぎ括弧に入った名前を先に、次に長い名前を選ぶ。2 文字の漢字語（日本、江戸など）は偶然当たりやすいので、括弧のときだけ
+export function namedLink(links, question) {
+  const q = String(question ?? '').replace(/https?:\/\/[^\s<>"'「」『』（）()、。]+/gi, ' ').toLowerCase()
+  const quoted = [...q.matchAll(/[「『"“]([^「」『』"“”]+)[」』"”]/g)].map((m) => m[1].trim())
+  const named = links
+    .map((l) => ({ l, label: l.label.toLowerCase().trim() }))
+    .map((x) => ({ ...x, exact: quoted.includes(x.label) }))
+    .filter((x) => x.exact || (x.label.length >= 3 && q.includes(x.label)))
+    .sort((a, b) => b.exact - a.exact || b.label.length - a.label.length)
+  return named[0]?.l ?? null
+}
+
 // リンクは、質問の言葉が入っているものを先にする
 export function pickLinks(links, question, max) {
   const terms = queryTerms(question)
