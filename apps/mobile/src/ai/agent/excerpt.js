@@ -188,7 +188,13 @@ export function topicLink(links, question, { title = '', text = '' } = {}) {
   const q = noUrls(raw).toLowerCase()
   // 題名の「 - Wikipedia」などは除く。題名が質問にあれば、このページのことを聞いている
   const own = title.toLowerCase().split(/\s+[-|–—:：]\s+/)[0].trim()
-  if (own.length >= 2 && q.includes(own)) return null
+  // ただし、もっと長いリンク名の一部（琵琶湖のページの「琵琶湖大橋」）なら別の話題。「琵琶湖の歴史」は、このページの話題
+  const longer = links
+    .map((l) => l.label.toLowerCase().trim())
+    .filter((label) => own.length >= 2 && label.length > own.length && label.includes(own) && !label.includes(`${own}の`) && q.includes(label))
+    .sort((a, b) => b.length - a.length)
+  const others = longer.reduce((rest, label) => rest.replaceAll(label, ' '), q)
+  if (own.length >= 2 && others.includes(own)) return null
   const hit = links
     .map((l) => ({ l, label: l.label.toLowerCase().trim() }))
     .filter((x) => x.label.length >= 2 && !own.includes(x.label) && !STOP.has(x.label) && q.includes(x.label) && !isAttribute(x.label, q))

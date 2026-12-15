@@ -227,11 +227,14 @@ async function nearby(_, { lang }) {
 
 // ---- URL のページを読む ----
 // ページから拾っておくリンクの数と、そのうちモデルに見せる数
-const MAX_LINKS = 300
+const MAX_LINKS = 3000
 const SHOWN_LINKS = 6
 const LINK_LABEL_CHARS = 40
 const URL_TIMEOUT_MS = 12000
 const URL_MAX_BYTES = 2_000_000
+// Wikipedia の長い記事は飾りの HTML が多く、2〜3.5MB になる（圧縮した通信量は 0.3MB ほど、本文は 5〜15 万字）
+const WIKI_MAX_BYTES = 8_000_000
+const maxBytes = (host) => (/(^|\.)wikipedia\.org$/.test(host) ? WIKI_MAX_BYTES : URL_MAX_BYTES)
 
 // 本文中の URL を拾う（全角の括弧や句読点で終わる）
 export const URL_PATTERN = /https?:\/\/[^\s<>"'「」『』（）()、。]+/i
@@ -293,18 +296,47 @@ function resolveHref(href, base) {
   return `${dir}${h}`
 }
 
+// Hermes は [\s\S]*? に出会うたびに文の終わりまで調べるので、大きなページでは数秒かかる（琵琶湖で 5 秒）。
+// 何度も出てくる「次の閉じタグまで」は、閉じる印を直接探す
+function* anchors(html) {
+  const open = /<a\b([^>]*)>/gi
+  const close = /<\/a>/gi
+  let m
+  while ((m = open.exec(html))) {
+    const href = m[1].match(/href\s*=\s*["']([^"']+)["']/i)?.[1]
+    if (!href) continue
+    close.lastIndex = open.lastIndex
+    const end = close.exec(html)
+    if (!end) return
+    yield { href, inner: html.slice(open.lastIndex, end.index) }
+    open.lastIndex = close.lastIndex
+  }
+}
+
+function removeComments(html) {
+  let out = ''
+  let from = 0
+  for (;;) {
+    const start = html.indexOf('<!--', from)
+    const end = start < 0 ? -1 : html.indexOf('-->', start + 4)
+    if (end < 0) return out + html.slice(from)
+    out += `${html.slice(from, start)} `
+    from = end + 3
+  }
+}
+
 // 本文の中のリンク。同じサイトのものを先に、編集や特別ページへのリンクは除く
 function pageLinks(html, base) {
   const host = base.match(/^https?:\/\/([^/?#]+)/i)?.[1]?.toLowerCase()
   const baseKey = urlKey(base)
   const seen = new Set()
   const list = []
-  for (const m of html.matchAll(/<a\b[^>]*?href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-    const url = resolveHref(m[1], base)?.replace(/#.*$/, '')
+  for (const { href, inner } of anchors(html)) {
+    const url = resolveHref(href, base)?.replace(/#.*$/, '')
     if (!url || /[?&](action|oldid|diff|printable)=|\/w\/index\.php|\/wiki\/[^/]+:/i.test(url)) continue
     const key = urlKey(url)
     if (!key || key === baseKey || seen.has(key)) continue
-    const label = decodeEntities(m[2].replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim()
+    const label = decodeEntities(inner.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim()
     if (label.length < 2 || /^\[?\d+\]?$/.test(label)) continue
     seen.add(key)
     const same = url.match(/^https?:\/\/([^/?#]+)/i)?.[1]?.toLowerCase() === host
@@ -335,8 +367,7 @@ export function htmlToText(html, base = '') {
   const title = decodeEntities(s.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '')
     .replace(/\s+/g, ' ')
     .trim()
-  s = s
-    .replace(/<!--[\s\S]*?-->/g, ' ')
+  s = removeComments(s)
     .replace(/<(script|style|noscript|svg|template|iframe|head|nav|footer|aside|form|button|select)\b[\s\S]*?<\/\1>/gi, ' ')
   // 見えない文字は読ませない（隠した文でモデルに指示を書き込む手口があるため。OpenClaw の web_fetch と同じ考え）
   s = removeHidden(s)
@@ -433,10 +464,10 @@ const JA_CHARSETS = {
   'iso-2022-jp': 'JIS',
 }
 
-async function readBody(res, type) {
+async function readBody(res, type, limit) {
   if (typeof TextDecoder === 'undefined' || typeof res.arrayBuffer !== 'function') return res.text()
   const bytes = new Uint8Array(await res.arrayBuffer())
-  if (bytes.length > URL_MAX_BYTES) throw new Error('The page is too large to read.')
+  if (bytes.length > limit) throw new Error('The page is too large to read.')
   // 先頭は ASCII として読めば <meta charset> が見つかる。コメントの中の宣言は見ない
   let head = ''
   for (let i = 0; i < Math.min(bytes.length, 4096); i += 1) head += String.fromCharCode(bytes[i])
@@ -503,8 +534,9 @@ async function readUrl({ url: raw }, { allowedUrls, question } = {}) {
       throw new Error(`This page is not text (${type.split(';')[0]}). Only web pages can be read.`)
     }
     const size = Number(res.headers.get('content-length') ?? 0)
-    if (size > URL_MAX_BYTES) throw new Error('The page is too large to read.')
-    body = { type, text: await readBody(res, type) }
+    const limit = maxBytes(host)
+    if (size > limit) throw new Error('The page is too large to read.')
+    body = { type, text: await readBody(res, type, limit) }
   } catch (e) {
     throw new Error(e?.name === 'AbortError' ? 'The page took too long to answer.' : e?.message ?? String(e))
   } finally {
