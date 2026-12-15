@@ -145,6 +145,7 @@ const en = {
       empty: 'The answer was empty, so the model was asked to answer again.',
       ack: 'The model said what it would do but stopped, so it was asked to call the tool.',
       link: 'The model answered without opening the link you asked for, so it was asked to open it.',
+      elsewhere: 'The page did not seem to have the answer, so the model was asked to read a related linked page.',
       memory: 'The model answered from memory without looking anything up, so it was asked to use a tool first.',
     },
     statsRepaired: ' · arguments fixed {{count}}×',

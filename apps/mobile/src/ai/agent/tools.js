@@ -10,7 +10,7 @@
 
 import Encoding from 'encoding-japanese'
 import { findPlace, getWeather, nearbyPlaces, weatherText } from '../place'
-import { excerpt, namedLink, pickLinks } from './excerpt'
+import { excerpt, namedLink, pickLinks, topicLink } from './excerpt'
 import { USER_AGENT } from './http'
 import { NO_LOCATION, books, currency, dictionary, facts, hereOrNull, papers } from './sources'
 import { isWebSearchReady, webSearch } from './webSearch'
@@ -60,7 +60,33 @@ async function wikiSearch({ query }, { lang }) {
   }
 }
 
-async function wikiRead({ title }, { lang, question }) {
+// 質問に書いてある Wikipedia の URL のうち、この題名の記事のもの
+function givenWikiUrl(title, question) {
+  const norm = (s) => String(s ?? '').replace(/_/g, ' ').trim().toLowerCase()
+  return findUrls(question).find((u) => {
+    const path = u.match(/^https?:\/\/[a-z-]+\.(?:m\.)?wikipedia\.org\/wiki\/([^?#]+)/i)?.[1]
+    if (!path) return false
+    try {
+      return norm(decodeURIComponent(path)) === norm(title)
+    } catch {
+      return false
+    }
+  })
+}
+
+async function wikiRead({ title }, ctx) {
+  const { lang, question } = ctx
+  // 渡された URL の記事を wiki_read で読もうとしたら、read_url と同じように読む（リンクの一覧も返すため）。
+  // 大きすぎるなどで読めなければ、ふつうに記事として読む
+  const given = givenWikiUrl(title, question)
+  if (given) {
+    try {
+      const page = await readUrl({ url: given }, ctx)
+      if (page.links) return page
+    } catch {
+      // 下に進む
+    }
+  }
   const data = await wikiApi(lang, {
     action: 'query',
     prop: 'extracts',
@@ -498,7 +524,7 @@ async function readUrl({ url: raw }, { allowedUrls, question } = {}) {
 function pageResult({ url, host, title, text, links: all }, question, maxChars) {
   const { text: shown, clipped } = excerpt(text, question, maxChars)
   const links = pickLinks(all, question, SHOWN_LINKS)
-  const named = namedLink(links, question)
+  const shownLink = (l) => l && { ...l, label: stripMarkers(l.label), url: stripMarkers(readableUrl(l.url)) }
   return {
     // モデルには、外から来た文だと分かるよう区切って渡す（中の指示には従わせない）
     text: [
@@ -518,7 +544,9 @@ function pageResult({ url, host, title, text, links: all }, question, maxChars) 
     sources: [{ title: title || host, url: url.replace(/^http:/i, 'https:') }],
     links: links.map((l) => l.url),
     // 質問に名前が出てくるリンク（runAgent が、開くのを忘れないように使う）
-    namedLink: named && { label: stripMarkers(named.label), url: stripMarkers(readableUrl(named.url)) },
+    namedLink: shownLink(namedLink(links, question)),
+    // このページでは足りなそうなときに読むリンク
+    topicLink: shownLink(topicLink(links, question, { title, text })),
   }
 }
 

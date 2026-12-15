@@ -14,12 +14,15 @@ import {
   ACK_NUDGE,
   EMPTY_NUDGE,
   EMPTY_START_NUDGE,
+  elsewhereNote,
+  elsewhereNudge,
   followNote,
   followNudge,
   memoryNudge,
   LAST_CALL_NOTE,
   cutRepetition,
   looksLikeAck,
+  saysNotFound,
 } from './answer'
 import { researchAnswerLine, researchSteps } from '../answerSettings'
 
@@ -169,6 +172,8 @@ export async function runAgent({
   let lastCallNoted = false
   // 質問で名前を挙げられた、まだ開いていないリンク（follow_link の手順書のときだけ）
   let toFollow = null
+  // 渡されたページで足りなければ読むリンク（read_page の手順書のとき、1 つだけ）
+  let elsewhere = null
   let pagesRead = 0
   const guard = createGuard()
   // read_url で開いてよい URL: 質問に書いてあるものと、読んだページのリンク一覧に載っていたもの
@@ -235,16 +240,18 @@ export async function runAgent({
             ? memoryNudge(skill.tools[0])
             : toFollow
               ? followNudge(toFollow)
-              : null
+              : elsewhere && (elsewhere.missing || saysNotFound(said))
+                ? elsewhereNudge(elsewhere)
+                : null
       // 開いていないページの中身を語った答えも、記憶だけの答えと同じく捨てる
-      const unread = !!said && !memory && !!toFollow && usedTools
+      const unread = !!said && !memory && usedTools && (!!toFollow || !!elsewhere)
       if (nudge && !nudged.has(nudge) && round < maxSteps - 1) {
         nudged.add(nudge)
         stats.nudges += 1
         // 記憶だけの答えは出さない（作り話を画面に残さない）
         const drop = memory || unread
         if (said && !drop) push({ kind: 'think', text: said })
-        push({ kind: 'nudge', reason: memory ? 'memory' : unread ? 'link' : said ? 'ack' : 'empty' })
+        push({ kind: 'nudge', reason: memory ? 'memory' : unread ? (toFollow ? 'link' : 'elsewhere') : said ? 'ack' : 'empty' })
         // 作り話の答えは会話に残さない（残すとモデルがそれに引きずられる）
         if (said && !drop) messages.push({ role: 'assistant', content: said })
         messages.push({ role: 'user', content: nudge })
@@ -284,6 +291,7 @@ export async function runAgent({
     const gate = refusal ? { run: true } : args ? guard.before(name, args) : { run: true }
     let content
     const added = []
+    let openedPage = false
     let display
     let error = false
     let hint = false
@@ -314,9 +322,15 @@ export async function runAgent({
         }
       }
       for (const u of result.links ?? []) allowedUrls.add(u)
-      if (name === 'read_url' && !result.error) {
+      // リンクの一覧があるのは、ページとして読めたとき（read_url か、渡された記事の wiki_read）
+      openedPage = !result.error && Array.isArray(result.links)
+      const readPage = !result.error && ['read_url', 'wiki_read'].includes(name) && added.length > 0
+      if (readPage) {
         pagesRead += 1
-        toFollow = skill?.id === 'follow_link' && pagesRead === 1 ? result.namedLink ?? null : null
+        // 合図を出すのは最初のページだけ。別のページを読んだら、どちらの道具でも消す
+        const first = pagesRead === 1 && openedPage
+        toFollow = first && skill?.id === 'follow_link' ? result.namedLink ?? null : null
+        elsewhere = first && skill?.id === 'read_page' ? result.topicLink ?? null : null
       }
       const checked = args ? guard.after(name, args, result) : { content: result.text }
       content = checked.content
@@ -353,8 +367,9 @@ export async function runAgent({
       // モデルに渡せなかったページは出典に出さない
       if (fitted.dropped) sources.splice(0, sources.length, ...sources.filter((x) => !added.includes(x)))
     }
-    if (toFollow && name === 'read_url' && !error && !refusal && gate.run) {
-      content = `${content}\n\n${followNote(toFollow)}`
+    const hintNote = toFollow ? followNote(toFollow) : elsewhere?.missing ? elsewhereNote(elsewhere) : null
+    if (hintNote && openedPage) {
+      content = `${content}\n\n${hintNote}`
     }
     // 残りが 1 回になったら、そのことを結果のあとに書いておく（Hermes Agent の iteration budget warning）
     if (!lastCallNoted && round === maxSteps - 2) {

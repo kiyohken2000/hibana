@@ -26,6 +26,21 @@ export const followNote = ({ label, url }) =>
 export const followNudge = ({ label, url }) =>
   `You have not opened the link "${label}" yet. Do not answer from the first page. Call read_url with ${url} now.`
 
+// 渡されたページに答えがなさそうなとき（excerpt.js の topicLink）、ページの結果のあとに足す
+export const elsewhereNote = ({ label, url }) =>
+  `[This page does not seem to give the answer. The page "${label}" is more likely to have it. Call read_url with ${url} before you answer.]`
+
+// elsewhereNote を無視して答えたとき（作り話のことがある）と、「載っていない」と答えたとき、
+// まだ開いていない関係のあるリンクを 1 回だけ促す
+export const elsewhereNudge = ({ label, url }) =>
+  `The first page does not say it, but the page "${label}" may. Call read_url with ${url} now, then answer.`
+
+const NOT_FOUND =
+  /(記載|記述|言及|情報|説明|答え|明記)(が|は|も)?(されて|見つか|あり|ござい)?(い)?(ません|ない|なかっ|おりません)|載って(い)?(ません|ない|おりません)|書かれて(い)?(ません|ない|おりません)|見つかりません|答えは?[^。]{0,6}出て(き|い)?(ません|ない|こない)|(分|わ)かりません|見つけられません|(does not|doesn't|do not|don't|did not) (say|mention|state|contain|include|provide|give)|not (mentioned|stated|found|provided|specified)|no information/i
+
+// 「ページに載っていない」という答えか
+export const saysNotFound = (text) => NOT_FOUND.test(String(text ?? ''))
+
 // 道具の呼び出しが残り 1 回のとき、いちばん新しい道具の結果のあとに足す
 export const LAST_CALL_NOTE =
   '[Note: you can make at most one more tool call. After that you must answer with what you have.]'

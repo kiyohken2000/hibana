@@ -159,6 +159,59 @@ export function namedLink(links, question) {
   return named[0]?.l ?? null
 }
 
+const noUrls = (s) => String(s ?? '').replace(/https?:\/\/[^\s<>"'「」『』（）()、。]+/gi, ' ')
+const ASKING = /何年|何歳|何人|何本|何回|何[がでかのにをと]?|誰|だれ|どこ|どの|どれ|どう|なぜ|いつ|いくら|いくつ|教えて|ください|[?？]/g
+
+// ページの別名か（鹿苑寺のページの「金閣寺」）。別名なら、このページのことを聞いている
+const ALIAS_KEY = /^(別称|別名|通称|通称名|愛称|正式名称?|旧称|旧名|略称|本名)([ |:：]|$)/
+function isAlias(label, body) {
+  const lines = body.split('\n').map((l) => l.trim())
+  if (lines.some((l, i) => ALIAS_KEY.test(l) && `${l} ${lines[i + 1] ?? ''}`.includes(label))) return true
+  return body
+    .slice(0, 3000)
+    .split(/[。\n]/)
+    .some((s) => s.includes(label) && /(という|の)?(通称|別名|別称|愛称)|とも(呼|称|言|い)|also (known|called)/.test(s.slice(s.indexOf(label) + label.length, s.indexOf(label) + label.length + 25)))
+}
+
+// 聞いている項目の名前か（「箱根山の標高」の標高、「語源は？」の語源）。その言葉の解説ページを開いても答えはない
+const ATTRIBUTE = /^(標高|高さ|面積|人口|水深|長さ|全長|語源|由来|意味|歴史|本尊|開基|開山|山号|宗派|住所|所在地|位置|座標|噴火|代表作|職業|本名|死因|設計者|作者|料金)$/
+const isAttribute = (label, q) => ATTRIBUTE.test(label) || (q.includes(`の${label}`) && !q.includes(`${label}の`))
+
+// 渡されたページだけでは足りなそうなとき、代わりに読むとよいリンクを返す。なければ null。
+// 質問が、ページの題名ではなくリンク先のこと（「足利義政の妻は？」を慈照寺のページで聞く、など）で、
+// missing: 本文でその名前と、聞いていること（妻）が同じところに出てこない
+// missing が false のリンクは、合図が確かではないので、モデルが「載っていない」と答えたときだけ使う。
+// 決定モデルに判定させる案は当てずっぽうと大差なかった（docs/PLAN_agent-context.md）
+export function topicLink(links, question, { title = '', text = '' } = {}) {
+  const raw = String(question ?? '')
+  if (WANTS_WHOLE.test(raw) || (raw.match(/https?:\/\//gi) ?? []).length > 1) return null
+  const q = noUrls(raw).toLowerCase()
+  // 題名の「 - Wikipedia」などは除く。題名が質問にあれば、このページのことを聞いている
+  const own = title.toLowerCase().split(/\s+[-|–—:：]\s+/)[0].trim()
+  if (own.length >= 2 && q.includes(own)) return null
+  const hit = links
+    .map((l) => ({ l, label: l.label.toLowerCase().trim() }))
+    .filter((x) => x.label.length >= 2 && !own.includes(x.label) && !STOP.has(x.label) && q.includes(x.label) && !isAttribute(x.label, q))
+    .sort((a, b) => b.label.length - a.label.length)[0]
+  if (!hit) return null
+  const body = text.toLowerCase()
+  if (isAlias(hit.label, body)) return null
+  const rest = q.replaceAll(hit.label, ' ').replace(ASKING, ' ').replace(STOP_KANJI, ' ')
+  const asked = [
+    ...[...rest.matchAll(/[一-龠々]+|[ァ-ヴー]{2,}/g)].map((m) => m[0]),
+    ...[...rest.matchAll(/[a-z]{3,}/g)].map((m) => m[0]).filter((w) => !STOP.has(w)),
+  ]
+  const sentences = body.split(/(?<=[。！？])|(?<=[.!?]) |\n/)
+  const near = sentences.map((s, i) => (s.includes(hit.label) ? `${s}${sentences[i + 1] ?? ''}` : '')).filter(Boolean)
+  const covered = asked.length
+    ? near.some((s) => asked.some((w) => s.replaceAll(hit.label, ' ').includes(w)))
+    : // 聞いている中身が取り出せない（「ゼラチンは何から？」）ときは、それを説明する文があるかだけを見る
+      // 情報欄の項目（「開基」の次の行に名前）なら、このページに答えがある
+      body.split('\n').some((l) => l.trim() === hit.label || l.startsWith(`${hit.label} |`)) ||
+      near.some((s) => s.includes(`${hit.label}は`) || s.includes(`${hit.label}とは`) || s.includes(`${hit.label} is `))
+  return { ...hit.l, missing: !covered }
+}
+
 // リンクは、質問の言葉が入っているものを先にする
 export function pickLinks(links, question, max) {
   const terms = queryTerms(question)
