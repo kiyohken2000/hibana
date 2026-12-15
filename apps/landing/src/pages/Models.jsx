@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { lang, t } from '../i18n'
 import { fmtBytes } from '../format'
+import { HOME } from '../site'
 
 // アプリの「モデル」画面と同じ呼び名。ない種類はそのまま出す
 const GENRES = {
@@ -115,6 +116,9 @@ export default function Models() {
       </nav>
       <h1 className="title">{t('models')}</h1>
       <p className="lead">{t('modelsLead', { n: data ? models.length : '—' })}</p>
+      <p>
+        <a href="/download">{HOME[lang].guideLink} →</a>
+      </p>
 
       <div className="filters">
         <select value={query.genre} onChange={(e) => set({ genre: e.target.value })} aria-label={t('genre')}>

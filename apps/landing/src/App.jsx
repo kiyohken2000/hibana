@@ -7,6 +7,7 @@ import Terms from './pages/Terms'
 import Rankings from './pages/Rankings'
 import Result from './pages/Result'
 import Models from './pages/Models'
+import Download from './pages/Download'
 
 export default function App() {
   useEffect(() => {
@@ -17,6 +18,7 @@ export default function App() {
   if (m) return <Result id={m[1]} />
   if (path === '/rankings') return <Rankings />
   if (path === '/models') return <Models />
+  if (path === '/download') return <Download />
   if (path === '/privacy') return <Privacy />
   if (path === '/terms') return <Terms />
   return <Home />

@@ -64,7 +64,16 @@ function Feature({ f, index }) {
             ))}
           </ul>
           {f.cta && <a href="/rankings">{T.rankings} →</a>}
-          {f.models && <a href="/models">{T.modelsLink} →</a>}
+          {f.models && (
+            <>
+              <p>
+                <a href="/models">{T.modelsLink} →</a>
+              </p>
+              <p>
+                <a href="/download">{T.guideLink} →</a>
+              </p>
+            </>
+          )}
         </div>
         <div className="shots">
           {f.shots.map((s) => (
@@ -168,6 +177,9 @@ export default function Home() {
         <h2>{T.downloadTitle}</h2>
         <p className="muted">{T.downloadLead}</p>
         <Badges />
+        <p>
+          <a href="/download">{T.guideLink} →</a>
+        </p>
         <a className="bmc" href={LINKS.buyMeACoffee} target="_blank" rel="noopener noreferrer">
           <img src="/badges/bmc-button.png" alt={T.bmcAlt} />
         </a>
@@ -187,6 +199,7 @@ export function SiteFooter() {
       <a href="/terms">{T.terms}</a>
       <a href="/rankings">{T.rankings}</a>
       <a href="/models">{T.modelsShort}</a>
+      <a href="/download">{T.guideShort}</a>
       <a href={LINKS.support}>{T.support}</a>
       <a href={LINKS.github} target="_blank" rel="noopener noreferrer">
         GitHub
