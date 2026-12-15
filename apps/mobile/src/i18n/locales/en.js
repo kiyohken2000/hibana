@@ -29,7 +29,7 @@ const en = {
     },
     webSearch: {
       title: 'Web search',
-      hint: 'Add an API key from a search service to let Research search the web, for news, prices, opening hours and other things Wikipedia does not have. Search words are sent to the service you choose (Tavily or Exa). The key is stored only on this phone. Both services give keys to free accounts. You can save both keys and switch between them.',
+      hint: 'Add an API key from a search service to let Research search the web, for news, prices, opening hours and other things Wikipedia does not have. Search words are sent to the service you choose (Tavily or Exa). When a page you give does not have the answer, the app searches once with the page title and your question. The key is stored only on this phone. Both services give keys to free accounts. You can save both keys and switch between them.',
       getKey: 'Get a key from {{name}}',
       placeholder: '{{name}} API key',
       noKey: 'No {{name}} key yet. Web search is off until you add one.',
@@ -146,6 +146,7 @@ const en = {
       ack: 'The model said what it would do but stopped, so it was asked to call the tool.',
       link: 'The model answered without opening the link you asked for, so it was asked to open it.',
       elsewhere: 'The page did not seem to have the answer, so the model was asked to read a related linked page.',
+      web: 'The page did not seem to have the answer, so the app searched the web once.',
       memory: 'The model answered from memory without looking anything up, so it was asked to use a tool first.',
     },
     statsRepaired: ' · arguments fixed {{count}}×',

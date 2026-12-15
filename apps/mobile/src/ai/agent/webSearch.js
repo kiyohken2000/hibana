@@ -17,6 +17,8 @@ const keyItem = (provider) => `hibana_search_key_${provider}`
 const IDS = Object.keys(SEARCH_PROVIDERS)
 
 const MAX_RESULTS = 5
+// アプリが代わりに検索したとき（runAgent.js の searchInstead）にモデルへ渡す件数
+const BRIEF_RESULTS = 3
 const SNIPPET_CHARS = 280
 const ANSWER_CHARS = 400
 const TIMEOUT_MS = 15000
@@ -123,13 +125,22 @@ const clip = (s, n) => {
   return t.length > n ? `${t.slice(0, n)}…` : t
 }
 
+const KANA = /[ぁ-んァ-ヴ]/
+const isJapanese = (s) => KANA.test(String(s ?? ''))
+
 const PROVIDERS = {
-  async tavily(key, query) {
+  async tavily(key, query, local) {
     const data = await postJson(
       'https://api.tavily.com/search',
       { Authorization: `Bearer ${key}` },
       // include_answer は Tavily が作る短い答え。小さいモデルはこれを読むだけで済む
-      { query, max_results: MAX_RESULTS, search_depth: 'basic', include_answer: 'basic' },
+      {
+        query,
+        max_results: MAX_RESULTS,
+        search_depth: 'basic',
+        include_answer: 'basic',
+        ...(local ? { country: 'japan' } : null),
+      },
     )
     return {
       answer: typeof data?.answer === 'string' ? data.answer : '',
@@ -141,12 +152,12 @@ const PROVIDERS = {
       })),
     }
   },
-  async exa(key, query) {
+  async exa(key, query, local) {
     const data = await postJson(
       'https://api.exa.ai/search',
       { 'x-api-key': key },
       // summary は別料金なので、本文から抜き出した highlights だけを取る
-      { query, numResults: MAX_RESULTS, type: 'auto', contents: { highlights: { numSentences: 3, highlightsPerUrl: 1 } } },
+      { query, numResults: MAX_RESULTS, type: 'auto', ...(local ? { userLocation: 'jp' } : null), contents: { highlights: { numSentences: 3, highlightsPerUrl: 1 } } },
     )
     return {
       answer: '',
@@ -161,30 +172,40 @@ const PROVIDERS = {
 }
 
 async function search(provider, key, query) {
-  const out = await PROVIDERS[provider](key, query)
-  return { ...out, hits: out.hits.filter((h) => /^https?:\/\//i.test(h.url)).slice(0, MAX_RESULTS) }
+  // 日本語なら、まず日本の結果を優先して探す。1 件もなければ、広げてもう 1 回だけ探す
+  // （OpenClaw の "Retry weak lookups differently"、Hermes Agent の "retry with a broader or different query"）
+  const local = isJapanese(query)
+  let out = await PROVIDERS[provider](key, query, local)
+  if (local && !out.hits.length) out = await PROVIDERS[provider](key, query, false)
+  const hits = out.hits.filter((h) => /^https?:\/\//i.test(h.url))
+  // 日本語で探したのに中国語のページ（かなが 1 文字もない漢字の文）が上に来ることがある。後ろに回す
+  const foreign = (h) => isJapanese(query) && !KANA.test(h.snippet) && /[一-龠]/.test(h.snippet)
+  return { ...out, hits: [...hits.filter((h) => !foreign(h)), ...hits.filter(foreign)].slice(0, MAX_RESULTS) }
 }
 
 // 区切りの印。結果の中に同じ文字があっても、偽の区切りにならないよう消す
 const START = '<<<SEARCH_RESULTS_START>>>'
-const END = '<<<SEARCH_RESULTS_END>>>'
+export const SEARCH_END = '<<<SEARCH_RESULTS_END>>>'
 const stripMarkers = (s) => String(s ?? '').replace(/<<<\s*SEARCH_RESULTS_(START|END)\s*>>>/gi, '')
 
 // 同じ検索を短いあいだに繰り返さない（無料枠を守る。小さいモデルは同じ検索をしがち）
 const CACHE_MS = 10 * 60 * 1000
 const cache = new Map()
 
-export async function webSearch({ query }) {
+// brief: 上の 3 件だけを、URL はサイト名だけにして渡す。% だらけの長い URL は、本文より多くトークンを使う
+export async function webSearch({ query }, { brief = false } = {}) {
   const q = String(query ?? '').trim()
   if (!q) throw new Error('query is empty.')
   if (!isWebSearchReady()) throw new Error('Web search is not set up. Use the other tools.')
   const provider = current.active
   const key = current.keys[provider]
-  const cacheKey = `${provider}:${q.toLowerCase()}`
+  const cacheKey = `${provider}:${brief ? 'brief:' : ''}${q.toLowerCase()}`
   const hit = cache.get(cacheKey)
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.result
 
-  const { answer, hits } = await search(provider, key, q)
+  const { answer, hits: found } = await search(provider, key, q)
+  const hits = brief ? found.slice(0, BRIEF_RESULTS) : found
+  const place = (url) => (brief ? url.match(/^https?:\/\/([^/?#]+)/i)?.[1] ?? url : url)
   if (!hits.length && !answer) return { text: `No web results for "${q}".`, sources: [] }
   // 端末の日付（toISOString は UTC なので、日本の朝は前の日になる）
   const d = new Date()
@@ -193,7 +214,7 @@ export async function webSearch({ query }) {
     [
       `${i + 1}. ${stripMarkers(clip(h.title, 120)) || h.url}${h.date ? ` (${String(h.date).slice(0, 10)})` : ''}`,
       h.snippet ? `   ${stripMarkers(clip(h.snippet, SNIPPET_CHARS))}` : null,
-      `   ${h.url}`,
+      `   ${place(h.url)}`,
     ]
       .filter(Boolean)
       .join('\n'),
@@ -205,8 +226,8 @@ export async function webSearch({ query }) {
       START,
       answer ? `Short answer written by the search service: ${stripMarkers(clip(answer, ANSWER_CHARS))}` : null,
       ...lines,
-      END,
-      'If a snippet is not enough, call read_url with one of these URLs.',
+      SEARCH_END,
+      brief ? null : 'If a snippet is not enough, call read_url with one of these URLs.',
     ]
       .filter(Boolean)
       .join('\n'),

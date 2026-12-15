@@ -4,8 +4,9 @@
 // （useLlamaRnLLM の generate(messages, { tools, full: true })）。
 // onUpdate(steps) で、画面に出すステップの列を毎回まるごと渡す。
 import { stripThinking } from '../llama/thinking'
+import { SEARCH_END, isWebSearchReady } from './webSearch'
 import { PAGE_END, TOOL_DEFS, TOOLS, coreTools, findUrls, runTool } from './tools'
-import { EXCERPT_CHARS } from './excerpt'
+import { EXCERPT_CHARS, lacksAmount } from './excerpt'
 import { createGuard, createMeter, estimateTokens, fitResult, fitToContext } from './guard'
 import { parseLooseToolCalls as repairCalls, resolveToolName } from './repair'
 import { pickSkill, skillPrompt } from './skills'
@@ -15,6 +16,9 @@ import {
   EMPTY_NUDGE,
   EMPTY_START_NUDGE,
   elsewhereNote,
+  stillUnreadNote,
+  fallbackQuery,
+  FALLBACK_NOTE,
   elsewhereNudge,
   followNote,
   followNudge,
@@ -175,6 +179,9 @@ export async function runAgent({
   // 渡されたページで足りなければ読むリンク（read_page の手順書のとき、1 つだけ）
   let elsewhere = null
   let pagesRead = 0
+  // 渡されたページの題名と、そこに載っていなかったときの検索（1 回だけ）を済ませたか
+  let firstTitle = null
+  let searched = false
   const guard = createGuard()
   // read_url で開いてよい URL: 質問に書いてあるものと、読んだページのリンク一覧に載っていたもの
   const allowedUrls = new Set(findUrls(question))
@@ -210,6 +217,31 @@ export async function runAgent({
     ...extra,
   })
 
+  // 検索して、結果を会話に足す。使える結果がなければ false（もとの「載っていない」という答えを出す）
+  const searchInstead = async (query, round) => {
+    push({ kind: 'nudge', reason: 'web' })
+    const i = push({ kind: 'tool', name: 'web_search', args: { query }, valid: true, network: true, running: true })
+    stats.networkCalls += 1
+    const result = await runTool('web_search', { query }, { lang, question, brief: true })
+    patch(i, { running: false, result: result.display ?? result.text, error: !!result.error })
+    if (isStopped() || result.error || !result.links?.length) return false
+    const id = `search_${round}`
+    const call = {
+      role: 'assistant',
+      content: '',
+      tool_calls: [{ type: 'function', id, function: { name: 'web_search', arguments: JSON.stringify({ query }) } }],
+    }
+    const room = meter.room([...messages, call]) - 2 * NOTE_TOKENS
+    const fitted = fitResult(result.text, room, meter.tokens, SEARCH_END)
+    if (fitted.dropped) return false
+    if (fitted.cut) stats.shortened += 1
+    for (const s of result.sources) if (!sources.some((x) => x.url === s.url)) sources.push(s)
+    for (const u of result.links) allowedUrls.add(u)
+    elsewhere = null
+    messages.push(call, { role: 'tool', tool_call_id: id, name: 'web_search', content: `${fitted.text}\n\n${FALLBACK_NOTE}` })
+    return true
+  }
+
   if (skill) push({ kind: 'skill', id: skill.id, steps: skill.steps })
 
   for (let round = 0; round < maxSteps; round += 1) {
@@ -240,7 +272,7 @@ export async function runAgent({
             ? memoryNudge(skill.tools[0])
             : toFollow
               ? followNudge(toFollow)
-              : elsewhere && (elsewhere.missing || saysNotFound(said))
+              : elsewhere && (elsewhere.missing || saysNotFound(said) || lacksAmount(question, said))
                 ? elsewhereNudge(elsewhere)
                 : null
       // 開いていないページの中身を語った答えも、記憶だけの答えと同じく捨てる
@@ -256,6 +288,14 @@ export async function runAgent({
         if (said && !drop) messages.push({ role: 'assistant', content: said })
         messages.push({ role: 'user', content: nudge })
         continue
+      }
+      // 渡されたページにもリンク先にも載っていなければ、アプリがウェブで 1 回だけ検索して、答え直してもらう。
+      // 道具として渡すと 2B は同じ検索を繰り返しやすく、読む量も増えるので、アプリが決める
+      if (!searched && skill?.id === 'read_page' && (saysNotFound(said) || lacksAmount(question, said)) && isWebSearchReady() && round < maxSteps - 1) {
+        searched = true
+        const query = fallbackQuery(question, firstTitle)
+        if (query && (await searchInstead(query, round))) continue
+        if (isStopped()) return finish(null, { stopped: true })
       }
       return finish(cleanAnswer(said, stats))
     }
@@ -327,6 +367,7 @@ export async function runAgent({
       const readPage = !result.error && ['read_url', 'wiki_read'].includes(name) && added.length > 0
       if (readPage) {
         pagesRead += 1
+        firstTitle ??= added[0].title
         // 合図を出すのは最初のページだけ。別のページを読んだら、どちらの道具でも消す
         const first = pagesRead === 1 && openedPage
         toFollow = first && skill?.id === 'follow_link' ? result.namedLink ?? null : null
@@ -368,8 +409,8 @@ export async function runAgent({
       if (fitted.dropped) sources.splice(0, sources.length, ...sources.filter((x) => !added.includes(x)))
     }
     const hintNote = toFollow ? followNote(toFollow) : elsewhere?.missing ? elsewhereNote(elsewhere) : null
-    if (hintNote && openedPage) {
-      content = `${content}\n\n${hintNote}`
+    if (hintNote) {
+      content = `${content}\n\n${openedPage ? hintNote : stillUnreadNote(toFollow ?? elsewhere)}`
     }
     // 残りが 1 回になったら、そのことを結果のあとに書いておく（Hermes Agent の iteration budget warning）
     if (!lastCallNoted && round === maxSteps - 2) {

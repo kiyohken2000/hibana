@@ -30,16 +30,39 @@ export const followNudge = ({ label, url }) =>
 export const elsewhereNote = ({ label, url }) =>
   `[This page does not seem to give the answer. The page "${label}" is more likely to have it. Call read_url with ${url} before you answer.]`
 
+// 案内したリンクを開かずに検索などをしたとき、その結果のあとに足す（2B は検索を繰り返して、開かないまま当て推量で答えることがある）
+export const stillUnreadNote = ({ label, url }) =>
+  `[You have not opened the page "${label}" yet. Do not search again. Call read_url with ${url} now.]`
+
 // elsewhereNote を無視して答えたとき（作り話のことがある）と、「載っていない」と答えたとき、
 // まだ開いていない関係のあるリンクを 1 回だけ促す
 export const elsewhereNudge = ({ label, url }) =>
   `The first page does not say it, but the page "${label}" may. Call read_url with ${url} now, then answer.`
 
 const NOT_FOUND =
-  /(記載|記述|言及|情報|説明|答え|明記)(が|は|も)?(されて|見つか|あり|ござい)?(い)?(ません|ない|なかっ|おりません)|載って(い)?(ません|ない|おりません)|書かれて(い)?(ません|ない|おりません)|見つかりません|答えは?[^。]{0,6}出て(き|い)?(ません|ない|こない)|(分|わ)かりません|見つけられません|(does not|doesn't|do not|don't|did not) (say|mention|state|contain|include|provide|give)|not (mentioned|stated|found|provided|specified)|no information/i
+  /(記載|記述|言及|情報|説明|答え|明記|明示|掲載|確認)(が|は|も)?(されて|見つか|あり|ござい)?(い)?(ません|ない|なかっ|おりません)|載って(い)?(ません|ない|おりません)|(書かれて|記されて|示されて|触れられて)(い)?(ません|ない|おりません)|見つかりません|答えは?[^。]{0,6}出て(き|い)?(ません|ない|こない)|(分|わ)かりません|見つけられません|確認でき(ません|ない|なかっ)|(記述|記載|情報|答え)[^。]{0,10}存在し(ません|ない|なかっ)|(情報|記載|記述|金額|内容|ページ|本文|記事|資料|文書)[^。]{0,25}含まれて(い)?(ません|ない|おりません)|(does not|doesn't|do not|don't|did not) (say|mention|state|contain|include|provide|give)|not (mentioned|stated|found|provided|specified)|no information/i
 
 // 「ページに載っていない」という答えか
 export const saysNotFound = (text) => NOT_FOUND.test(String(text ?? ''))
+
+// 渡されたページに載っていなかったとき、アプリが代わりに 1 回だけする検索の言葉。なければ null（検索しない）。
+// 「大人の拝観料は？」だけではどこのことか分からないので、ページの題名を足す。URL は検索に送らない。
+// 「このページ」のことを聞いているとき、まとめ、URL が 2 つ以上のときは、ほかで探しても答えにならない
+const ABOUT_THE_PAGE = /(この|その|次の)(ページ|記事|サイト|リンク|url)|(this|the) (page|article|site)|まとめ|要約|要点|summar|tl;?dr/i
+export function fallbackQuery(question, title) {
+  const raw = String(question ?? '')
+  const name = String(title ?? '').split(/\s+[-|–—]\s+/)[0].trim()
+  if (!name || ABOUT_THE_PAGE.test(raw) || (raw.match(/https?:\/\//gi) ?? []).length !== 1) return null
+  const asked = raw.replace(/https?:\/\/[^\s<>"'「」『』（）()、。]+/gi, ' ').replace(/\s+/g, ' ').trim()
+  if (!asked) return null
+  // 料金や営業時間は変わるので、今年の年を足して古いページを避ける（OpenClaw の "check mutable facts live"）
+  const year = /料金|拝観料|入場料|入館料|いくら|値段|価格|時間|営業|price|cost|fee|hours|open/i.test(asked) ? ` ${new Date().getFullYear()}` : ''
+  return `${asked.toLowerCase().includes(name.toLowerCase()) ? asked : `${name} ${asked}`}${year}`.slice(0, 200)
+}
+
+// その検索結果のあとに足す
+export const FALLBACK_NOTE =
+  '[The page the user gave did not have the answer, so the app searched the web. If these results answer the question, answer from them and say that it comes from a web search, not from the given page. If they disagree, trust an official or newer page, and say that the sources differ. Only call something official if its URL is the official site. If they do not answer it, say that it was not found.]'
 
 // 道具の呼び出しが残り 1 回のとき、いちばん新しい道具の結果のあとに足す
 export const LAST_CALL_NOTE =

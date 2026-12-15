@@ -44,6 +44,48 @@ export function queryTerms(question) {
   return [...out]
 }
 
+// 質問の言い方と、記事での書かれ方の対応。unit は、答えに出てくるはずの形（数と単位、年など）
+const YEAR = /\d{3,4}年|\b1\d{3}\b|\b20\d{2}\b/
+const ASKED = [
+  { ask: /長さ|全長|何(km|キロ)|how long/i, words: ['長さ', '全長', '延長', '橋長', '総延長', '路線距離', 'length'], unit: /\d ?(m|km|メートル|キロ)/i },
+  { ask: /高さ|標高|how (tall|high)/i, words: ['高さ', '標高', '全高', 'height', 'elevation'], unit: /\d ?(m|メートル)/i },
+  { ask: /深さ|深い|水深|how deep/i, words: ['水深', '深さ', '最深', 'depth'], unit: /\d ?(m|メートル)/i },
+  { ask: /広さ|面積|how (large|big)/i, words: ['面積', 'area'], unit: /\d ?(km|平方|ha|m2|㎡)/i },
+  { ask: /重さ|体重|how heavy/i, words: ['体重', '重量', '重さ', 'weight'], unit: /\d ?(kg|g|t|キロ|トン)/i },
+  { ask: /速さ|速度|how fast/i, words: ['最高速度', '速度', 'speed'], unit: /\d ?(km\/h|キロ)/i },
+  { ask: /いくら|値段|料金|費用|how much/i, words: ['料金', '価格', '費用', '工費', 'price', 'cost'], unit: /\d ?[万億]?円|[$¥]\d/ },
+  { ask: /何歳|how old/i, words: ['享年', '満', '歳', 'aged'], unit: /\d ?歳|享年/ },
+  { ask: /生まれ|誕生|生年|born/i, words: ['生誕', '生まれ', '誕生', '出生', 'born'], unit: YEAR },
+  { ask: /亡くな|死ん|没年|死去|died?\b|death/i, words: ['死没', '死去', '没', '亡くな', '最期', '自害', '享年', 'died', 'death'] },
+  { ask: /建てた|建立|創建|造った/, words: ['創建', '建立', '築城', '開基', '建設', '造営'] },
+  { ask: /設計/, words: ['設計'] },
+  { ask: /開業|開通|オープン/, words: ['開業', '開通', '供用'], unit: YEAR },
+  { ask: /世界遺産/, words: ['世界遺産', '登録'], unit: YEAR },
+  { ask: /妻|夫人|奥さん|wife/i, words: ['正室', '妻', '夫人', '配偶者', '継室', 'wife', 'spouse'] },
+  { ask: /夫(?!人)|husband/i, words: ['夫', '配偶者', 'husband', 'spouse'] },
+  { ask: /父|father/i, words: ['父', '父母', '親', 'father', 'parent'] },
+  { ask: /母|mother/i, words: ['母', '父母', '親', 'mother', 'parent'] },
+  { ask: /子ども|子供|息子|娘|children/i, words: ['子', '長男', '長女', '息子', '娘', 'children'] },
+  { ask: /駅(の数|は(いくつ|何))|何駅/, words: ['駅数'], unit: /\d ?駅/ },
+  { ask: /何で(でき|作)|原料|材料|成分|made (of|from)/i, words: ['原料', '材料', '成分', '混合', 'ingredient'] },
+  { ask: /いつ|何年|when/i, words: [], unit: YEAR },
+  { ask: /何人|人口|population/i, words: ['人口', 'population'], unit: /\d ?[万億]?人/ },
+  { ask: /初めて|最初/, words: ['初めて', '最初', '初登'] },
+]
+// 数や金額を聞かれたのに、答えにその形（333 m、500 円など）がどこにもないか。
+// 2B は「載っていない」と言わず、金額に触れないまま関係のある話だけを答えることがある
+export function lacksAmount(question, said) {
+  const q = String(question ?? '').replace(/https?:\/\/\S+/gi, ' ')
+  // 「いつ」は「江戸時代」「10 月」などとも答えられるので、年は「何年」と聞かれたときだけ見る
+  const units = ASKED.filter((a) => a.unit && a.ask.test(q) && (a.unit !== YEAR || /何年/.test(q))).map((a) => a.unit)
+  return units.length > 0 && !units.some((u) => u.test(String(said ?? '').replace(/[*_,，]/g, '')))
+}
+
+// 記事の題名の言葉の重さ。どのかたまりにも出るので、選ぶ決め手にしない
+const TITLE_WEIGHT = 0.15
+const UNIT_BONUS = 1.5
+const FIELD_BONUS = 1.5
+
 const isProse = (text) => text.trim().length >= 25 && /[。．]|\.\s|\.$/.test(text)
 
 // 本文を、見出しつきの小さなかたまりに分ける。見出しの行は "## " で始まる
@@ -82,7 +124,7 @@ function toChunks(text) {
 }
 
 // { text, clipped }。飛ばしたところには … を入れる
-export function excerpt(text, question, max = EXCERPT_CHARS) {
+export function excerpt(text, question, max = EXCERPT_CHARS, title = '') {
   const chunks = toChunks(text)
   const whole = chunks.reduce((n, c) => n + c.text.length, 0)
   if (whole <= max) return { text: render(chunks), clipped: false }
@@ -105,20 +147,42 @@ export function excerpt(text, question, max = EXCERPT_CHARS) {
 
   // どこにでも出る言葉（記事の題名など）は軽く、珍しい言葉は重く数える
   const low = chunks.map((c) => ({ body: c.text.toLowerCase(), head: c.heading.toLowerCase() }))
-  const terms = queryTerms(question)
-    .map((w) => {
-      const n = low.filter((c) => c.body.includes(w) || c.head.includes(w)).length
-      return { w, weight: n ? Math.log(1 + chunks.length / n) * Math.min(w.length, 4) : 0 }
-    })
-    .filter((t) => t.weight > 0)
+  const q = String(question ?? '').replace(/https?:\/\/[^\s<>"'「」『』（）()、。]+/gi, ' ').toLowerCase()
+  const own = String(title).toLowerCase().split(/\s+[-|–—:：]\s+/)[0].trim()
+  const asked = ASKED.filter((a) => a.ask.test(q))
+  const units = asked.map((a) => a.unit).filter(Boolean)
+  const wanted = new Set(asked.flatMap((a) => a.words))
+  const weigh = (w, scale) => {
+    const n = low.filter((c) => c.body.includes(w) || c.head.includes(w)).length
+    return n ? Math.log(1 + chunks.length / n) * scale : 0
+  }
+  const terms = [
+    ...queryTerms(question)
+      .filter((w) => !wanted.has(w))
+      .map((w) => ({ w, weight: weigh(w, Math.min(w.length, 4)) * (own.includes(w) ? TITLE_WEIGHT : 1) })),
+    // 言い換えは、いちばんよく合う 1 つだけを数える
+    ...[...wanted].map((w) => ({ w, weight: weigh(w, 3), wanted: true })),
+  ].filter((t) => t.weight > 0)
+  const scoreOf = (i) => {
+    const { body, head } = low[i]
+    let sum = 0
+    let best = 0
+    for (const t of terms) {
+      const inBody = body.includes(t.w)
+      if (!t.wanted) {
+        sum += (inBody ? t.weight : 0) + (head.includes(t.w) ? t.weight : 0)
+        continue
+      }
+      // 情報欄の項目名（「全長」だけの行や「全長 | 515 km」）なら、答えそのもののことが多い
+      const field = inBody && body.split('\n').some((l) => l.startsWith(t.w) && /^\s*($|[|:：(（])/.test(l.slice(t.w.length)))
+      best = Math.max(best, (inBody ? t.weight * (field ? FIELD_BONUS : 1) : 0) + (head.includes(t.w) ? t.weight / 2 : 0))
+    }
+    sum += best
+    // 数や年を聞かれているなら、それが書いてあるところを先にする
+    return sum > 0 && units.some((u) => u.test(body)) ? sum * UNIT_BONUS : sum
+  }
   const scored = chunks
-    .map((c, i) => ({
-      c,
-      score: terms.reduce(
-        (n, t) => n + (low[i].body.includes(t.w) ? t.weight : 0) + (low[i].head.includes(t.w) ? t.weight : 0),
-        0,
-      ),
-    }))
+    .map((c, i) => ({ c, score: scoreOf(i) }))
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score || a.c.at - b.c.at)
   for (const { c } of scored) take(c)

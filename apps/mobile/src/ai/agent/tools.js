@@ -100,7 +100,7 @@ async function wikiRead({ title }, ctx) {
   }
   // 見出しは excerpt が読む形（"## 見出し"）にする
   const body = page.extract.replace(/^=+\s*(.*?)\s*=+$/gm, '## $1')
-  const build = (maxChars) => articleResult(page.title, lang, excerpt(body, question, maxChars))
+  const build = (maxChars) => articleResult(page.title, lang, excerpt(body, question, maxChars, page.title))
   return { ...build(), shorter: build }
 }
 
@@ -554,7 +554,7 @@ async function readUrl({ url: raw }, { allowedUrls, question } = {}) {
 
 // 読んだページを、質問に合わせて短くしてモデルに渡す形にする
 function pageResult({ url, host, title, text, links: all }, question, maxChars) {
-  const { text: shown, clipped } = excerpt(text, question, maxChars)
+  const { text: shown, clipped } = excerpt(text, question, maxChars, title)
   const links = pickLinks(all, question, SHOWN_LINKS)
   const shownLink = (l) => l && { ...l, label: stripMarkers(l.label), url: stripMarkers(readableUrl(l.url)) }
   return {

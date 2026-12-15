@@ -44,10 +44,11 @@ appId: net.votepurchase.hibana
     centerElement: true
 - tapOn:
     id: research-run
-- extendedWaitUntil:
-    visible:
+# 答えや出典が長いと、計測結果は画面の外に出る。出るまで下へ送りながら待つ
+- scrollUntilVisible:
+    element:
       id: research-stats
-    timeout: 900000
+    timeout: 600000
 - scrollUntilVisible:
     element:
       id: research-question
