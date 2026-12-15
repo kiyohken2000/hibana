@@ -15,7 +15,7 @@ X で「35B のモデルが iPhone で動いた」という投稿を見かける
 そこで、オープンな AI モデルを自分のスマホの中で動かして、**何がどこまでできるのか、どれくらいの速さで動くのか**を確かめられるアプリ「Hibana」を作りました。iOS と Android に対応していて、無料です。アプリ内課金も広告もありません。
 
 - サイト: https://hibana.pages.dev/
-- App Store: （公開後に差し替え）
+- App Store: https://apps.apple.com/app/id6846076050
 - Google Play: （公開後に差し替え）
 - ソースコード（MIT）: https://github.com/kiyohken2000/hibana
 

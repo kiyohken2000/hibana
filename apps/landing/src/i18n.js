@@ -5,7 +5,7 @@ const TEXT = {
   en: {
     tagline: 'Try open-weight AI models on your own phone.',
     body: 'See for yourself how fast and how smart they really are. Everything runs on the device.',
-    soon: 'Coming soon to iOS and Android.',
+    soon: 'Out now on iPhone. Coming soon to Android.',
     rankings: 'Rankings',
     home: 'Hibana',
     standard: 'Standard bench',
@@ -78,7 +78,7 @@ const TEXT = {
   ja: {
     tagline: 'オープンな AI モデルを、自分のスマホで試す。',
     body: '本当にどれくらい速くて賢いのかを、自分の端末で確かめられます。処理はすべて端末の中で行います。',
-    soon: 'iOS と Android で準備中です。',
+    soon: 'iPhone 版を公開中。Android 版は準備中です。',
     rankings: 'ランキング',
     home: 'Hibana',
     standard: '標準ベンチ',

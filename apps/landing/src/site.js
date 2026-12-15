@@ -1,7 +1,8 @@
 // ランディングページの外へのリンクと、トップの文言（日本語と英語）。
 // ストアの URL は公開されたら入れる。null のあいだはバッジを薄くして「準備中」と出す。
 export const LINKS = {
-  appStore: null,
+  appStore: 'https://apps.apple.com/app/id6846076050',
+  // 審査中（2026-12-15）。公開されたら 'https://play.google.com/store/apps/details?id=net.votepurchase.hibana' を入れる
   googlePlay: null,
   buyMeACoffee: 'https://buymeacoffee.com/votepurchase',
   lineStickers: 'https://store.line.me/stickershop/author/5435882/ja',
@@ -15,7 +16,7 @@ export const HOME = {
   ja: {
     tagline: 'オープンな AI モデルを、自分のスマホで試す。',
     lead: 'スマホサイズのローカル LLM がいまどこまでできるのかを、自分の端末で確かめるアプリです。話す、訳す、写真を読む、声にする、絵を描く、調べる。どれも端末の中で動きます。',
-    soon: 'iOS と Android で準備中です。',
+    soon: 'iPhone 版を公開中。Android 版は準備中です。',
     trust: [
       { icon: '📱', title: '推論は端末の中', desc: '入力も写真も声も、AI に渡すために外へ送りません' },
       { icon: '✈️', title: '機内モードでも動く', desc: 'モデルを入れたあとはオフラインで試せます' },
@@ -81,7 +82,7 @@ export const HOME = {
     stickersLead: 'にもにゃんの LINE スタンプを配信中です。売上はアプリの開発・運営費に充てさせていただきます。',
     stickersCta: 'LINE STORE で見る',
     downloadTitle: 'ダウンロード',
-    downloadLead: 'App Store と Google Play で公開の準備をしています。',
+    downloadLead: 'iPhone 版は App Store で公開中です。Android 版は Google Play で公開の準備をしています。',
     pending: '準備中',
     appStoreAlt: 'App Store からダウンロード',
     googlePlayAlt: 'Google Play で手に入れよう',
@@ -95,7 +96,7 @@ export const HOME = {
   en: {
     tagline: 'Try open-weight AI models on your own phone.',
     lead: 'See for yourself what phone-sized local LLMs can do today: chat, translate, read photos, speak, draw and research. Everything runs on the device.',
-    soon: 'Coming soon to iOS and Android.',
+    soon: 'Out now on iPhone. Coming soon to Android.',
     trust: [
       { icon: '📱', title: 'Runs on the device', desc: 'Your text, photos and voice are not sent anywhere for the AI' },
       { icon: '✈️', title: 'Works in airplane mode', desc: 'Once a model is downloaded, try it offline' },
@@ -161,7 +162,7 @@ export const HOME = {
     stickersLead: 'Nimonyan is also available as LINE stickers. Sales help pay for developing and running the app.',
     stickersCta: 'See them on LINE STORE',
     downloadTitle: 'Download',
-    downloadLead: 'We are getting ready to release on the App Store and Google Play.',
+    downloadLead: 'Hibana is on the App Store for iPhone. We are getting ready to release on Google Play.',
     pending: 'Coming soon',
     appStoreAlt: 'Download on the App Store',
     googlePlayAlt: 'Get it on Google Play',

@@ -19,7 +19,7 @@ Every few weeks someone posts that a 35-billion-parameter model now runs on a ph
 So I built **Hibana**, a free app for iPhone and Android that runs open AI models on your own phone and shows you what they can do. Everything runs on the device. There are no accounts, no ads and no in-app purchases.
 
 - Website: https://hibana.pages.dev/
-- App Store: (link after release)
+- App Store: https://apps.apple.com/app/id6846076050
 - Google Play: (link after release)
 - Source code (MIT): https://github.com/kiyohken2000/hibana
 
