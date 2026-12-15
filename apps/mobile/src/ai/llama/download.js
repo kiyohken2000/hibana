@@ -5,14 +5,19 @@
 // - 置き場所: <documentDirectory>/llama-models/<model.id>/<file.name>
 //   分割 GGUF は同じフォルダに置く（llama.cpp が 00001 から残りを探すため）。
 // - 1 ファイルずつ <name>.partial に落とし、終わったら名前を変える。
-// - 中断したときは resumeData を <name>.resume.json に残し、次回はそこから続ける。
-// - 確認: サイズ（manifest の bytes）と GGUF のマジックバイト。
+// - 続きから落とす:
+//   iOS は、一時停止したときの resumeData を <name>.resume.json に残す。1 回使ったら消す
+//   （古いデータで再開してからもう一度止めると、20 MB 大きい壊れたファイルになった。シミュレーターで確認）。
+//   Android は、手元の .partial の大きさから続ける。覚えておいた位置は使わない
+//   （ファイルのほうが先に進んでいると、途中が二重になって壊れる）。失敗したあとも続きから落とせる。
+// - 確認: 落とし終えたらサイズ（manifest の bytes）を見る。GGUF のマジックバイトは検証画面で見る。
 //
 // TODO:
 // - sha256 の全体照合。expo-file-system と expo-crypto には逐次ハッシュがなく、20GB を JS で読むのは無理。
 //   ネイティブで計算する手段を用意してから足す（manifest には値を固定済み）。
 // - iCloud バックアップからの除外（isExcludedFromBackup）。expo-file-system に API がない。
 
+import { Platform } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
 import { filesOfRole, totalBytes } from './models'
 
@@ -133,13 +138,22 @@ export async function verifyModelIntegrity(model) {
 
 const resumePathFor = (path) => `${path}.resume.json`
 
-async function readResumeData(path) {
+// 続きから始めるためのデータ。なければ undefined（最初から落とす）
+async function takeResumeData(path, tmpPath) {
+  if (Platform.OS === 'android') {
+    // expo-file-system の Android では、resumeData は「何バイト目から」の文字列
+    const have = await fileSize(tmpPath)
+    return have > 0 ? String(have) : undefined
+  }
+  let resumeData
   try {
     const raw = await FileSystem.readAsStringAsync(resumePathFor(path))
-    return JSON.parse(raw)?.resumeData ?? undefined
+    resumeData = JSON.parse(raw)?.resumeData ?? undefined
   } catch {
-    return undefined
+    // 一時停止していなければ、ファイルがない
   }
+  await FileSystem.deleteAsync(resumePathFor(path), { idempotent: true })
+  return resumeData
 }
 
 // progressCb: ({ totalBytesWritten, totalBytesExpectedToWrite, percent, fileIndex, fileCount, fileName }) => void
@@ -186,7 +200,28 @@ export async function downloadModel(model, progressCb, { onStart } = {}) {
     // executorch と ONNX のモデルはフォルダ構成を保つ（name が voices/F1.bin のようになる）
     await ensureDir(path.slice(0, path.lastIndexOf('/') + 1))
     const tmpPath = `${path}.partial`
-    const resumeData = await readResumeData(path)
+    // 落とし終えて名前を変える前に止まっていたら、そのまま使う。大きすぎるものは壊れているので捨てる
+    const partial = await fileSize(tmpPath)
+    if (partial != null && file.bytes != null && partial >= file.bytes) {
+      if (partial === file.bytes) {
+        await FileSystem.moveAsync({ from: tmpPath, to: path })
+        await FileSystem.deleteAsync(resumePathFor(path), { idempotent: true })
+        doneBytes += partial
+        continue
+      }
+      await FileSystem.deleteAsync(tmpPath, { idempotent: true })
+    }
+    const resumeData = await takeResumeData(path, tmpPath)
+    // 準備のあいだに止められていたら始めない（iOS の resumeData は、さっき消したので戻す）
+    if (cancelled) {
+      if (resumeData && Platform.OS !== 'android') {
+        await FileSystem.writeAsStringAsync(
+          resumePathFor(path),
+          JSON.stringify({ resumeData }),
+        )
+      }
+      return { ok: false, cancelled: true }
+    }
     const resumable = FileSystem.createDownloadResumable(
       file.url,
       tmpPath,
@@ -215,9 +250,14 @@ export async function downloadModel(model, progressCb, { onStart } = {}) {
       await FileSystem.deleteAsync(tmpPath, { idempotent: true })
       throw new Error(`HTTP ${result.status} for ${file.name}`)
     }
-    await FileSystem.moveAsync({ from: result.uri, to: path })
+    const size = await fileSize(tmpPath)
+    if (file.bytes != null && size !== file.bytes) {
+      await FileSystem.deleteAsync(tmpPath, { idempotent: true })
+      throw new Error(`Size mismatch for ${file.name}: ${size} / ${file.bytes}`)
+    }
+    await FileSystem.moveAsync({ from: tmpPath, to: path })
     await FileSystem.deleteAsync(resumePathFor(path), { idempotent: true })
-    doneBytes += (await fileSize(path)) ?? 0
+    doneBytes += size ?? 0
   }
 
   return {
