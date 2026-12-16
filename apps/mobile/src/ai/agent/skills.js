@@ -12,9 +12,9 @@ const URL = /https?:\/\//i
 const BOOK_WORDS = /書籍|著書|小説|絵本|(?:^|[^日])本(を|は|が|で|って)|の本|おすすめの本|\bbooks?\b|\bnovels?\b|written by/i
 // 変わりやすいこと。Wikipedia や Wikidata には載っていないので、ウェブ検索がいる
 const WEB_WORDS = /ニュース|最新|最近の|料金|値段|価格|入場料|運賃|(?:営業|開館|開園|開場|拝観|受付|参拝)時間|何時(?:まで|から)|定休日|チケット|発売日|いつから|イベント|開催|公式サイト|news|latest|recent|price|cost|fee|opening hours|open on|tickets?|release date|event/i
-const NEAR = /近く|近所|周辺|周り|このあたり|この辺|最寄り|一番近い|nearby|near me|nearest|closest|around (me|here)/i
+export const NEAR = /近く|近所|周辺|周り|このあたり|この辺|最寄り|一番近い|nearby|near me|nearest|closest|around (me|here)/i
 
-const isCurrency = (q) =>
+export const isCurrency = (q) =>
   !asksFee(q) &&
   (/為替|レート|何円|日本円|両替|exchange rate|currency|in yen/i.test(q) ||
     /(米ドル|ドル|ユーロ|ポンド|ウォン|人民元|バーツ|ルピー|日本円)(?:(で|に|だと|は)?|(で|に)[^。？?]{0,12})(いくら|換算)/.test(q) ||

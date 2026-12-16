@@ -435,6 +435,13 @@ export async function getContext({
         }.`
       : null,
     weather ? weatherText(weather) : null,
+    // 取れなかったときに、モデルが天気や場所を作らないように
+    wantWeather && !weather
+      ? '- The weather could not be fetched. If asked about it, say so. Do not guess.'
+      : null,
+    wantNearby && !nearby
+      ? '- Places nearby could not be looked up. If asked about them, say so. Do not name any.'
+      : null,
     nearbyText,
     // 英語の指示に引かれて別の言語で答えたり、データを丸ごと書き写したりしないように
     'Do not copy this list into your answer. Answer the question in a few natural sentences.',

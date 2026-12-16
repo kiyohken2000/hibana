@@ -35,6 +35,7 @@ import {
   useAnswerSettings,
 } from '../../ai/answerSettings'
 import { MARKDOWN_STYLE } from './Chat'
+import { useOffline } from '../../utils/network'
 import { agentModelIds } from '../../ai/agent/models'
 import { placeNeeds, useLocationPermission } from '../../ai/place'
 
@@ -151,6 +152,7 @@ const WARM_DELAY_MS = 600
 export default function Research() {
   const locationOk = useLocationPermission().status === 'granted'
   const webReady = useWebSearchSettings().ready
+  const offline = useOffline()
   const { t, i18n } = useTranslation()
   const lang = i18n.language === 'ja' ? 'ja' : 'en'
   const { models, model, select, status, downloaded } = useGenreModel(
@@ -221,7 +223,7 @@ export default function Research() {
       if (__DEV__) {
         console.log(
           '[agent-stats]',
-          JSON.stringify({ model: model?.id, question: text, ...out.stats, answer: out.answer, unsupported: out.unsupported, wrongSums: out.wrongSums }),
+          JSON.stringify({ model: model?.id, question: text, offline: out.offline, live: out.live, ...out.stats, answer: out.answer, unsupported: out.unsupported, wrongSums: out.wrongSums }),
         )
       }
     } catch (e) {
@@ -239,11 +241,11 @@ export default function Research() {
     const text = input.trim()
     if (!isReady || running || question || !customOpen || text.length < 2) return undefined
     const timer = setTimeout(() => {
-      const { messages, tools } = agentStart({ question: text, lang, answerLine })
+      const { messages, tools } = agentStart({ question: text, lang, answerLine, offline })
       prewarm(messages, { tools }).catch(() => {})
     }, WARM_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [prewarm, isReady, running, question, customOpen, input, lang, answerLine])
+  }, [prewarm, isReady, running, question, customOpen, input, lang, answerLine, offline])
 
   const stop = () => {
     stoppedRef.current = true
@@ -255,9 +257,12 @@ export default function Research() {
   const choosingTool = /<tool_call>|"name"\s*:/.test(live)
   // 位置を許可するまでは、近くの見本は出さない
   // ウェブ検索のキーを入れるまでは、ウェブ検索の見本も出さない
-  const examples = t('research.examples', { returnObjects: true }).filter(
-    (q) => (locationOk || !placeNeeds(q)) && (webReady || !needsWeb(q)),
-  )
+  // 通信できないときは、通信なしで答えられる見本に替える
+  const examples = offline
+    ? t('research.offlineExamples', { returnObjects: true })
+    : t('research.examples', { returnObjects: true }).filter(
+        (q) => (locationOk || !placeNeeds(q)) && (webReady || !needsWeb(q)),
+      )
   const stats = result?.stats
 
   return (
@@ -280,9 +285,16 @@ export default function Research() {
         />
         <ModelGate model={model} status={status} llm={llm} />
         <MetricsBar loadMs={llm.loadMs} stats={llm.lastStats} />
-        <Text style={styles.lead}>
-          {t('research.lead', { max: maxSteps })}
-        </Text>
+        {!offline && (
+          <Text style={styles.lead}>
+            {t('research.lead', { max: maxSteps })}
+          </Text>
+        )}
+        {offline && !question && (
+          <View style={styles.offline} testID="research-offline">
+            <Text style={styles.offlineText}>📴 {t('research.offlineNow')}</Text>
+          </View>
+        )}
 
         {!question && llm.isReady && (
           <View style={styles.examples}>
@@ -316,7 +328,7 @@ export default function Research() {
                   value={input}
                   onChangeText={setInput}
                   placeholder={t('research.placeholder')}
-                  placeholderTextColor={colors.grayThird}
+                  placeholderTextColor={colors.grayPrimary}
                   multiline
                 />
                 <Pressable
@@ -371,8 +383,17 @@ export default function Research() {
               <ReportedNote />
             ) : (
               <>
+                {result.offline && !result.live && (
+                  <View style={styles.offline} testID="research-offline-answer">
+                    <Text style={styles.offlineText}>📴 {t('research.offlineAnswer')}</Text>
+                  </View>
+                )}
                 <Text style={styles.answerLabel}>{t('research.answer')}</Text>
-                {result.answer ? (
+                {result.live ? (
+                  <Text style={styles.offlineText} testID="research-offline-live">
+                    {t(`research.offlineLive.${result.live}`)}
+                  </Text>
+                ) : result.answer ? (
                   <EnrichedMarkdownText
                     markdown={result.answer}
                     markdownStyle={resolveThemed(MARKDOWN_STYLE)}
@@ -514,6 +535,8 @@ const styles = themed((colors) => StyleSheet.create({
     paddingBottom: 10,
     fontSize: 15,
   },
+  offline: { borderRadius: 12, padding: 12, backgroundColor: colors.graySixth },
+  offlineText: { fontSize: 15, lineHeight: 22, color: colors.black },
   question: {
     alignSelf: 'flex-end',
     maxWidth: '85%',

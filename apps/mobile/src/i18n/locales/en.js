@@ -107,7 +107,11 @@ const en = {
   },
   try: {
     lead: 'Pick what you want to do. Everything runs on this phone.',
-    offlineHint: 'Tip: turn on Airplane Mode and try again. It still works, because nothing leaves your phone.',
+    offlineHint: 'Tip: once a model is downloaded, chat, translation and more work in Airplane Mode too. Research, news and weather need a connection.',
+    offlineNow: 'No connection right now',
+    offlineBody: 'Anything that runs on a downloaded model still works. To save battery, choose a small model.',
+    offlineReady: 'Ready to use',
+    offlineNoModel: 'No model on this phone',
     tasks: {
       assistant: { title: 'Everything', desc: 'One chat that talks, reads photos, draws, reads aloud and listens.', genre: 'Combined' },
       chat: { title: 'Chat', desc: 'Talk with a language model.', genre: 'Text generation' },
@@ -124,6 +128,16 @@ const en = {
   research: {
     lead: 'The model picks a tool, calls it, reads the result and decides the next step, until it can answer (up to {{max}} rounds). It runs on this phone; only tool lookups (Wikipedia, Wikidata, Wiktionary, exchange rates, book and paper search, weather, the URLs you give, and web search when you set it up) go to the network.',
     examples: ['How much taller is Tokyo Skytree than Tokyo Tower?', 'How many years ago was Tokyo Tower completed?', 'How many Tokyo Towers tall is Mount Fuji?', 'Which is warmer today, Tokyo or Osaka?', 'What landmarks are near me?', 'Sum up this page in 3 lines. https://en.wikipedia.org/wiki/Senko_hanabi', 'Follow the "Black powder" link on this page and tell me what it is made of. https://en.wikipedia.org/wiki/Senko_hanabi', 'How much is a ticket to the Tokyo Tower observation deck?', 'What are the opening hours of Osaka Castle?', 'What is the latest AI news this week?', 'How much is 100 dollars in yen today?', 'What does "serendipity" mean?', 'What books did Haruki Murakami write?', 'Find recent papers on LLM quantization.'],
+    offlineNow: 'No connection right now. Answers come only from calculation and what the model remembers.',
+    offlineAnswer: 'There is no connection, so this is only what the model remembers. It has not been checked. Do not rely on it alone when health or safety is at stake.',
+    offlineLive: {
+      page: 'There is no connection, so this page cannot be opened. Ask again when you are back online.',
+      disaster: 'There is no connection, so the current situation is unknown. Check the radio, public announcements, local officials or people nearby. If you feel in danger, move to a safe place without waiting to confirm.',
+      weather: 'There is no connection, so the weather is unknown. Check the radio or the sky.',
+      nearby: 'There is no connection, so places nearby cannot be looked up. Ask people around you or check local signs.',
+      latest: 'There is no connection, so current information cannot be looked up. Ask again when you are back online.',
+    },
+    offlineExamples: ['How do I say "Water, please" in Japanese?', 'How can I keep food in the fridge cold longer during a power cut?', 'How can I light a room without a flashlight?'],
     custom: 'Ask your own question',
     placeholder: 'What do you want to look up?',
     run: 'Research',
@@ -143,6 +157,7 @@ const en = {
     repaired: 'The arguments were malformed and were fixed before running.',
     refused: 'Unknown tool or missing argument, so it was not run; the model was told how to fix it.',
     nudge: {
+      offline: 'There is no connection, so it stopped searching and answers from memory and calculation.',
       empty: 'The answer was empty, so the model was asked to answer again.',
       ack: 'The model said what it would do but stopped, so it was asked to call the tool.',
       link: 'The model answered without opening the link you asked for, so it was asked to open it.',
@@ -205,6 +220,8 @@ const en = {
     reader: 'Photo reader',
     cancelRead: 'Cancel',
     removePhoto: 'Remove photo',
+    photo: 'Selected photo',
+    targetLabel: 'Translate to {{lang}}',
     run: 'Translate',
     lang: { ja: 'Japanese', en: 'English', zh: 'Chinese', ko: 'Korean', fr: 'French', es: 'Spanish', de: 'German' },
   },

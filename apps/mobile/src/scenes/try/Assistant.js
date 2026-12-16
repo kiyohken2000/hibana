@@ -93,6 +93,8 @@ import { runAgent, stripToolCalls } from '../../ai/agent/runAgent'
 import { findUrl } from '../../ai/agent/tools'
 import { needsResearch } from '../../ai/agent/skills'
 import { useWebSearchSettings } from '../../ai/agent/webSearch'
+import { liveTopic } from '../../ai/agent/offline'
+import { isOffline } from '../../utils/network'
 import { canResearch } from '../../ai/agent/models'
 
 // 役割ごとのジャンルと既定のモデル（シミュレーターでも動く小さいもの）
@@ -217,6 +219,11 @@ function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
             flavor={msg.extracted ? 'github' : undefined}
           />
         ))}
+      {msg.offline && (
+        <Text style={styles.unsupported} testID="assistant-offline">
+          📴 {t('research.offlineAnswer')}
+        </Text>
+      )}
       {!!msg.unsupported?.length && (
         <Text style={styles.unsupported} testID="assistant-unsupported">
           {t('research.unsupported', { list: msg.unsupported.slice(0, 5).join(', ') })}
@@ -569,17 +576,22 @@ export default function Assistant() {
     if (__DEV__) {
       console.log(
         '[agent-stats]',
-        JSON.stringify({ screen: 'assistant', model: model.id, question, ...res.stats, answer: res.answer, unsupported: res.unsupported }),
+        JSON.stringify({ screen: 'assistant', model: model.id, question, offline: res.offline, live: res.live, ...res.stats, answer: res.answer, unsupported: res.unsupported }),
       )
     }
     if (res.stopped) {
       update(id, { text: t('research.stopped') })
       return
     }
+    if (res.live) {
+      update(id, { text: t(`research.offlineLive.${res.live}`) })
+      return
+    }
     const answer = stripToolCalls(res.answer ?? '') || t('research.noAnswer')
     // 近くの名所のリンクを先に入れていれば、残して足す
     update(id, (m) => ({
       text: answer,
+      offline: !!res.offline,
       unsupported: res.unsupported,
       wrongSums: res.wrongSums,
       sources: [
@@ -826,6 +838,14 @@ export default function Assistant() {
           ms: Date.now() - t0,
         })
         if (!said) throw new Error(t('assistant.heardNothing'))
+      }
+
+      // 通信がないと分からない質問は、モデルに推測させずにそう答える
+      const live = !img && liveTopic(said)
+      if (live && (await isOffline())) {
+        update(replyId, { text: t(`research.offlineLive.${live}`) })
+        lastIntentRef.current = null
+        return
       }
 
       // 振り分け

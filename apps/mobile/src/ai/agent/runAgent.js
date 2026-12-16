@@ -10,6 +10,8 @@ import { EXCERPT_CHARS, answeredBySearch, lacksAmount } from './excerpt'
 import { madeUpAnswer, unsupportedNumbers, wrongSums } from './grounding'
 import { createGuard, createMeter, estimateTokens, fitResult, fitToContext } from './guard'
 import { parseLooseToolCalls as repairCalls, resolveToolName } from './repair'
+import { OFFLINE_SYSTEM, OFFLINE_TOOLS, liveTopic } from './offline'
+import { canReachNetwork, isOffline } from '../../utils/network'
 import { pickSkill, skillPrompt } from './skills'
 import { coerceArgs, missingArgsMessage, parseArgsLoose, unknownToolMessage } from './args'
 import {
@@ -110,15 +112,18 @@ function cleanAnswer(text, stats) {
 
 // 会話の出だし（手順書、道具、システムの指示）。質問の種類で決まる。
 // 入力中に先に読み込んでおく（useLlamaRnLLM の prewarm）ときも、同じものを使う
-export function agentStart({ question, context, lang = 'ja', answerLine = researchAnswerLine() }) {
+export function agentStart({ question, context, lang = 'ja', answerLine = researchAnswerLine(), offline = false }) {
   // 質問の種類に合う手順書と、それに要る道具だけを選ぶ（skills.js）
-  const skill = pickSkill(question)
-  const tools = skill ? TOOLS.filter((d) => skill.tools.includes(d.function.name)) : coreTools()
+  // 通信できないときは手順書（どれも検索が前提）を使わず、端末の中で動く道具だけにする
+  const skill = offline ? null : pickSkill(question)
+  const tools = offline
+    ? TOOLS.filter((d) => OFFLINE_TOOLS.includes(d.function.name))
+    : skill ? TOOLS.filter((d) => skill.tools.includes(d.function.name)) : coreTools()
   const web = tools.some((d) => d.function.name === 'web_search')
   const messages = [
     {
       role: 'system',
-      content: [SYSTEM, web ? WEB_LINE : null, todayLine(lang), answerLine, ANSWER_IN[lang] ?? ANSWER_IN.en, context, skillPrompt(skill, question)]
+      content: [offline ? OFFLINE_SYSTEM : SYSTEM, web ? WEB_LINE : null, todayLine(lang), answerLine, ANSWER_IN[lang] ?? ANSWER_IN.en, context, skillPrompt(skill, question)]
         .filter(Boolean)
         .join('\n'),
     },
@@ -127,7 +132,30 @@ export function agentStart({ question, context, lang = 'ja', answerLine = resear
   return { skill, tools, messages }
 }
 
-export async function runAgent({
+// 通信できるかを先に確かめてから回す。途中でつながらないと分かったら、オフラインの答え方でやり直す。
+// 戻り値の offline: 通信なしで答えた / live: 通信がないと分からない質問だった（answer は null。文は画面が出す）
+export async function runAgent(opts) {
+  const { question, onUpdate, isStopped = () => false } = opts
+  const startedAt = Date.now()
+  let before = []
+  if (!(await isOffline())) {
+    const out = await runLoop(opts)
+    if (!out.lostNetwork) return out
+    before = [...out.steps, { kind: 'nudge', reason: 'offline' }]
+    onUpdate?.(before)
+    if (isStopped()) return { ...out, steps: before, stopped: true }
+  }
+  const live = liveTopic(question)
+  if (live) return { answer: null, offline: true, live, sources: [], steps: before, ms: Date.now() - startedAt }
+  const out = await runLoop({
+    ...opts,
+    offline: true,
+    onUpdate: (steps) => onUpdate?.([...before, ...steps]),
+  })
+  return { ...out, steps: [...before, ...out.steps], offline: true }
+}
+
+async function runLoop({
   question,
   context,
   lang = 'ja',
@@ -138,9 +166,10 @@ export async function runAgent({
   maxSteps = researchSteps(),
   answerLine = researchAnswerLine(),
   contextTokens = CONTEXT_TOKENS,
+  offline = false,
 }) {
   const startedAt = Date.now()
-  const { skill, tools, messages } = agentStart({ question, context, lang, answerLine })
+  const { skill, tools, messages } = agentStart({ question, context, lang, answerLine, offline })
   const steps = []
   const sources = []
   const stats = {
@@ -194,6 +223,8 @@ export async function runAgent({
   // 一押しは種類ごとに 1 回まで
   const nudged = new Set()
   let lastCallNoted = false
+  // ネットの道具が 1 回でも返事をもらえたか。まだなら、失敗したときに通信できるかを確かめる
+  let reached = false
   // 質問で名前を挙げられた、まだ開いていないリンク（follow_link の手順書のときだけ）
   let toFollow = null
   // 渡されたページで足りなければ読むリンク（read_page の手順書のとき、1 つだけ）
@@ -220,8 +251,9 @@ export async function runAgent({
     return finish(cleanAnswer(more.cut ? `${whole.trimEnd()}…` : whole, stats), extra)
   }
   const canFallBack = () =>
-    skill?.id === 'read_page' ||
-    ((!skill || skill.id === 'facts') && !steps.some((s) => s.name === 'web_search'))
+    !offline &&
+    (skill?.id === 'read_page' ||
+      ((!skill || skill.id === 'facts') && !steps.some((s) => s.name === 'web_search')))
   // モデルに渡した文。答えの数字がここにあるかを、あとで調べる（古い結果を削っても残るように別に持つ）
   const read = [question, context, todayLine(lang)]
   const guard = createGuard()
@@ -448,6 +480,14 @@ export async function runAgent({
       refused: !!refusal && !hold,
       held: hold,
     })
+    // 実際に通信した道具の結果だけを見る（断った呼び出しは数えない）
+    if (network && !refusal && gate.run && args) {
+      if (!error) reached = true
+      else if (!reached) {
+        if (!(await canReachNetwork())) return finish(null, { lostNetwork: true })
+        reached = true
+      }
+    }
 
     messages.push({
       role: 'assistant',
