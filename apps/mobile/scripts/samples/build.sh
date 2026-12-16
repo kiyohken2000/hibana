@@ -1,5 +1,5 @@
 #!/bin/sh
-# 「読み取り」画面の見本画像を作る。すべて架空の内容。Chrome と ImageMagick を使う。
+# 「読み取り」と「訳す」の画面の見本画像を作る。すべて架空の内容。Chrome と ImageMagick を使う。
 #   sh scripts/samples/build.sh
 set -e
 cd "$(dirname "$0")"
@@ -16,4 +16,7 @@ render receipt 900 1200
 render card 1100 700
 render memo 800 1000
 render table 1000 760
+render menu-en 900 1100
+render notice-zh 1000 760
+render notice-ja 1000 760
 ls -l "$OUT"

@@ -2,10 +2,10 @@
 import { ALL_MODELS, onCatalogChange, totalBytes } from './llama/models'
 
 // executorch でいま画面につないでいるジャンル（ほかは後で）
-const EXECUTORCH_GENRES = ['stt', 'tts', 'image-gen']
+const EXECUTORCH_GENRES = ['stt', 'tts', 'image-gen', 'ocr']
 
 // アプリの画面で選べるモデル。
-// - llama.rn のものと、executorch の文字起こし・読み上げ・画像生成と、ONNX Runtime の irodori-TTS
+// - llama.rn のものと、executorch の文字起こし・読み上げ・画像生成・文字の読み取りと、ONNX Runtime の irodori-TTS
 // - llama.cpp のパッチが要るもの（Unlimited-SVG）と、使う前に手続きが要るもの（PLaMo の登録）は出さない
 // - hidden のもの（使う画面がまだないもの。カタログには残す）も出さない
 // カタログが入れ替わったら中身だけを作り直す（同じ配列を持ち続けられるように）

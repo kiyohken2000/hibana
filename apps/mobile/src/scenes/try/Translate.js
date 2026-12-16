@@ -1,8 +1,10 @@
 // 「訳す」: 2 欄の翻訳。翻訳専用の小さいモデルと、ふつうのテキスト生成モデルを選べる。
+// 写真の文字も訳せる。PP-OCRv6 で読んで原文の欄に入れ、そのまま訳す（読み違いは欄で直せる）。
 // 下に各国のニュース（RSS の見出しと要約）を並べ、押すとすぐに訳す。
 import React, { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
+  Image,
   Linking,
   Pressable,
   StyleSheet,
@@ -14,6 +16,8 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useTranslation } from 'react-i18next'
 import { useIsFocused } from '@react-navigation/native'
 import { useKeepAwake } from 'expo-keep-awake'
+import { Asset } from 'expo-asset'
+import * as ImagePicker from 'expo-image-picker'
 import CopyButton from '../../components/ai/CopyButton'
 import AiNotice from '../../components/ai/AiNotice'
 import ScreenTemplate from '../../components/ScreenTemplate'
@@ -24,6 +28,14 @@ import MetricsBar from '../../components/ai/MetricsBar'
 import { colors, themed } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { useLlamaRnLLM } from '../../ai/llama'
+import { ALL_MODELS } from '../../ai/llama/models'
+import { useModelStatus } from '../../ai/modelManager'
+import {
+  OCR_LONG_EDGE,
+  OCR_MODEL_ID,
+  readText,
+} from '../../ai/executorch/ocr'
+import { pickImages } from '../../utils/pickImage'
 import { stripThinking } from './Chat'
 import { useNews } from '../../news/useNews'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
@@ -48,6 +60,20 @@ const guessTarget = (text) => {
   const jp = (text.match(/[぀-ヿ一-鿿]/g) ?? []).length
   return jp > text.length * 0.2 ? 'en' : 'ja'
 }
+
+// 写真の文字は、ふつう端末の言語に訳したい。端末が日本語で、かなが混じる文（日本語）なら英語へ。
+// 漢字だけでは決めない（中国語の看板を日本語と取り違えないように）
+const photoTarget = (text, ui) => {
+  const kana = (text.match(/[ぁ-ヿ]/g) ?? []).length
+  return ui === 'ja' && kana > text.length * 0.1 ? 'en' : ui
+}
+
+// 見本の写真（すべて架空）
+const PHOTO_SAMPLES = [
+  { key: 'en', image: require('../../../assets/samples/menu-en.jpg') },
+  { key: 'zh', image: require('../../../assets/samples/notice-zh.jpg') },
+  { key: 'ja', image: require('../../../assets/samples/notice-ja.jpg') },
+]
 
 const timeAgo = (time, t) => {
   if (!time) return ''
@@ -102,6 +128,19 @@ export default function Translate() {
   const [charsPerSec, setCharsPerSec] = useState(null)
   const [article, setArticle] = useState(null)
   const [langFilter, setLangFilter] = useState(null)
+  // 訳す先を自分で選んだか（選んでいれば、写真を読んでも変えない）
+  const [targetChosen, setTargetChosen] = useState(false)
+  const ui = i18n.language?.startsWith('ja') ? 'ja' : 'en'
+  const ocrModel = ALL_MODELS.find((m) => m.id === OCR_MODEL_ID) ?? null
+  const ocrStatus = useModelStatus(ocrModel)
+  const ocrReady = ocrStatus?.state === 'downloaded'
+  // { uri, display }。read は { busy } | { lines, ms } | { empty } | { error }
+  const [photo, setPhoto] = useState(null)
+  const [read, setRead] = useState(null)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const photoTargetRef = useRef(null)
+  // 写真の文字を読み終えて、翻訳モデルの準備を待っているか
+  const [pending, setPending] = useState(false)
 
   useEffect(() => {
     llm.configure({
@@ -134,13 +173,97 @@ export default function Translate() {
     }
   }
 
+  photoTargetRef.current = (text) =>
+    targetChosen ? target : photoTarget(text, ui)
+
+  // 翻訳モデルを読み込み終えたら訳す（写真を読んだあとにモデルを落としたときも、ここで続ける）
+  useEffect(() => {
+    if (!pending || !llm.isReady || llm.isGenerating) return
+    setPending(false)
+    run()
+  }, [pending, llm.isReady, llm.isGenerating]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 写真があり、読み取りのモデルもそろったら読む（モデルをいま落としたときも、落とし終えたら続ける）
+  useEffect(() => {
+    if (!photo || !ocrReady) return undefined
+    let cancelled = false
+    setRead({ busy: true })
+    readText(ocrModel, photo.uri)
+      .then(({ text, lines, readMs }) => {
+        if (cancelled) return
+        if (!text) {
+          setRead({ empty: true })
+          return
+        }
+        setRead({ lines, ms: readMs })
+        setSource(text)
+        setTarget(photoTargetRef.current(text))
+        setPending(true)
+      })
+      .catch((e) => {
+        if (!cancelled) setRead({ error: e?.message ?? String(e) })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [photo, ocrReady]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const showPhoto = (next) => {
+    setPhoto(next)
+    setRead(null)
+    setPending(false)
+    setArticle(null)
+    setSource('')
+    setOutput('')
+    setHidden(false)
+    setCharsPerSec(null)
+  }
+
+  const choosePhoto = async (from) => {
+    setPhotoBusy(true)
+    try {
+      const [picked] = await pickImages({
+        source: from,
+        longEdge: OCR_LONG_EDGE,
+      })
+      if (picked) {
+        showPhoto({ uri: picked.uri, display: { uri: picked.uri } })
+      } else if (from === 'camera') {
+        const perm = await ImagePicker.getCameraPermissionsAsync()
+        if (!perm.granted) setRead({ error: t('translate.cameraDenied') })
+      }
+    } catch (e) {
+      setRead({ error: e?.message ?? String(e) })
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+
+  const trySample = async (sample) => {
+    setPhotoBusy(true)
+    try {
+      const asset = Asset.fromModule(sample.image)
+      await asset.downloadAsync()
+      showPhoto({ uri: asset.localUri ?? asset.uri, display: sample.image })
+    } catch (e) {
+      setRead({ error: e?.message ?? String(e) })
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+
+  const photoLocked = photoBusy || !!read?.busy || llm.isGenerating
+
   // ニュースを選ぶと、見出しと要約を入れて、すぐに端末の言語へ訳す（同じ言語なら英語か日本語へ）
   const pickNews = (item) => {
     if (llm.isGenerating) return
-    const ui = i18n.language === 'ja' ? 'ja' : 'en'
     const to = item.lang === ui ? (ui === 'ja' ? 'en' : 'ja') : ui
     const text = item.summary ? `${item.title}\n\n${item.summary}` : item.title
     setArticle(item)
+    setPhoto(null)
+    setRead(null)
+    setPending(false)
+    setTargetChosen(false)
     setSource(text)
     setTarget(to)
     scrollRef.current?.scrollTo({ y: 0, animated: true })
@@ -168,6 +291,92 @@ export default function Translate() {
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
       >
+        <View style={styles.photoButtons}>
+          {['camera', 'library'].map((from) => (
+            <Pressable
+              key={from}
+              testID={`translate-${from}`}
+              onPress={() => choosePhoto(from)}
+              disabled={photoLocked}
+              style={({ pressed }) => [
+                styles.photoButton,
+                photoLocked && styles.disabled,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.photoButtonText}>
+                {t(`translate.${from}`)}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        {photo ? (
+          <View>
+            <Image
+              testID="translate-photo"
+              source={photo.display}
+              style={styles.photo}
+              resizeMode="contain"
+            />
+            <Pressable
+              testID="translate-photo-remove"
+              onPress={() => {
+                setPhoto(null)
+                setRead(null)
+                setPending(false)
+              }}
+              hitSlop={8}
+            >
+              <Text style={styles.link}>{t('translate.removePhoto')}</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.sampleBox}>
+            <Text style={styles.readNote}>{t('translate.samples')}</Text>
+            <View style={styles.samples}>
+              {PHOTO_SAMPLES.map((s) => (
+                <Pressable
+                  key={s.key}
+                  testID={`translate-sample-${s.key}`}
+                  accessibilityRole="button"
+                  onPress={() => trySample(s)}
+                  disabled={photoLocked}
+                  style={({ pressed }) => [
+                    styles.sample,
+                    photoLocked && styles.disabled,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Image
+                    source={s.image}
+                    style={styles.sampleImage}
+                    resizeMode="cover"
+                  />
+                  <Text style={styles.sampleText} numberOfLines={1}>
+                    {t(`translate.sample.${s.key}`)}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+        {!!photo && !!ocrModel && !ocrReady && (
+          <View style={styles.ocrGate}>
+            <Text style={styles.newsMeta}>{t('translate.ocrNeeded')}</Text>
+            <ModelGate model={ocrModel} status={ocrStatus} />
+          </View>
+        )}
+        {read?.busy && (
+          <View style={styles.readRow}>
+            <ActivityIndicator size="small" color={colors.purple} />
+            <Text style={styles.readNote}>{t('translate.reading')}</Text>
+          </View>
+        )}
+        {(read?.empty || read?.error) && (
+          <Text testID="translate-read-failed" style={styles.readNote}>
+            {read.empty ? t('translate.noText') : `⚠️ ${read.error}`}
+          </Text>
+        )}
         <TextInput
           testID="translate-input"
           style={[styles.box, styles.input]}
@@ -175,11 +384,17 @@ export default function Translate() {
           onChangeText={(v) => {
             setSource(v)
             setArticle(null)
+            setPending(false) // 直している途中で勝手に訳さない
           }}
           placeholder={t('translate.placeholder')}
           placeholderTextColor={colors.grayThird}
           multiline
         />
+        {read?.lines > 0 && (
+          <Text testID="translate-read-done" style={styles.readNote}>
+            {t('translate.readDone', { lines: read.lines, ms: read.ms })}
+          </Text>
+        )}
         {!!article?.link && (
           <Pressable
             onPress={() => Linking.openURL(article.link).catch(() => {})}
@@ -196,7 +411,11 @@ export default function Translate() {
             <Pressable
               key={x.code}
               testID={`target-${x.code}`}
-              onPress={() => setTarget(x.code === target ? null : x.code)}
+              onPress={() => {
+                const off = x.code === target
+                setTarget(off ? null : x.code)
+                setTargetChosen(!off)
+              }}
               style={[styles.chip, effectiveTarget === x.code && styles.chipOn]}
             >
               <Text
@@ -328,6 +547,41 @@ export default function Translate() {
 }
 
 const styles = themed((colors) => StyleSheet.create({
+  photoButtons: { flexDirection: 'row', gap: 8 },
+  photoButton: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 11,
+    borderRadius: 12,
+    backgroundColor: colors.lightGrayPurple,
+  },
+  photoButtonText: { fontSize: 15, fontWeight: '600', color: colors.black },
+  photo: {
+    width: '100%',
+    height: 220,
+    borderRadius: 12,
+    backgroundColor: colors.graySixth,
+    marginBottom: 6,
+  },
+  sampleBox: { gap: 6 },
+  samples: { flexDirection: 'row', gap: 8 },
+  sample: {
+    flex: 1,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: colors.graySixth,
+  },
+  sampleImage: { width: '100%', height: 84 },
+  sampleText: {
+    fontSize: 12,
+    color: colors.black,
+    textAlign: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+  },
+  ocrGate: { gap: 6 },
+  readRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  readNote: { flexShrink: 1, fontSize: 13, color: colors.grayPrimary },
   thinking: { alignSelf: 'flex-start', marginVertical: 2 },
   scroll: { padding: 12, gap: 10 },
   pressed: { opacity: 0.6 },

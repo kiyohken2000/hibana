@@ -4,11 +4,11 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 
 const LONG_EDGE = 1024
 
-async function shrink(asset) {
+async function shrink(asset, longEdge) {
   const long = Math.max(asset.width ?? 0, asset.height ?? 0)
   let ctx = ImageManipulator.manipulate(asset.uri)
-  if (long > LONG_EDGE) {
-    ctx = ctx.resize(asset.width >= asset.height ? { width: LONG_EDGE } : { height: LONG_EDGE })
+  if (long > longEdge) {
+    ctx = ctx.resize(asset.width >= asset.height ? { width: longEdge } : { height: longEdge })
   }
   const ref = await ctx.renderAsync()
   const saved = await ref.saveAsync({ format: SaveFormat.JPEG, compress: 0.9 })
@@ -34,12 +34,14 @@ export function exifLocation(exif) {
 }
 
 // source: 'library' | 'camera'。multiple は写真を選ぶときだけ効く。取り消したら []。
+// longEdge は縮めたあとの長辺（文字を読むときは大きめにする）。
 // withLocation なら EXIF を読み、撮った場所が分かれば location に入れる（縮めた画像には EXIF が残らないため）
 export async function pickImages({
   source = 'library',
   multiple = false,
   limit = 20,
   withLocation = false,
+  longEdge = LONG_EDGE,
 } = {}) {
   let result
   if (source === 'camera') {
@@ -62,7 +64,7 @@ export async function pickImages({
   if (result.canceled) return []
   const out = []
   for (const asset of result.assets) {
-    const small = await shrink(asset)
+    const small = await shrink(asset, longEdge)
     out.push(withLocation ? { ...small, location: exifLocation(asset.exif) } : small)
   }
   return out

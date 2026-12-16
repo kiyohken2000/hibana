@@ -1,0 +1,46 @@
+# 「訳す」の見本の写真を読んで訳す。読み取りのモデル（約 24MB）がなければ落とす。
+# 翻訳のモデルは先にダウンロードしておく。
+#   maestro --device <UDID> test -e SAMPLE=en apps/mobile/.maestro/translate-photo.yaml
+appId: net.votepurchase.hibana
+---
+- runFlow:
+    when:
+      visible:
+        id: preset-skip
+    commands:
+      - tapOn:
+          id: preset-skip
+- tapOn: ".*1 of 5"
+- scrollUntilVisible:
+    element:
+      id: task-translate
+- tapOn:
+    id: task-translate
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: translate-photo-remove
+    commands:
+      - tapOn:
+          id: translate-photo-remove
+- takeScreenshot: photo-${SAMPLE}-0
+- tapOn:
+    id: translate-sample-${SAMPLE}
+- runFlow:
+    when:
+      visible:
+        id: gate-download
+    commands:
+      - tapOn:
+          id: gate-download
+- extendedWaitUntil:
+    visible:
+      id: translate-read-done
+    timeout: 180000
+- takeScreenshot: photo-${SAMPLE}-1-read
+- scrollUntilVisible:
+    element:
+      id: translate-copy
+    timeout: 180000
+- takeScreenshot: photo-${SAMPLE}-2-translated
