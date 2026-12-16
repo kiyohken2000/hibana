@@ -10,7 +10,7 @@ function Row({ label, value, first }) {
   return (
     <View style={[styles.row, !first && styles.divider]}>
       <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value} numberOfLines={1} selectable>
+      <Text style={styles.value} numberOfLines={2} maxFontSizeMultiplier={2} selectable>
         {value ?? '—'}
       </Text>
     </View>

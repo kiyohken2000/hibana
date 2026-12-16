@@ -116,6 +116,8 @@ export function useLlamaRnLLM({
   const generationRef = useRef(null)
   // 裏で作っているもの（入力候補など）。画面の返事とは別に、1 つだけ
   const asideRef = useRef(null)
+  // フックの外で動かしているもの（decide など）。track で登録する
+  const trackedRef = useRef(new Set())
   // 先に読み込んである出だし（prewarm）
   const warmRef = useRef(null)
   const genConfigRef = useRef({})
@@ -201,7 +203,11 @@ export function useLlamaRnLLM({
           console.warn('[llama.rn] release failed:', e?.message ?? e)
         })
       // 生成の途中で解放すると、使っている最中のモデルを消してしまう。先に止める。
-      const inFlight = [generationRef.current, asideRef.current].filter(Boolean)
+      const inFlight = [
+        generationRef.current,
+        asideRef.current,
+        ...trackedRef.current,
+      ].filter(Boolean)
       if (inFlight.length) {
         Promise.resolve()
           .then(() => ctx.stopCompletion())
@@ -334,6 +340,14 @@ export function useLlamaRnLLM({
   )
   // decide() など、フックが包んでいない API を直接使うため
   const getContext = useCallback(() => ctxRef.current, [])
+  // getContext で直接動かすものは、これで包む。終わるまでモデルの解放を待つ
+  // （使っている最中に解放すると、アプリごと落ちる）
+  const track = useCallback((promise) => {
+    const set = trackedRef.current
+    const done = Promise.resolve(promise).finally(() => set.delete(done))
+    set.add(done)
+    return done
+  }, [])
 
   // 画面の返事（response や lastStats）を変えずに、裏で 1 回作る。generate を呼ぶと止まる。
   // 止められたときや作れなかったときは null を返す
@@ -426,6 +440,7 @@ export function useLlamaRnLLM({
     getGeneratedTokenCount,
     getPromptTokenCount,
     getContext,
+    track,
     generateAside,
   }
 }

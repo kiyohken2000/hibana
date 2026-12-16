@@ -57,7 +57,7 @@ export default function Models() {
         stickySectionHeadersEnabled={false}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text style={styles.title}>{t('screens.models.title')}</Text>
+            <Text style={styles.title} maxFontSizeMultiplier={1.5}>{t('screens.models.title')}</Text>
             <Text style={styles.summary}>
               {t('models.summary', {
                 count: downloadedCount,

@@ -56,7 +56,7 @@ export default function Try() {
         {/* 見出しと説明の右に、にもにゃんを上に寄せて出す */}
         <View style={styles.header}>
           <View style={styles.headerText}>
-            <Text style={styles.title}>{t('screens.try.title')}</Text>
+            <Text style={styles.title} maxFontSizeMultiplier={1.5}>{t('screens.try.title')}</Text>
             <Text style={styles.lead}>{t('try.lead')}</Text>
           </View>
           <Mascot mood="hello" size={120} />

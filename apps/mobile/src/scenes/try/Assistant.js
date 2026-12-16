@@ -16,6 +16,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native'
 import { useHeaderHeight } from '@react-navigation/elements'
 import { useTranslation } from 'react-i18next'
@@ -304,6 +305,7 @@ function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
 
 // 使うモデルの一覧。足りないものはまとめて落とせる
 function RolePanel({ roles, t, open, onToggle }) {
+  const { height } = useWindowDimensions()
   const missing = ROLE_KEYS.filter(
     (k) =>
       !roles[k].downloaded &&
@@ -336,10 +338,10 @@ function RolePanel({ roles, t, open, onToggle }) {
         onPress={onToggle}
         style={styles.panelHeader}
       >
-        <Text style={styles.panelTitle}>
+        <Text style={styles.panelTitle} maxFontSizeMultiplier={2}>
           <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={14} /> {t('assistant.models')}
         </Text>
-        <Text style={styles.panelState}>
+        <Text style={styles.panelState} maxFontSizeMultiplier={1.5}>
           {downloading
             ? t('assistant.downloadingPct', { pct: Math.round(progress * 100) })
             : missing.length === 0
@@ -352,7 +354,7 @@ function RolePanel({ roles, t, open, onToggle }) {
           <View style={styles.track}>
             <View style={[styles.fill, { width: `${progress * 100}%` }]} />
           </View>
-          <Text style={styles.progressText}>
+          <Text style={styles.progressText} maxFontSizeMultiplier={1.5}>
             {t('assistant.downloading', {
               names: active.map((k) => roles[k].model.displayName).join('、'),
               done: fmtBytes(doneBytes),
@@ -362,7 +364,8 @@ function RolePanel({ roles, t, open, onToggle }) {
         </View>
       )}
       {open && (
-        <>
+        // 小さい画面や大きい文字でも、会話と入力欄の場所を残す
+        <ScrollView style={{ maxHeight: height * 0.62 }} nestedScrollEnabled>
           {ROLE_KEYS.map((k) => (
             <ModelPicker
               key={k}
@@ -400,7 +403,7 @@ function RolePanel({ roles, t, open, onToggle }) {
               </Text>
             </Pressable>
           )}
-        </>
+        </ScrollView>
       )}
     </View>
   )
@@ -435,6 +438,15 @@ export default function Assistant() {
   const lastExchangeRef = useRef(null)
   const stoppedRef = useRef(false)
   const listRef = useRef(null)
+  // 答えのあとにボタンの行や次の候補が足されると、下が隠れる。描き終わってからもう一度いちばん下へ
+  useEffect(() => {
+    if (busy) return undefined
+    const id = setTimeout(
+      () => listRef.current?.scrollToEnd({ animated: true }),
+      200,
+    )
+    return () => clearTimeout(id)
+  }, [busy, suggestions.length])
   // 読み上げた声（メッセージの id ごと）。もう一度聞くために取っておく
   const spokenAudioRef = useRef({})
   const messagesRef = useRef([])
@@ -1259,6 +1271,7 @@ export default function Assistant() {
           </Pressable>
           <TextInput
             testID="assistant-input"
+            maxFontSizeMultiplier={1.6}
             value={input}
             onChangeText={setInput}
             placeholder={
@@ -1316,7 +1329,7 @@ const styles = themed((colors) => StyleSheet.create({
     paddingHorizontal: 16,
   },
   panelTitle: { fontSize: 17, color: colors.black },
-  panelState: { fontSize: 15, color: colors.grayPrimary },
+  panelState: { flexShrink: 1, textAlign: 'right', fontSize: 15, color: colors.grayPrimary },
   downloadAll: {
     margin: 16,
     marginTop: 10,

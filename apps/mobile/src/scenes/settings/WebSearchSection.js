@@ -57,7 +57,7 @@ export default function WebSearchSection() {
                 onPress={() => pick(id)}
                 style={[styles.option, on && styles.optionOn]}
               >
-                <Text style={[styles.optionText, on && styles.optionTextOn]}>
+                <Text maxFontSizeMultiplier={1.6} style={[styles.optionText, on && styles.optionTextOn]}>
                   {saved[id] ? '✓ ' : ''}
                   {SEARCH_PROVIDERS[id].label}
                 </Text>
@@ -137,7 +137,7 @@ const styles = themed((colors) => StyleSheet.create({
   },
   option: { flex: 1, paddingVertical: 8, borderRadius: 16, alignItems: 'center' },
   optionOn: { backgroundColor: colors.segmentOn },
-  optionText: { fontSize: 14, color: colors.grayPrimary },
+  optionText: { textAlign: 'center', fontSize: 14, color: colors.grayPrimary },
   optionTextOn: { color: colors.black, fontWeight: '600' },
   link: { fontSize: 14, color: colors.purple, marginHorizontal: 4 },
   input: {

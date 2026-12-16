@@ -6,8 +6,9 @@ import { colors, themed } from '../../theme'
 
 export default function AiNotice({ style }) {
   const { t } = useTranslation()
+  // 会話の上に固定で出す画面もあるので、文字を大きくしても場所を取りすぎないようにする
   return (
-    <Text testID="ai-notice" style={[styles.text, style]}>
+    <Text maxFontSizeMultiplier={1.5} testID="ai-notice" style={[styles.text, style]}>
       {t('common.aiNotice')}
     </Text>
   )

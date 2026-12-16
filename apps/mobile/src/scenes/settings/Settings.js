@@ -19,7 +19,7 @@ export default function Settings() {
   return (
     <ScreenTemplate>
       <KeyboardAwareScrollView bottomOffset={16} contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>{t('screens.settings.title')}</Text>
+        <Text style={styles.title} maxFontSizeMultiplier={1.5}>{t('screens.settings.title')}</Text>
         <DeviceSection />
         <LocationSection />
         <WebSearchSection />

@@ -20,7 +20,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import * as Device from 'expo-device'
 import ScreenTemplate from '../../components/ScreenTemplate'
-import { fontSize, themed } from '../../theme'
+import { colors, fontSize, themed } from '../../theme'
 import { listResults } from '../../bench/history'
 import { LANDING_PAGE_URL } from '../../utils/links'
 
@@ -69,7 +69,7 @@ function Segment({ value, onChange, t }) {
             onPress={() => !on && onChange(k)}
             style={[styles.option, on && styles.optionOn]}
           >
-            <Text style={[styles.optionText, on && styles.optionTextOn]}>{t(`compare.kinds.${k}`)}</Text>
+            <Text maxFontSizeMultiplier={1.6} style={[styles.optionText, on && styles.optionTextOn]}>{t(`compare.kinds.${k}`)}</Text>
           </Pressable>
         )
       })}
@@ -177,16 +177,16 @@ function RankRow({ row, index, kind, t, onModel, onDevice }) {
   return (
     <View style={[styles.rankCard, index > 0 && styles.divider, mineRow && styles.rankMine]} testID="compare-row">
       <View style={styles.rankTop}>
-        <Text style={styles.rankNo}>{index + 1}</Text>
+        <Text style={styles.rankNo} maxFontSizeMultiplier={1.4}>{index + 1}</Text>
         <View style={styles.flex}>
           <Pressable onPress={() => onModel(row.modelId)} hitSlop={4}>
-            <Text style={styles.rankModel} numberOfLines={1}>
+            <Text style={styles.rankModel} numberOfLines={2}>
               {row.modelName ?? row.modelId}
               <Text style={styles.rankQuant}> {row.quant ?? ''}</Text>
             </Text>
           </Pressable>
           <Pressable onPress={() => onDevice(row.deviceId)} hitSlop={4} style={styles.deviceLine}>
-            <Text style={styles.rankDevice} numberOfLines={1}>
+            <Text style={styles.rankDevice} numberOfLines={2}>
               {row.device ?? row.deviceId}
               {row.ramBytes ? ` · ${fmtBytes(row.ramBytes)}` : ''}
             </Text>
@@ -195,8 +195,8 @@ function RankRow({ row, index, kind, t, onModel, onDevice }) {
           </Pressable>
         </View>
         <View style={styles.rankMain}>
-          <Text style={styles.rankValue}>{fmtRate(row[main.key])}</Text>
-          <Text style={styles.rankUnit}>{main.unit ?? t(main.unitKey)}</Text>
+          <Text style={styles.rankValue} maxFontSizeMultiplier={1.4}>{fmtRate(row[main.key])}</Text>
+          <Text style={styles.rankUnit} maxFontSizeMultiplier={1.4}>{main.unit ?? t(main.unitKey)}</Text>
         </View>
       </View>
       <View style={styles.subs}>
@@ -287,7 +287,7 @@ export default function Compare() {
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} />}
       >
-        <Text style={styles.title}>{t('screens.compare.title')}</Text>
+        <Text style={styles.title} maxFontSizeMultiplier={1.5}>{t('screens.compare.title')}</Text>
         <Text style={styles.lead}>{t('compare.lead')}</Text>
 
         <Segment
@@ -394,7 +394,7 @@ const styles = themed((colors) => StyleSheet.create({
   segment: { flexDirection: 'row', backgroundColor: colors.grayFifth, borderRadius: 18, padding: 2 },
   option: { flex: 1, paddingVertical: 8, borderRadius: 16, alignItems: 'center' },
   optionOn: { backgroundColor: colors.segmentOn },
-  optionText: { fontSize: 14, color: colors.grayPrimary },
+  optionText: { textAlign: 'center', fontSize: 14, color: colors.grayPrimary },
   optionTextOn: { color: colors.black, fontWeight: '600' },
 
   mineCard: { borderRadius: 22, backgroundColor: colors.lightGrayPurple, padding: 16, gap: 10 },

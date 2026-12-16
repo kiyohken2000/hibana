@@ -117,7 +117,7 @@ export default function Measure() {
     <ScreenTemplate>
       {running && <KeepAwake />}
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>{t('screens.measure.title')}</Text>
+        <Text style={styles.title} maxFontSizeMultiplier={1.5}>{t('screens.measure.title')}</Text>
         <Text style={styles.lead}>{t('measure.lead')}</Text>
         {!!DEVICE_LINE && (
           <Text style={styles.device} selectable>

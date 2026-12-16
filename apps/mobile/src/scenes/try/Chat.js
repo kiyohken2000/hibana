@@ -513,6 +513,7 @@ export default function Chat() {
           )}
           <TextInput
             testID="chat-input"
+            maxFontSizeMultiplier={1.6}
             style={styles.input}
             value={input}
             onChangeText={setInput}

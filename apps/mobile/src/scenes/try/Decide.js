@@ -106,7 +106,7 @@ export default function Decide() {
       return
     }
     if (isZeroShot && !preparedRef.current) {
-      preparedRef.current = prepareZeroShot(llm.getContext()).catch((e) => {
+      preparedRef.current = llm.track(prepareZeroShot(llm.getContext())).catch((e) => {
         console.warn('[decide] parallel.enable failed:', e?.message ?? e)
       })
     }
@@ -146,15 +146,22 @@ export default function Decide() {
     const startedAt = Date.now()
     let total = 0
     for (let i = 0; i < out.length; i += 1) {
+      // 画面を離れたりモデルを替えたりしたら、残りはやめる
+      if (llm.getContext() !== ctx) {
+        setRunning(false)
+        return
+      }
       const t0 = Date.now()
       try {
         if (isZeroShot) {
-          out[i].answer = await zeroShotAnswer(ctx, out[i].text, next)
+          out[i].answer = await llm.track(zeroShotAnswer(ctx, out[i].text, next))
         } else {
-          const res = await ctx.decide(
-            out[i].uri
-              ? { state: null, questions, files: [toNativePath(out[i].uri)] }
-              : { state: out[i].text, questions },
+          const res = await llm.track(
+            ctx.decide(
+              out[i].uri
+                ? { state: null, questions, files: [toNativePath(out[i].uri)] }
+                : { state: out[i].text, questions },
+            ),
           )
           out[i].answer = res?.answers?.q
         }
@@ -492,7 +499,7 @@ const styles = themed((colors) => StyleSheet.create({
   itemBody: { flex: 1 },
   itemMeta: { fontSize: 11, color: colors.grayPrimary, marginBottom: 2 },
   itemText: { fontSize: 14, color: colors.black },
-  resultRight: { alignItems: 'flex-end', flexShrink: 0, maxWidth: '45%' },
+  resultRight: { alignItems: 'flex-end', flexShrink: 0, maxWidth: '45%', marginLeft: 'auto' },
   answer: { fontSize: 14, fontWeight: '700', color: colors.accentText, textAlign: 'right' },
   ms: { fontSize: 11, color: colors.grayPrimary },
 }))

@@ -22,7 +22,7 @@ export default function AppearanceSection() {
                 onPress={() => !on && setValue(a)}
                 style={[styles.option, on && styles.optionOn]}
               >
-                <Text style={[styles.optionText, on && styles.optionTextOn]}>
+                <Text maxFontSizeMultiplier={1.6} style={[styles.optionText, on && styles.optionTextOn]}>
                   {t(`settings.appearance.${a}`)}
                 </Text>
               </Pressable>
@@ -47,7 +47,7 @@ const styles = themed((colors) => StyleSheet.create({
   },
   option: { flex: 1, paddingVertical: 8, borderRadius: 16, alignItems: 'center' },
   optionOn: { backgroundColor: colors.segmentOn },
-  optionText: { fontSize: 14, color: colors.grayPrimary },
+  optionText: { textAlign: 'center', fontSize: 14, color: colors.grayPrimary },
   optionTextOn: { color: colors.black, fontWeight: '600' },
   hint: { fontSize: 13, color: colors.grayPrimary, marginHorizontal: 4 },
 }))
