@@ -12,10 +12,12 @@ import {
   startDownload,
 } from '../../ai/modelManager'
 
-function ActionButton({ label, onPress, kind = 'primary', testID }) {
+function ActionButton({ label, name, onPress, kind = 'primary', testID }) {
   return (
     <Pressable
       testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${name}`}
       onPress={onPress}
       hitSlop={6}
       style={({ pressed }) => [
@@ -79,6 +81,7 @@ export default function ModelRow({ model, status, selected, onSelect }) {
       <ActionButton
         testID={`pause-${model.id}`}
         label={t('models.pause')}
+        name={model.displayName}
         kind="secondary"
         onPress={() => pauseDownload(model)}
       />
@@ -88,6 +91,7 @@ export default function ModelRow({ model, status, selected, onSelect }) {
       <ActionButton
         testID={`delete-${model.id}`}
         label={t('models.delete')}
+        name={model.displayName}
         kind="danger"
         onPress={confirmDelete}
       />
@@ -97,6 +101,7 @@ export default function ModelRow({ model, status, selected, onSelect }) {
       <ActionButton
         testID={`download-${model.id}`}
         label={state === 'partial' ? t('models.resume') : t('models.download')}
+        name={model.displayName}
         onPress={download}
       />
     )
@@ -110,6 +115,17 @@ export default function ModelRow({ model, status, selected, onSelect }) {
   return (
     <Pressable
       testID={`model-${model.id}`}
+      // 選べる行はまとめて 1 つのボタンとして読み上げる（中の「削除」は操作として出す）。
+      // 選べない行はまとめない。まとめると、中の「ダウンロード」に読み上げで届かない
+      accessible={!!selectable}
+      accessibilityRole={selectable ? 'button' : undefined}
+      accessibilityState={selectable ? { selected: !!selected } : undefined}
+      accessibilityActions={
+        selectable ? [{ name: 'delete', label: t('models.delete') }] : undefined
+      }
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === 'delete') confirmDelete()
+      }}
       disabled={!selectable}
       onPress={() => onSelect?.(model)}
       style={({ pressed }) => [

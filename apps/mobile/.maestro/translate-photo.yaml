@@ -34,13 +34,14 @@ appId: net.votepurchase.hibana
     commands:
       - tapOn:
           id: gate-download
+# 訳し始めると、訳文が見える位置まで自動で送る。読み取りの結果は、訳し終えてから上に戻って見る
 - extendedWaitUntil:
     visible:
-      id: translate-read-done
-    timeout: 180000
-- takeScreenshot: photo-${SAMPLE}-1-read
-- scrollUntilVisible:
-    element:
       id: translate-copy
     timeout: 180000
-- takeScreenshot: photo-${SAMPLE}-2-translated
+- takeScreenshot: photo-${SAMPLE}-1-translated
+- scrollUntilVisible:
+    element:
+      id: translate-read-done
+    direction: UP
+- takeScreenshot: photo-${SAMPLE}-2-read

@@ -59,6 +59,7 @@ export default function ReportButton({
         testID={testID}
         onPress={show}
         hitSlop={8}
+        accessibilityRole="button"
         accessibilityLabel={t('report.button')}
         style={[styles.flag, style]}
       >

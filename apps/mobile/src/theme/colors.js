@@ -6,7 +6,7 @@
 //   black: 文字 / white: 色の付いたボタンの上の文字やアイコン（ダークでも白）
 //   surface: 画面やカードの地 / background: 画面の地（surface と同じかやや暗い）
 //   darkPurple: 主ボタンの地 / accentText: 強調の文字やアイコン（リンク、選んだもの）
-//   grayPrimary: 薄い文字 / graySixth: 薄い地（チップ、見出しの帯）/ grayFifth、grayFourth: 線
+//   grayPrimary: 薄い文字（これより薄い灰色は読みにくいので文字に使わない）/ graySixth: 薄い地（チップ、見出しの帯）/ grayFifth、grayFourth: 線
 const light = {
   darkPurple: '#231d54',
   purple: '#8100ff',
@@ -33,6 +33,14 @@ const light = {
   background: '#ffffff',
   accentText: '#231d54',
   success: '#2e7d32',
+  // Apple 風の画面（いまは「訳す」）。地の上に、白いまとまりを並べる
+  iosGround: '#f2f2f7',
+  iosCell: '#ffffff',
+  iosFill: 'rgba(120,120,128,0.12)',
+  iosSeparator: 'rgba(60,60,67,0.29)',
+  iosLabel2: 'rgba(60,60,67,0.73)',
+  iosBlue: '#007aff',
+  iosRed: '#ff3b30',
 }
 
 const dark = {
@@ -61,6 +69,14 @@ const dark = {
   background: '#000000',
   accentText: '#b9aff5',
   success: '#66bb6a',
+  // Apple 風の画面（いまは「訳す」）。地の上に、白いまとまりを並べる
+  iosGround: '#000000',
+  iosCell: '#1c1c1e',
+  iosFill: 'rgba(120,120,128,0.24)',
+  iosSeparator: 'rgba(84,84,88,0.65)',
+  iosLabel2: 'rgba(235,235,245,0.6)',
+  iosBlue: '#0a84ff',
+  iosRed: '#ff453a',
 }
 
 export const palettes = { light, dark }

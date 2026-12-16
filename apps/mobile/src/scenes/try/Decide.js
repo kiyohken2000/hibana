@@ -343,7 +343,7 @@ export default function Decide() {
               value={question}
               onChangeText={setQuestion}
               placeholder={usesImages ? t('decide.questionImageHint') : t('decide.questionTextHint')}
-              placeholderTextColor={colors.grayThird}
+              placeholderTextColor={colors.grayPrimary}
             />
             <View style={styles.modes}>
               {['yesno', 'choice'].map((m) => (
@@ -364,7 +364,7 @@ export default function Decide() {
                 value={optionsText}
                 onChangeText={setOptionsText}
                 placeholder={t('decide.optionsHint')}
-                placeholderTextColor={colors.grayThird}
+                placeholderTextColor={colors.grayPrimary}
               />
             )}
             <Text style={styles.label}>{usesImages ? t('decide.images') : t('decide.texts')}</Text>
@@ -384,7 +384,7 @@ export default function Decide() {
                 value={textItems}
                 onChangeText={setTextItems}
                 placeholder={t('decide.textsHint')}
-                placeholderTextColor={colors.grayThird}
+                placeholderTextColor={colors.grayPrimary}
                 multiline
               />
             )}

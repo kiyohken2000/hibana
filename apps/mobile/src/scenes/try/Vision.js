@@ -319,7 +319,7 @@ export default function Vision() {
             value={question}
             onChangeText={setQuestion}
             placeholder={t('vision.placeholder')}
-            placeholderTextColor={colors.grayThird}
+            placeholderTextColor={colors.grayPrimary}
             onSubmitEditing={() => ask()}
             returnKeyType="send"
           />

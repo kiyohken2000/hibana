@@ -93,7 +93,7 @@ export default function WebSearchSection() {
               value={key}
               onChangeText={setKey}
               placeholder={t('settings.webSearch.placeholder', { name })}
-              placeholderTextColor={colors.grayThird}
+              placeholderTextColor={colors.grayPrimary}
               autoCapitalize="none"
               autoCorrect={false}
               secureTextEntry

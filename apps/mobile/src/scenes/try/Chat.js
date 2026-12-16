@@ -517,7 +517,7 @@ export default function Chat() {
             value={input}
             onChangeText={setInput}
             placeholder={t('chat.placeholder')}
-            placeholderTextColor={colors.grayThird}
+            placeholderTextColor={colors.grayPrimary}
             multiline
           />
           {llm.isGenerating ? (

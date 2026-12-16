@@ -1,20 +1,29 @@
 // 「訳す」: 2 欄の翻訳。翻訳専用の小さいモデルと、ふつうのテキスト生成モデルを選べる。
 // 写真の文字も訳せる。選んだモデル（既定は PP-OCRv6）で読んで原文の欄に入れ、そのまま訳す（読み違いは欄で直せる）。
 // 下に各国のニュース（RSS の見出しと要約）を並べ、押すとすぐに訳す。
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import {
   ActivityIndicator,
   Image,
+  Keyboard,
   Linking,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useTranslation } from 'react-i18next'
-import { useIsFocused } from '@react-navigation/native'
+import { useIsFocused, useNavigation } from '@react-navigation/native'
+import { Ionicons } from '@expo/vector-icons'
 import { useKeepAwake } from 'expo-keep-awake'
 import { Asset } from 'expo-asset'
 import * as ImagePicker from 'expo-image-picker'
@@ -75,6 +84,11 @@ const PHOTO_SAMPLES = [
   { key: 'ja', image: require('../../../assets/samples/notice-ja.jpg') },
 ]
 
+// 言語のボタンは見た目 36pt。上下に 4pt ずつ広げて、押せる範囲を 44pt にする
+const CHIP_SLOP = { top: 4, bottom: 4 }
+
+const PHOTO_ICONS = { camera: 'camera', library: 'images' }
+
 const timeAgo = (time, t) => {
   if (!time) return ''
   const min = Math.max(0, Math.round((Date.now() - time) / 60000))
@@ -84,23 +98,25 @@ const timeAgo = (time, t) => {
   return t('translate.daysAgo', { count: Math.round(h / 24) })
 }
 
-function NewsRow({ item, selected, onPress, t }) {
+function NewsRow({ item, selected, onPress, large, first, t }) {
   return (
     <Pressable
       testID={`news-${item.feedId ?? item.id}`}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
       onPress={onPress}
       style={({ pressed }) => [
         styles.news,
-        selected && styles.newsOn,
-        pressed && styles.pressed,
+        (selected || pressed) && styles.newsOn,
       ]}
     >
+      {!first && <View style={styles.newsLine} />}
       <Text style={styles.newsMeta}>
         {item.flag} {t(`translate.lang.${item.lang}`)}
         {item.source ? ` · ${item.source}` : ''}
         {item.time ? ` · ${timeAgo(item.time, t)}` : ''}
       </Text>
-      <Text style={styles.newsTitle} numberOfLines={2}>
+      <Text style={styles.newsTitle} numberOfLines={large ? undefined : 2}>
         {item.title}
       </Text>
     </Pressable>
@@ -110,6 +126,18 @@ function NewsRow({ item, selected, onPress, t }) {
 export default function Translate() {
   useKeepAwake()
   const { t, i18n } = useTranslation()
+  // この画面だけ、ヘッダーも Apple 風の地の色と青にする
+  const navigation = useNavigation()
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerTintColor: colors.iosBlue,
+      headerStyle: {
+        backgroundColor: colors.iosGround,
+        elevation: 0,
+        shadowOpacity: 0,
+      },
+    })
+  }, [navigation])
   const { models, model, select, status, downloaded } = useGenreModel(
     ['translate', 'text'],
     'hy-mt3-1.8b-q4km',
@@ -136,6 +164,16 @@ export default function Translate() {
   const news = useNews()
   const scrollRef = useRef(null)
   const newsYRef = useRef(0)
+  // 訳し始めたら訳文が見える位置まで送る。原文の欄の高さがあとから変わっても合わせ、指で動かしたらやめる
+  const actionsYRef = useRef(0)
+  const followRef = useRef(false)
+  const showOutput = () =>
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, actionsYRef.current - 8),
+      animated: true,
+    })
+  // 文字を大きくしているときは、横に並べたものを縦に積む
+  const large = useWindowDimensions().fontScale > 1.4
   const [source, setSource] = useState('')
   const [target, setTarget] = useState(null)
   const [output, setOutput] = useState('')
@@ -170,6 +208,9 @@ export default function Translate() {
     lastInputRef.current = input
     setCharsPerSec(null)
     const startedAt = Date.now()
+    Keyboard.dismiss()
+    followRef.current = true
+    showOutput()
     try {
       const reply = stripThinking(
         await llm.generate([
@@ -181,6 +222,8 @@ export default function Translate() {
       if (sec > 0) setCharsPerSec(reply.length / sec)
     } catch (e) {
       setOutput(`⚠️ ${e?.message ?? e}`)
+    } finally {
+      followRef.current = false
     }
   }
 
@@ -308,33 +351,56 @@ export default function Translate() {
   )
 
   return (
-    <ScreenTemplate edges={['right', 'left']}>
-      <ModelPicker
-        models={models}
-        model={model}
-        onSelect={select}
-        status={status}
-      />
-      {!paused && <ModelGate model={model} status={status} llm={llm} />}
+    <ScreenTemplate edges={['right', 'left']} style={styles.ground}>
       <KeyboardAwareScrollView
         bottomOffset={16}
         ref={scrollRef}
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
+        onScrollBeginDrag={() => {
+          followRef.current = false
+        }}
       >
-        <View style={styles.photoButtons}>
+        <View style={styles.group}>
+          <ModelPicker
+            row
+            models={models}
+            model={model}
+            onSelect={select}
+            status={status}
+          />
+          <View style={styles.line} />
+          <ModelPicker
+            row
+            testID="reader-picker"
+            label={t('translate.reader')}
+            models={reader.models}
+            model={reader.model}
+            onSelect={reader.select}
+            status={reader.status}
+          />
+        </View>
+        {!paused && <ModelGate ios model={model} status={status} llm={llm} />}
+        <View style={[styles.photoButtons, large && styles.stack]}>
           {['camera', 'library'].map((from) => (
             <Pressable
               key={from}
               testID={`translate-${from}`}
+              accessibilityRole="button"
               onPress={() => choosePhoto(from)}
               disabled={photoLocked}
               style={({ pressed }) => [
                 styles.photoButton,
+                large && styles.stacked,
                 photoLocked && styles.disabled,
                 pressed && styles.pressed,
               ]}
             >
+              <Ionicons
+                name={PHOTO_ICONS[from]}
+                size={24}
+                color={colors.iosBlue}
+              />
               <Text style={styles.photoButtonText}>
                 {t(`translate.${from}`)}
               </Text>
@@ -343,6 +409,7 @@ export default function Translate() {
           {/* ニュースは下のほうにあって気づきにくいので、上から飛べるようにする */}
           <Pressable
             testID="translate-news"
+            accessibilityRole="button"
             onPress={() =>
               scrollRef.current?.scrollTo({
                 y: newsYRef.current,
@@ -351,33 +418,30 @@ export default function Translate() {
             }
             style={({ pressed }) => [
               styles.photoButton,
+              large && styles.stacked,
               pressed && styles.pressed,
             ]}
           >
+            <Ionicons name="newspaper" size={24} color={colors.iosBlue} />
             <Text style={styles.photoButtonText}>
               {t('translate.newsButton')}
             </Text>
           </Pressable>
         </View>
-        <ModelPicker
-          testID="reader-picker"
-          label={t('translate.reader')}
-          models={reader.models}
-          model={reader.model}
-          onSelect={reader.select}
-          status={reader.status}
-          style={styles.reader}
-        />
         {photo ? (
           <View>
             <Image
               testID="translate-photo"
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel={t('translate.photo')}
               source={photo.display}
               style={styles.photo}
               resizeMode="contain"
             />
             <Pressable
               testID="translate-photo-remove"
+              accessibilityRole="button"
               onPress={() => {
                 setPhoto(null)
                 setRead(null)
@@ -390,8 +454,8 @@ export default function Translate() {
           </View>
         ) : (
           <View style={styles.sampleBox}>
-            <Text style={styles.readNote}>{t('translate.samples')}</Text>
-            <View style={styles.samples}>
+            <Text style={styles.groupTitle}>{t('translate.samples')}</Text>
+            <View style={[styles.samples, large && styles.stack]}>
               {PHOTO_SAMPLES.map((s) => (
                 <Pressable
                   key={s.key}
@@ -401,6 +465,7 @@ export default function Translate() {
                   disabled={photoLocked}
                   style={({ pressed }) => [
                     styles.sample,
+                    large && styles.stacked,
                     photoLocked && styles.disabled,
                     pressed && styles.pressed,
                   ]}
@@ -410,7 +475,10 @@ export default function Translate() {
                     style={styles.sampleImage}
                     resizeMode="cover"
                   />
-                  <Text style={styles.sampleText} numberOfLines={1}>
+                  <Text
+                    style={styles.sampleText}
+                    numberOfLines={large ? undefined : 1}
+                  >
                     {t(`translate.sample.${s.key}`)}
                   </Text>
                 </Pressable>
@@ -421,12 +489,12 @@ export default function Translate() {
         {!!photo && !!reader.model && !reader.downloaded && (
           <View style={styles.ocrGate}>
             <Text style={styles.newsMeta}>{t('translate.ocrNeeded')}</Text>
-            <ModelGate model={reader.model} status={reader.status} />
+            <ModelGate ios model={reader.model} status={reader.status} />
           </View>
         )}
         {!!job && (
           <View style={styles.readRow}>
-            <ActivityIndicator size="small" color={colors.purple} />
+            <ActivityIndicator size="small" color={colors.iosLabel2} />
             <Text style={[styles.readNote, styles.flex]}>
               {reading.loading
                 ? t('gate.loading', { name: job.model.displayName })
@@ -434,6 +502,7 @@ export default function Translate() {
             </Text>
             <Pressable
               testID="translate-read-cancel"
+              accessibilityRole="button"
               onPress={() => setJob(null)}
               hitSlop={8}
             >
@@ -456,7 +525,8 @@ export default function Translate() {
             setPending(false) // 直している途中で勝手に訳さない
           }}
           placeholder={t('translate.placeholder')}
-          placeholderTextColor={colors.grayThird}
+          placeholderTextColor={colors.iosLabel2}
+          accessibilityLabel={t('translate.placeholder')}
           multiline
         />
         {read?.lines > 0 && (
@@ -473,20 +543,29 @@ export default function Translate() {
         )}
         {!!article?.link && (
           <Pressable
+            accessibilityRole="link"
             onPress={() => Linking.openURL(article.link).catch(() => {})}
             hitSlop={6}
           >
-            <Text style={styles.link} numberOfLines={1}>
+            <Text style={styles.link} numberOfLines={large ? undefined : 1}>
               {t('translate.openOriginal', { source: article.source })}
             </Text>
           </Pressable>
         )}
         <View style={styles.targets}>
-          <Text style={styles.arrow}>→</Text>
+          <Text style={styles.arrow} aria-hidden>
+            →
+          </Text>
           {TARGETS.map((x) => (
             <Pressable
               key={x.code}
               testID={`target-${x.code}`}
+              accessibilityRole="button"
+              accessibilityLabel={t('translate.targetLabel', {
+                lang: t(`translate.lang.${x.code}`),
+              })}
+              accessibilityState={{ selected: effectiveTarget === x.code }}
+              hitSlop={CHIP_SLOP}
               onPress={() => {
                 const off = x.code === target
                 setTarget(off ? null : x.code)
@@ -505,9 +584,17 @@ export default function Translate() {
             </Pressable>
           ))}
         </View>
-        <View style={styles.actions}>
+        <View
+          style={styles.actions}
+          onLayout={(e) => {
+            actionsYRef.current = e.nativeEvent.layout.y
+            if (followRef.current) showOutput()
+          }}
+        >
           {translating ? (
             <Pressable
+              testID="translate-stop"
+              accessibilityRole="button"
               onPress={llm.interrupt}
               style={[styles.button, styles.stop]}
             >
@@ -516,12 +603,12 @@ export default function Translate() {
           ) : (
             <Pressable
               testID="translate-run"
+              accessibilityRole="button"
               onPress={() => run()}
               disabled={!llm.isReady || !!job || !source.trim()}
               style={[
                 styles.button,
-                (!llm.isReady || !!job || !source.trim()) &&
-                  styles.disabled,
+                (!llm.isReady || !!job || !source.trim()) && styles.disabled,
               ]}
             >
               <Text style={styles.buttonText}>{t('translate.run')}</Text>
@@ -535,7 +622,7 @@ export default function Translate() {
           ) : translating && !shown ? (
             <ActivityIndicator
               testID="translate-thinking"
-              color={colors.purple}
+              color={colors.iosLabel2}
               style={styles.thinking}
             />
           ) : (
@@ -574,9 +661,14 @@ export default function Translate() {
         >
           <Text style={styles.sectionTitle}>{t('translate.news')}</Text>
           {news.loading ? (
-            <ActivityIndicator size="small" color={colors.purple} />
+            <ActivityIndicator size="small" color={colors.iosLabel2} />
           ) : (
-            <Pressable testID="news-refresh" onPress={news.refresh} hitSlop={8}>
+            <Pressable
+              testID="news-refresh"
+              accessibilityRole="button"
+              onPress={news.refresh}
+              hitSlop={8}
+            >
               <Text style={styles.link}>{t('translate.refresh')}</Text>
             </Pressable>
           )}
@@ -593,6 +685,9 @@ export default function Translate() {
             {[null, ...langs].map((code) => (
               <Pressable
                 key={code ?? 'all'}
+                accessibilityRole="button"
+                accessibilityState={{ selected: langFilter === code }}
+                hitSlop={CHIP_SLOP}
                 onPress={() => setLangFilter(code)}
                 style={[styles.chip, langFilter === code && styles.chipOn]}
               >
@@ -608,17 +703,22 @@ export default function Translate() {
             ))}
           </View>
         )}
-        {listed.map((item) => (
-          <NewsRow
-            key={item.id}
-            item={item}
-            t={t}
-            selected={article?.id === item.id}
-            onPress={() => pickNews(item)}
-          />
-        ))}
+        <View style={styles.group}>
+          {listed.map((item, i) => (
+            <NewsRow
+              key={item.id}
+              item={item}
+              first={i === 0}
+              large={large}
+              t={t}
+              selected={article?.id === item.id}
+              onPress={() => pickNews(item)}
+            />
+          ))}
+        </View>
       </KeyboardAwareScrollView>
       <MetricsBar
+        ios
         loadMs={llm.loadMs}
         stats={llm.lastStats}
         rate={charsPerSec}
@@ -628,107 +728,169 @@ export default function Translate() {
   )
 }
 
-const styles = themed((colors) => StyleSheet.create({
-  photoButtons: { flexDirection: 'row', gap: 8 },
-  photoButton: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 11,
-    borderRadius: 12,
-    backgroundColor: colors.lightGrayPurple,
-  },
-  photoButtonText: { fontSize: 15, fontWeight: '600', color: colors.black },
-  photo: {
-    width: '100%',
-    height: 220,
-    borderRadius: 12,
-    backgroundColor: colors.graySixth,
-    marginBottom: 6,
-  },
-  sampleBox: { gap: 6 },
-  samples: { flexDirection: 'row', gap: 8 },
-  sample: {
-    flex: 1,
-    borderRadius: 12,
-    overflow: 'hidden',
-    backgroundColor: colors.graySixth,
-  },
-  sampleImage: { width: '100%', height: 84 },
-  sampleText: {
-    fontSize: 12,
-    color: colors.black,
-    textAlign: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 4,
-  },
-  reader: { marginHorizontal: 0, marginVertical: 0 },
-  flex: { flex: 1 },
-  ocrGate: { gap: 6 },
-  readRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  readNote: { flexShrink: 1, fontSize: 13, color: colors.grayPrimary },
-  thinking: { alignSelf: 'flex-start', marginVertical: 2 },
-  scroll: { padding: 12, gap: 10 },
-  pressed: { opacity: 0.6 },
-  link: { fontSize: 13, color: colors.bluePrimary },
-  newsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 14,
-  },
-  sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.black },
-  newsNote: { fontSize: 11, color: colors.grayThird, marginTop: -4 },
-  news: {
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: colors.graySixth,
-    borderWidth: 2,
-    borderColor: 'transparent',
-  },
-  newsOn: { borderColor: colors.purple },
-  newsMeta: { fontSize: 11, color: colors.grayPrimary, marginBottom: 3 },
-  newsTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: colors.black,
-    lineHeight: 20,
-  },
-  box: { borderRadius: 12, backgroundColor: colors.graySixth, padding: 12 },
-  input: { minHeight: 120, fontSize: 16, textAlignVertical: 'top' },
-  output: { minHeight: 120, backgroundColor: colors.lightGrayPurple },
-  outputText: { fontSize: 16, lineHeight: 23, color: colors.black },
-  outputActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    gap: 16,
-    marginTop: 8,
-  },
-  targets: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 6,
-  },
-  arrow: { fontSize: 16, color: colors.grayPrimary, marginRight: 2 },
-  chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 14,
-    backgroundColor: colors.graySixth,
-  },
-  chipOn: { backgroundColor: colors.darkPurple },
-  chipText: { fontSize: 13, color: colors.black },
-  chipTextOn: { color: colors.white },
-  actions: { flexDirection: 'row' },
-  button: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 11,
-    borderRadius: 12,
-    backgroundColor: colors.darkPurple,
-  },
-  stop: { backgroundColor: colors.pink },
-  disabled: { opacity: 0.35 },
-  buttonText: { color: colors.white, fontWeight: '600', fontSize: 15 },
-}))
+const styles = themed((colors) =>
+  StyleSheet.create({
+    ground: { backgroundColor: colors.iosGround },
+    scroll: {
+      paddingHorizontal: 16,
+      paddingTop: 8,
+      paddingBottom: 24,
+      gap: 14,
+    },
+    // 角丸のまとまり。中の行は線で区切る
+    group: {
+      borderRadius: 22,
+      backgroundColor: colors.iosCell,
+      overflow: 'hidden',
+    },
+    line: {
+      height: StyleSheet.hairlineWidth,
+      marginLeft: 16,
+      backgroundColor: colors.iosSeparator,
+    },
+    groupTitle: {
+      fontSize: 13,
+      color: colors.iosLabel2,
+      paddingHorizontal: 16,
+    },
+    photoButtons: { flexDirection: 'row', gap: 10 },
+    photoButton: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 4,
+      paddingVertical: 12,
+      borderRadius: 22,
+      backgroundColor: colors.iosCell,
+    },
+    photoButtonText: {
+      textAlign: 'center',
+      fontSize: 13,
+      fontWeight: '500',
+      color: colors.iosBlue,
+    },
+    // 縦に積むとき。flex: 1 のままだと高さがつぶれる
+    stack: { flexDirection: 'column' },
+    stacked: { flex: 0 },
+    photo: {
+      width: '100%',
+      height: 220,
+      borderRadius: 22,
+      backgroundColor: colors.iosCell,
+      marginBottom: 8,
+    },
+    sampleBox: { gap: 8 },
+    samples: { flexDirection: 'row', gap: 10 },
+    sample: {
+      flex: 1,
+      borderRadius: 16,
+      overflow: 'hidden',
+      backgroundColor: colors.iosCell,
+    },
+    sampleImage: { width: '100%', height: 84 },
+    sampleText: {
+      fontSize: 12,
+      color: colors.black,
+      textAlign: 'center',
+      paddingVertical: 8,
+      paddingHorizontal: 4,
+    },
+    flex: { flex: 1 },
+    ocrGate: { gap: 8 },
+    readRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingHorizontal: 16,
+    },
+    readNote: {
+      flexShrink: 1,
+      fontSize: 13,
+      lineHeight: 18,
+      color: colors.iosLabel2,
+    },
+    thinking: { alignSelf: 'flex-start', marginVertical: 2 },
+    pressed: { opacity: 0.5 },
+    link: { fontSize: 15, color: colors.iosBlue },
+    newsHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: 14,
+      paddingHorizontal: 4,
+    },
+    sectionTitle: { fontSize: 22, fontWeight: '700', color: colors.black },
+    newsNote: {
+      fontSize: 13,
+      lineHeight: 18,
+      color: colors.iosLabel2,
+      marginTop: -8,
+      paddingHorizontal: 4,
+    },
+    news: { paddingHorizontal: 16, paddingVertical: 12 },
+    newsLine: {
+      position: 'absolute',
+      top: 0,
+      left: 16,
+      right: 0,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: colors.iosSeparator,
+    },
+    newsOn: { backgroundColor: colors.iosFill },
+    newsMeta: { fontSize: 12, color: colors.iosLabel2, marginBottom: 3 },
+    newsTitle: {
+      fontSize: 17,
+      fontWeight: '600',
+      color: colors.black,
+      lineHeight: 22,
+    },
+    box: { borderRadius: 22, backgroundColor: colors.iosCell, padding: 16 },
+    input: {
+      minHeight: 120,
+      paddingTop: 16,
+      fontSize: 17,
+      color: colors.black,
+      textAlignVertical: 'top',
+    },
+    output: { minHeight: 120 },
+    outputText: { fontSize: 17, lineHeight: 24, color: colors.black },
+    outputActions: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      alignItems: 'center',
+      gap: 16,
+      marginTop: 8,
+    },
+    targets: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      columnGap: 8,
+      rowGap: 8,
+    },
+    arrow: { fontSize: 16, color: colors.iosLabel2, marginRight: 2 },
+    chip: {
+      minHeight: 36,
+      justifyContent: 'center',
+      paddingHorizontal: 14,
+      paddingVertical: 5,
+      borderRadius: 18,
+      backgroundColor: colors.iosFill,
+    },
+    chipOn: { backgroundColor: colors.iosBlue },
+    chipText: { fontSize: 15, color: colors.black },
+    chipTextOn: { color: colors.white, fontWeight: '600' },
+    actions: { flexDirection: 'row' },
+    button: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 50,
+      borderRadius: 25,
+      backgroundColor: colors.iosBlue,
+    },
+    stop: { backgroundColor: colors.iosRed },
+    disabled: { opacity: 0.35 },
+    buttonText: { color: colors.white, fontWeight: '600', fontSize: 17 },
+  }),
+)

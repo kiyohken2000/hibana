@@ -15,7 +15,8 @@ import { canRunOnDevice } from '../../ai/llama/models'
 import { pauseDownload, startDownload } from '../../ai/modelManager'
 
 // llm: useLlamaRnLLM の戻り値。使える状態なら何も出さない。
-export default function ModelGate({ model, status, llm }) {
+// ios: Apple 風の画面で使う配色
+export default function ModelGate({ model, status, llm, ios }) {
   const { t } = useTranslation()
   if (!model) {
     return <Text style={styles.text}>{t('picker.none')}</Text>
@@ -31,7 +32,7 @@ export default function ModelGate({ model, status, llm }) {
         : 0
     const fit = canRunOnDevice(model)
     return (
-      <View style={styles.box}>
+      <View style={[styles.box, ios && styles.iosBox]}>
         {downloading && <Mascot mood="work" size={72} style={styles.mascot} />}
         <Text style={styles.text}>
           {downloading
@@ -57,6 +58,7 @@ export default function ModelGate({ model, status, llm }) {
             <View
               style={[
                 styles.fill,
+                ios && styles.iosFill,
                 { width: `${Math.min(1, progress) * 100}%` },
               ]}
             />
@@ -67,7 +69,11 @@ export default function ModelGate({ model, status, llm }) {
           onPress={() =>
             downloading ? pauseDownload(model) : startDownload(model)
           }
-          style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.button,
+            ios && styles.iosFill,
+            pressed && styles.pressed,
+          ]}
         >
           <Text style={styles.buttonText}>
             {downloading
@@ -83,7 +89,7 @@ export default function ModelGate({ model, status, llm }) {
 
   if (llm?.error) {
     return (
-      <View style={[styles.box, styles.row]}>
+      <View style={[styles.box, ios && styles.iosBox, styles.row]}>
         <Mascot mood="error" size={56} />
         <Text style={[styles.warn, styles.flex]}>
           {t('gate.loadFailed', {
@@ -95,8 +101,8 @@ export default function ModelGate({ model, status, llm }) {
   }
   if (llm && !llm.isReady) {
     return (
-      <View style={[styles.box, styles.row]}>
-        <ActivityIndicator color={colors.purple} />
+      <View style={[styles.box, ios && styles.iosBox, styles.row]}>
+        <ActivityIndicator color={ios ? colors.iosLabel2 : colors.purple} />
         <Text style={[styles.text, styles.flex]}>
           {t('gate.loading', { name: model.displayName })}
         </Text>
@@ -115,6 +121,14 @@ const styles = themed((colors) => StyleSheet.create({
     backgroundColor: colors.lightGrayPurple,
     gap: 8,
   },
+  iosBox: {
+    marginHorizontal: 0,
+    marginBottom: 0,
+    padding: 16,
+    borderRadius: 22,
+    backgroundColor: colors.iosCell,
+  },
+  iosFill: { backgroundColor: colors.iosBlue },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   flex: { flex: 1 },
   mascot: { alignSelf: 'center' },
