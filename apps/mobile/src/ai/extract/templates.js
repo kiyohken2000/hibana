@@ -6,7 +6,7 @@
 export const TEMPLATES = [
   {
     key: 'receipt',
-    icon: '🧾',
+    icon: 'receipt-outline',
     sample: require('../../../assets/samples/receipt.jpg'),
     schema: {
       type: 'object',
@@ -28,7 +28,7 @@ export const TEMPLATES = [
   },
   {
     key: 'card',
-    icon: '📇',
+    icon: 'card-outline',
     sample: require('../../../assets/samples/card.jpg'),
     schema: {
       type: 'object',
@@ -45,7 +45,7 @@ export const TEMPLATES = [
   },
   {
     key: 'list',
-    icon: '📝',
+    icon: 'list-outline',
     sample: require('../../../assets/samples/memo.jpg'),
     schema: {
       type: 'object',
@@ -65,7 +65,7 @@ export const TEMPLATES = [
   },
   {
     key: 'table',
-    icon: '📊',
+    icon: 'grid-outline',
     sample: require('../../../assets/samples/table.jpg'),
     schema: {
       type: 'object',

@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { useIsFocused } from '@react-navigation/native'
 import { needsWeb } from '../../ai/agent/skills'
@@ -42,19 +43,19 @@ import { placeNeeds, useLocationPermission } from '../../ai/place'
 const DEFAULT_MODEL_ID = 'qwen3.5-2b-q4km'
 
 const TOOL_ICONS = {
-  wiki_search: '🔎',
-  wiki_read: '📖',
-  read_url: '🔗',
-  calculator: '🧮',
-  now: '🕒',
-  weather: '🌤',
-  nearby: '📍',
-  facts: '📊',
-  currency: '💱',
-  dictionary: '📚',
-  books: '📕',
-  papers: '📄',
-  web_search: '🌐',
+  wiki_search: 'search',
+  wiki_read: 'book-outline',
+  read_url: 'link',
+  calculator: 'calculator-outline',
+  now: 'time-outline',
+  weather: 'partly-sunny-outline',
+  nearby: 'location-outline',
+  facts: 'stats-chart-outline',
+  currency: 'cash-outline',
+  dictionary: 'library-outline',
+  books: 'book-outline',
+  papers: 'document-text-outline',
+  web_search: 'globe-outline',
 }
 
 const argsLabel = (args) =>
@@ -68,7 +69,7 @@ function StepCard({ step, index }) {
     return (
       <View style={styles.step} testID={`research-step-${index}`}>
         <Text style={styles.stepLabel}>
-          📋 {t('research.skill', { name: t(`research.skills.${step.id}`) })}
+          <Ionicons name="list" size={16} color={colors.accentText} /> {t('research.skill', { name: t(`research.skills.${step.id}`) })}
         </Text>
       </View>
     )
@@ -76,14 +77,14 @@ function StepCard({ step, index }) {
   if (step.kind === 'nudge') {
     return (
       <View style={styles.step} testID={`research-step-${index}`}>
-        <Text style={styles.warn}>👉 {t(`research.nudge.${step.reason}`)}</Text>
+        <Text style={styles.warn}><Ionicons name="arrow-forward" size={13} /> {t(`research.nudge.${step.reason}`)}</Text>
       </View>
     )
   }
   if (step.kind === 'think') {
     return (
       <View style={styles.step} testID={`research-step-${index}`}>
-        <Text style={styles.stepLabel}>💭 {t('research.thought')}</Text>
+        <Text style={styles.stepLabel}><Ionicons name="bulb-outline" size={16} color={colors.accentText} /> {t('research.thought')}</Text>
         <Text style={styles.stepText}>{step.text}</Text>
       </View>
     )
@@ -92,15 +93,15 @@ function StepCard({ step, index }) {
     <View style={styles.step} testID={`research-step-${index}`}>
       <View style={styles.stepHead}>
         <Text style={styles.stepLabel}>
-          {TOOL_ICONS[step.name] ?? '🛠'}{' '}
+          <Ionicons name={TOOL_ICONS[step.name] ?? 'construct-outline'} size={16} color={colors.accentText} />{' '}
           {t(`research.tools.${step.name}`, { defaultValue: step.name })}
         </Text>
         {step.network ? (
           <Text style={[styles.badge, styles.badgeNet]}>
-            🌐 {t('research.network')}
+            <Ionicons name="globe-outline" size={12} /> {t('research.network')}
           </Text>
         ) : (
-          <Text style={styles.badge}>📱 {t('research.onDevice')}</Text>
+          <Text style={styles.badge}><Ionicons name="phone-portrait-outline" size={12} /> {t('research.onDevice')}</Text>
         )}
       </View>
       <Text style={styles.args} numberOfLines={2}>
@@ -292,7 +293,7 @@ export default function Research() {
         )}
         {offline && !question && (
           <View style={styles.offline} testID="research-offline">
-            <Text style={styles.offlineText}>📴 {t('research.offlineNow')}</Text>
+            <Text style={styles.offlineText}><Ionicons name="cloud-offline-outline" size={16} /> {t('research.offlineNow')}</Text>
           </View>
         )}
 
@@ -317,7 +318,7 @@ export default function Research() {
               onPress={() => setCustomOpen((o) => !o)}
             >
               <Text style={styles.link}>
-                {customOpen ? '▾' : '▸'} {t('research.custom')}
+                <Ionicons name={customOpen ? 'chevron-down' : 'chevron-forward'} size={14} /> {t('research.custom')}
               </Text>
             </Pressable>
             {customOpen && (
@@ -335,7 +336,7 @@ export default function Research() {
                   testID="research-run"
                   onPress={() => run(input)}
                   disabled={!input.trim()}
-                  style={[styles.button, !input.trim() && styles.disabled]}
+                  style={[styles.button, styles.runButton, !input.trim() && styles.disabled]}
                 >
                   <Text style={styles.buttonText}>{t('research.run')}</Text>
                 </Pressable>
@@ -355,7 +356,9 @@ export default function Research() {
         ))}
 
         {(running || !!result || !!error) && (
-          <ReplyAvatar active={running} failed={!!error} />
+          <View style={styles.avatar}>
+            <ReplyAvatar active={running} failed={!!error} />
+          </View>
         )}
         {running && llm.isGenerating && (
           <View style={styles.step} testID="research-live">
@@ -384,8 +387,8 @@ export default function Research() {
             ) : (
               <>
                 {result.offline && !result.live && (
-                  <View style={styles.offline} testID="research-offline-answer">
-                    <Text style={styles.offlineText}>📴 {t('research.offlineAnswer')}</Text>
+                  <View testID="research-offline-answer">
+                    <Text style={styles.offlineText}><Ionicons name="cloud-offline-outline" size={16} /> {t('research.offlineAnswer')}</Text>
                   </View>
                 )}
                 <Text style={styles.answerLabel}>{t('research.answer')}</Text>
@@ -422,7 +425,7 @@ export default function Research() {
                 )}
                 {result.sources.map((s) => (
                   <Pressable key={s.url} onPress={() => Linking.openURL(s.url)}>
-                    <Text style={styles.source}>🔗 {s.title}</Text>
+                    <Text style={styles.source}><Ionicons name="link" size={15} /> {s.title}</Text>
                   </Pressable>
                 ))}
                 {!!result.answer && (
@@ -505,6 +508,8 @@ export default function Research() {
 }
 
 const styles = themed((colors) => StyleSheet.create({
+  avatar: { marginHorizontal: 16, marginTop: 10 },
+  runButton: { marginHorizontal: 0, marginTop: 4 },
   scroll: { paddingBottom: 40 },
   lead: {
     fontSize: 13,
@@ -515,49 +520,49 @@ const styles = themed((colors) => StyleSheet.create({
   },
   examples: { marginHorizontal: 16, marginTop: 12, gap: 10 },
   example: {
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.grayFourth,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
+    borderRadius: 22,
+    backgroundColor: colors.graySixth,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
   },
-  exampleText: { fontSize: 15, color: colors.black },
+  exampleText: { fontSize: 16, color: colors.black },
   pressed: { opacity: 0.6 },
-  link: { fontSize: 14, color: colors.accentText, marginTop: 4 },
+  link: { fontSize: 17, color: colors.accentText, marginTop: 4, paddingHorizontal: 4 },
   customRow: { gap: 8 },
   input: {
-    minHeight: 44,
+    minHeight: 50,
     maxHeight: 120,
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.graySixth,
-    paddingHorizontal: 12,
-    paddingTop: 10,
-    paddingBottom: 10,
-    fontSize: 15,
+    paddingHorizontal: 16,
+    paddingTop: 13,
+    paddingBottom: 13,
+    fontSize: 16,
   },
-  offline: { borderRadius: 12, padding: 12, backgroundColor: colors.graySixth },
+  offline: { marginHorizontal: 16, marginTop: 8, borderRadius: 22, padding: 16, backgroundColor: colors.graySixth },
   offlineText: { fontSize: 15, lineHeight: 22, color: colors.black },
   question: {
     alignSelf: 'flex-end',
     maxWidth: '85%',
     marginHorizontal: 16,
     marginTop: 12,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderRadius: 20,
+    borderBottomRightRadius: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     backgroundColor: colors.darkPurple,
   },
-  questionText: { fontSize: 15, color: colors.white, lineHeight: 21 },
+  questionText: { fontSize: 16, color: colors.white, lineHeight: 23 },
   step: {
     marginHorizontal: 16,
     marginTop: 10,
-    padding: 12,
-    borderRadius: 12,
+    padding: 16,
+    borderRadius: 22,
     backgroundColor: colors.graySixth,
-    gap: 4,
+    gap: 6,
   },
   stepHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  stepLabel: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.black },
+  stepLabel: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.black },
   stepText: { fontSize: 14, lineHeight: 20, color: colors.black },
   badge: {
     fontSize: 11,
@@ -566,10 +571,10 @@ const styles = themed((colors) => StyleSheet.create({
     overflow: 'hidden',
     paddingHorizontal: 6,
     paddingVertical: 2,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.fill,
   },
   badgeNet: { color: colors.accentText },
-  args: { fontSize: 14, color: colors.accentText, fontWeight: '600' },
+  args: { fontSize: 15, color: colors.black },
   result: { fontSize: 13, lineHeight: 18, color: colors.grayPrimary },
   error: { color: colors.pink },
   warn: { fontSize: 12, color: colors.pink },
@@ -577,26 +582,27 @@ const styles = themed((colors) => StyleSheet.create({
   answer: {
     marginHorizontal: 16,
     marginTop: 12,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.grayFourth,
+    padding: 16,
+    borderRadius: 22,
+    backgroundColor: colors.graySixth,
     gap: 6,
   },
   answerLabel: { fontSize: 13, fontWeight: '700', color: colors.grayPrimary },
   muted: { fontSize: 14, color: colors.grayPrimary },
-  source: { fontSize: 13, color: colors.bluePrimary },
+  source: { fontSize: 15, color: colors.bluePrimary, paddingVertical: 2 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 16 },
   stats: { fontSize: 12, color: colors.grayPrimary, marginTop: 4 },
   button: {
-    alignSelf: 'center',
+    marginHorizontal: 16,
     marginTop: 16,
-    borderRadius: 20,
-    paddingHorizontal: 22,
-    paddingVertical: 10,
+    minHeight: 50,
+    borderRadius: 25,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.darkPurple,
   },
   stop: { backgroundColor: colors.pink },
-  buttonText: { color: colors.white, fontSize: 15, fontWeight: '700' },
+  buttonText: { color: colors.white, fontWeight: '600', fontSize: 17 },
   disabled: { opacity: 0.35 },
 }))

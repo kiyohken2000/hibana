@@ -21,7 +21,7 @@ export default function Navigation() {
     ...base,
     colors: {
       ...base.colors,
-      primary: colors.lightPurple,
+      primary: colors.iosBlue,
       background: colors.background,
       card: colors.surface,
       text: colors.black,

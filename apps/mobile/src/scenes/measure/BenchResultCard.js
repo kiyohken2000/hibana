@@ -181,9 +181,9 @@ export default function BenchResultCard({ result, onChanged }) {
 
 const styles = themed((colors) => StyleSheet.create({
   card: {
-    borderRadius: 14,
+    borderRadius: 22,
     backgroundColor: colors.lightGrayPurple,
-    padding: 14,
+    padding: 16,
   },
   headline: { fontSize: 14, fontWeight: '600', color: colors.accentText },
   big: {

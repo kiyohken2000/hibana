@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { useIsFocused } from '@react-navigation/native'
 import { useKeepAwake } from 'expo-keep-awake'
@@ -104,7 +105,7 @@ function Result({ kind, data }) {
         {!!data.title && <Text style={styles.resultTitle}>{data.title}</Text>}
         {arr(data.items).map((it, i) => (
           <Text key={i} style={styles.listItem}>
-            ☐ {String(it?.name ?? '')}
+            <Ionicons name="square-outline" size={16} color={colors.grayPrimary} /> {String(it?.name ?? '')}
             {it?.quantity ? `（${it.quantity}）` : ''}
           </Text>
         ))}
@@ -302,7 +303,7 @@ export default function Extract() {
                 resizeMode="cover"
               />
               <Text style={styles.sampleText}>
-                {tp.icon} {t(`extract.kinds.${tp.key}`)}
+                <Ionicons name={tp.icon} size={14} /> {t(`extract.kinds.${tp.key}`)}
               </Text>
             </Pressable>
           ))}
@@ -323,7 +324,7 @@ export default function Extract() {
               <Text
                 style={[styles.chipText, kind === tp.key && styles.chipTextOn]}
               >
-                {tp.icon} {t(`extract.kinds.${tp.key}`)}
+                <Ionicons name={tp.icon} size={14} /> {t(`extract.kinds.${tp.key}`)}
               </Text>
             </Pressable>
           ))}
@@ -334,6 +335,7 @@ export default function Extract() {
             onPress={() => choose('library')}
             style={styles.secondary}
           >
+            <Ionicons name="images" size={24} color={colors.accentText} />
             <Text style={styles.secondaryText}>{t('vision.library')}</Text>
           </Pressable>
           <Pressable
@@ -341,6 +343,7 @@ export default function Extract() {
             onPress={() => choose('camera')}
             style={styles.secondary}
           >
+            <Ionicons name="camera" size={24} color={colors.accentText} />
             <Text style={styles.secondaryText}>{t('vision.camera')}</Text>
           </Pressable>
         </View>
@@ -460,75 +463,72 @@ export default function Extract() {
 const styles = themed((colors) => StyleSheet.create({
   picking: {
     height: 120,
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.graySixth,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  scroll: { padding: 12, gap: 10, paddingBottom: 32 },
+  scroll: { padding: 16, gap: 14, paddingBottom: 32 },
   lead: { fontSize: 13, color: colors.grayPrimary, lineHeight: 19 },
-  section: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.black,
-    marginTop: 4,
-  },
+  section: { fontSize: 22, fontWeight: '700', color: colors.black, marginTop: 10 },
   samples: { flexDirection: 'row', gap: 8 },
   sample: {
     flex: 1,
-    borderRadius: 10,
+    borderRadius: 16,
     backgroundColor: colors.graySixth,
     overflow: 'hidden',
   },
   thumb: { width: '100%', height: 70 },
   sampleText: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 12,
     color: colors.accentText,
     textAlign: 'center',
-    paddingVertical: 5,
+    paddingVertical: 8,
   },
-  kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 16,
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: 18,
     backgroundColor: colors.graySixth,
   },
   chipOn: { backgroundColor: colors.darkPurple },
-  chipText: { fontSize: 13, color: colors.accentText, fontWeight: '600' },
+  chipText: { fontSize: 15, color: colors.black },
   chipTextOn: { color: colors.white },
   row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   secondary: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 10,
-    borderRadius: 12,
+    gap: 4,
+    paddingVertical: 12,
+    borderRadius: 22,
     backgroundColor: colors.graySixth,
   },
-  secondaryText: { fontWeight: '600', color: colors.accentText },
+  secondaryText: { fontSize: 13, color: colors.accentText },
   image: {
     width: '100%',
     height: 220,
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.graySixth,
   },
   primary: {
-    height: 44,
-    borderRadius: 22,
+    minHeight: 50,
+    borderRadius: 25,
+    paddingHorizontal: 20,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.darkPurple,
   },
-  primaryText: { color: colors.white, fontWeight: '600' },
+  primaryText: { color: colors.white, fontWeight: '600', fontSize: 17 },
   stop: { backgroundColor: colors.pink },
   disabled: { opacity: 0.35 },
   pressed: { opacity: 0.6 },
   warn: { color: colors.redSecondary, fontSize: 13 },
   box: {
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.lightGrayPurple,
-    padding: 12,
+    padding: 16,
     gap: 8,
   },
   thinkingRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -537,7 +537,7 @@ const styles = themed((colors) => StyleSheet.create({
   field: { flexDirection: 'row', paddingVertical: 4, gap: 10 },
   fieldLabel: { width: 72, fontSize: 13, color: colors.grayPrimary },
   fieldValue: { flex: 1, fontSize: 15, color: colors.black },
-  resultTitle: { fontSize: 16, fontWeight: '700', marginBottom: 6 },
+  resultTitle: { fontSize: 17, fontWeight: '600', marginBottom: 6 },
   listItem: { fontSize: 15, lineHeight: 26, color: colors.black },
   table: {
     marginTop: 6,
@@ -549,7 +549,7 @@ const styles = themed((colors) => StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: colors.grayThird,
   },
-  trHead: { backgroundColor: colors.graySixth },
+  trHead: { backgroundColor: colors.fill },
   trTotal: { borderBottomWidth: 0 },
   td: {
     fontSize: 14,
@@ -563,7 +563,7 @@ const styles = themed((colors) => StyleSheet.create({
   check: { fontSize: 13, marginTop: 8 },
   checkOk: { color: colors.success },
   checkNg: { color: colors.redSecondary },
-  link: { fontSize: 13, color: colors.purple, fontWeight: '600' },
+  link: { fontSize: 15, color: colors.accentText },
   actions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',

@@ -38,10 +38,10 @@ export default function AnswerSection() {
 
 const styles = themed((colors) => StyleSheet.create({
   section: { marginTop: 24, paddingHorizontal: 16 },
-  sectionTitle: { fontSize: 13, color: colors.grayPrimary, marginBottom: 8, marginLeft: 4 },
+  sectionTitle: { fontSize: 13, color: colors.grayPrimary, marginBottom: 8, marginLeft: 16 },
   card: {
     backgroundColor: colors.graySixth,
-    borderRadius: 12,
+    borderRadius: 22,
     paddingVertical: 14,
     paddingHorizontal: 16,
     flexDirection: 'row',
@@ -49,6 +49,6 @@ const styles = themed((colors) => StyleSheet.create({
     gap: 8,
   },
   body: { flex: 1, gap: 2 },
-  label: { fontSize: 16, color: colors.black },
+  label: { fontSize: 17, color: colors.black },
   summary: { fontSize: 13, color: colors.grayPrimary },
 }))

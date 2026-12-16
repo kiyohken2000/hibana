@@ -68,16 +68,16 @@ const styles = themed((colors) => StyleSheet.create({
     fontSize: 13,
     color: colors.grayPrimary,
     marginBottom: 8,
-    marginLeft: 4,
+    marginLeft: 16,
   },
   card: {
     backgroundColor: colors.graySixth,
-    borderRadius: 12,
+    borderRadius: 22,
     overflow: 'hidden',
   },
   body: { paddingHorizontal: 16, paddingVertical: 14 },
   hint: { fontSize: 13, color: colors.grayPrimary, lineHeight: 19 },
-  status: { fontSize: 15, color: colors.black, marginTop: 8 },
+  status: { fontSize: 17, color: colors.black, marginTop: 8 },
   button: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.grayFifth,
@@ -85,5 +85,5 @@ const styles = themed((colors) => StyleSheet.create({
     alignItems: 'center',
   },
   pressed: { opacity: 0.5 },
-  buttonText: { fontSize: 15, color: colors.purple, fontWeight: '600' },
+  buttonText: { fontSize: 17, color: colors.purple, fontWeight: '600' },
 }))

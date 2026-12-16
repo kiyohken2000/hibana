@@ -7,6 +7,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { useIsFocused } from '@react-navigation/native'
 import { useKeepAwake } from 'expo-keep-awake'
@@ -280,7 +281,7 @@ export default function Decide() {
             {job.key !== 'custom' && <Text style={styles.jobQuestion}>{t(`decide.demos.${job.key}.question`)}</Text>}
             {waiting && (
               <View style={styles.waitingRow}>
-                <ActivityIndicator size="small" color={colors.white} />
+                <ActivityIndicator size="small" color={colors.purple} />
                 <Text style={styles.waiting}>{t('decide.waitingModel')}</Text>
               </View>
             )}
@@ -309,28 +310,32 @@ export default function Decide() {
         ))}
 
         <Text style={styles.sectionTitle}>{t('decide.demosTitle')}</Text>
-        {DECIDE_DEMOS.map((demo) => {
-          const disabled = running || (demo.input === 'news' && news.items.length === 0)
-          return (
-            <Pressable
-              key={demo.key}
-              testID={`decide-demo-${demo.key}`}
-              disabled={disabled}
-              onPress={() => startDemo(demo)}
-              style={({ pressed }) => [styles.demo, disabled && styles.disabled, pressed && styles.pressed]}
-            >
-              <Text style={styles.demoIcon}>{demo.icon}</Text>
-              <View style={styles.demoBody}>
-                <Text style={styles.demoTitle}>{t(`decide.demos.${demo.key}.title`)}</Text>
-                <Text style={styles.demoDesc}>{t(`decide.demos.${demo.key}.desc`)}</Text>
-              </View>
-            </Pressable>
-          )
-        })}
+        <View style={styles.group}>
+          {DECIDE_DEMOS.map((demo, i) => {
+            const disabled = running || (demo.input === 'news' && news.items.length === 0)
+            return (
+              <Pressable
+                key={demo.key}
+                testID={`decide-demo-${demo.key}`}
+                disabled={disabled}
+                onPress={() => startDemo(demo)}
+                style={({ pressed }) => [styles.demo, disabled && styles.disabled, pressed && styles.pressed]}
+              >
+                <View style={[styles.demoIcon, { backgroundColor: demo.tint }]}>
+                  <Ionicons name={demo.icon} size={21} color={colors.white} />
+                </View>
+                <View style={[styles.demoBody, i > 0 && styles.divider]}>
+                  <Text style={styles.demoTitle}>{t(`decide.demos.${demo.key}.title`)}</Text>
+                  <Text style={styles.demoDesc}>{t(`decide.demos.${demo.key}.desc`)}</Text>
+                </View>
+              </Pressable>
+            )
+          })}
+        </View>
 
         <Pressable testID="decide-custom-toggle" onPress={() => setCustomOpen((v) => !v)} style={styles.customToggle}>
           <Text style={styles.link}>
-            {customOpen ? '▾ ' : '▸ '}
+            <Ionicons name={customOpen ? 'chevron-down' : 'chevron-forward'} size={14} />{' '}
             {t('decide.custom')}
           </Text>
         </Pressable>
@@ -414,66 +419,74 @@ export default function Decide() {
 }
 
 const styles = themed((colors) => StyleSheet.create({
-  scroll: { padding: 12, gap: 8 },
+  group: { borderRadius: 22, overflow: 'hidden', backgroundColor: colors.graySixth },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.grayFifth },
+  scroll: { padding: 16, gap: 14 },
   lead: { fontSize: 14, color: colors.grayPrimary, lineHeight: 20 },
-  sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.black, marginTop: 10 },
-  demo: {
-    flexDirection: 'row',
+  sectionTitle: { fontSize: 22, fontWeight: '700', color: colors.black, marginTop: 10 },
+  demo: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 16 },
+  demoIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 9,
     alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderRadius: 14,
-    backgroundColor: colors.graySixth,
+    justifyContent: 'center',
   },
-  demoIcon: { fontSize: 26 },
-  demoBody: { flex: 1 },
-  demoTitle: { fontSize: 16, fontWeight: '700', color: colors.black },
-  demoDesc: { fontSize: 13, color: colors.black, marginTop: 2 },
-  jobCard: { padding: 12, borderRadius: 12, backgroundColor: colors.darkPurple, gap: 4 },
-  jobTitle: { fontSize: 16, fontWeight: '700', color: colors.white },
-  jobQuestion: { fontSize: 13, color: colors.lightPurple },
+  demoBody: { flex: 1, paddingVertical: 12, paddingRight: 16 },
+  demoTitle: { fontSize: 17, fontWeight: '600', color: colors.black },
+  demoDesc: { fontSize: 13, lineHeight: 18, color: colors.grayPrimary, marginTop: 2 },
+  jobCard: { borderRadius: 22, backgroundColor: colors.graySixth, padding: 16, gap: 4 },
+  jobTitle: { fontSize: 17, fontWeight: '600', color: colors.black },
+  jobQuestion: { fontSize: 15, color: colors.grayPrimary },
   waitingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
-  waiting: { fontSize: 13, color: colors.white },
+  waiting: { fontSize: 13, color: colors.grayPrimary },
   counts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
-  countChip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: colors.surface },
+  countChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: colors.fill },
   countText: { fontSize: 13, fontWeight: '600', color: colors.accentText },
   customToggle: { marginTop: 10, paddingVertical: 4 },
-  link: { fontSize: 14, color: colors.bluePrimary, fontWeight: '600' },
+  link: { fontSize: 17, color: colors.accentText },
   custom: { gap: 8 },
   label: { fontSize: 13, color: colors.grayPrimary, marginTop: 4 },
   input: {
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.graySixth,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    fontSize: 17,
   },
   multi: { minHeight: 110, textAlignVertical: 'top' },
   modes: { flexDirection: 'row', gap: 6 },
-  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: colors.graySixth },
+  chip: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    backgroundColor: colors.graySixth,
+  },
   chipOn: { backgroundColor: colors.darkPurple },
-  chipText: { fontSize: 13, color: colors.black },
+  chipText: { fontSize: 15, color: colors.black },
   chipTextOn: { color: colors.white },
   thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   thumb: { width: 64, height: 64, borderRadius: 8, backgroundColor: colors.graySixth },
   add: { alignItems: 'center', justifyContent: 'center' },
   addText: { fontSize: 24, color: colors.grayPrimary },
   button: {
+    minHeight: 50,
+    borderRadius: 25,
+    paddingHorizontal: 20,
     alignItems: 'center',
-    paddingVertical: 12,
-    borderRadius: 12,
+    justifyContent: 'center',
     backgroundColor: colors.darkPurple,
-    marginTop: 6,
   },
   disabled: { opacity: 0.35 },
   pressed: { opacity: 0.6 },
-  buttonText: { color: colors.white, fontWeight: '600', fontSize: 15 },
+  buttonText: { color: colors.white, fontWeight: '600', fontSize: 17 },
   result: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     padding: 10,
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.lightGrayPurple,
   },
   itemBody: { flex: 1 },

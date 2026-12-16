@@ -271,7 +271,7 @@ export default function Speak() {
               }}
             >
               <Text style={styles.link}>
-                {captionOpen ? '▾' : '▸'} {t('speak.captionCustom')}
+                <Ionicons name={captionOpen ? 'chevron-down' : 'chevron-forward'} size={14} /> {t('speak.captionCustom')}
               </Text>
             </Pressable>
             {captionOpen && (
@@ -281,7 +281,7 @@ export default function Speak() {
                 onChangeText={setCaptionText}
                 placeholder={t('speak.captionPlaceholder')}
                 multiline
-                style={styles.input}
+                style={[styles.box, styles.input]}
               />
             )}
             <Text style={styles.captionNote}>{t('speak.captionNote')}</Text>
@@ -392,44 +392,50 @@ export default function Speak() {
         )}
 
         <Text style={styles.sectionTitle}>{t('speak.samples')}</Text>
-        {samples.map((l) => (
-          <Pressable
-            key={l}
-            testID={`speak-sample-${l}`}
-            disabled={!ready}
-            onPress={() => speak(`sample-${l}`, SPEAK_SAMPLES[l], l)}
-            style={({ pressed }) => [
-              styles.card,
-              !ready && styles.disabled,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={styles.cardMeta}>🔊 {t(`translate.lang.${l}`)}</Text>
-            <Text style={styles.cardText}>{SPEAK_SAMPLES[l]}</Text>
-          </Pressable>
-        ))}
+        <View style={styles.group}>
+          {samples.map((l, i) => (
+            <Pressable
+              key={l}
+              testID={`speak-sample-${l}`}
+              disabled={!ready}
+              onPress={() => speak(`sample-${l}`, SPEAK_SAMPLES[l], l)}
+              style={({ pressed }) => [
+                styles.card,
+                i > 0 && styles.divider,
+                !ready && styles.disabled,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.cardMeta}>{t(`translate.lang.${l}`)}</Text>
+              <Text style={styles.cardText}>{SPEAK_SAMPLES[l]}</Text>
+            </Pressable>
+          ))}
+        </View>
 
         {headlines.length > 0 && (
           <Text style={styles.sectionTitle}>{t('speak.news')}</Text>
         )}
-        {headlines.map((item, i) => (
-          <Pressable
-            key={item.id}
-            testID={`speak-news-${i}`}
-            disabled={!ready}
-            onPress={() => speak(item.id, item.title, item.lang)}
-            style={({ pressed }) => [
-              styles.card,
-              !ready && styles.disabled,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={styles.cardMeta}>
-              {item.flag} {t(`translate.lang.${item.lang}`)} · {item.source}
-            </Text>
-            <Text style={styles.cardText}>{item.title}</Text>
-          </Pressable>
-        ))}
+        <View style={styles.group}>
+          {headlines.map((item, i) => (
+            <Pressable
+              key={item.id}
+              testID={`speak-news-${i}`}
+              disabled={!ready}
+              onPress={() => speak(item.id, item.title, item.lang)}
+              style={({ pressed }) => [
+                styles.card,
+                i > 0 && styles.divider,
+                !ready && styles.disabled,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.cardMeta}>
+                {item.flag} {t(`translate.lang.${item.lang}`)} · {item.source}
+              </Text>
+              <Text style={styles.cardText}>{item.title}</Text>
+            </Pressable>
+          ))}
+        </View>
 
         <Pressable
           testID="speak-custom-toggle"
@@ -437,7 +443,7 @@ export default function Speak() {
           style={styles.customToggle}
         >
           <Text style={styles.link}>
-            {customOpen ? '▾' : '▸'} {t('speak.custom')}
+            <Ionicons name={customOpen ? 'chevron-down' : 'chevron-forward'} size={14} /> {t('speak.custom')}
           </Text>
         </Pressable>
         {customOpen && (
@@ -482,14 +488,11 @@ export default function Speak() {
 }
 
 const styles = themed((colors) => StyleSheet.create({
-  scroll: { padding: 12, gap: 10, paddingBottom: 40 },
+  group: { borderRadius: 22, overflow: 'hidden', backgroundColor: colors.graySixth },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.grayFifth },
+  scroll: { padding: 16, gap: 14, paddingBottom: 40 },
   lead: { fontSize: 14, color: colors.grayPrimary, lineHeight: 20 },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: colors.black,
-    marginTop: 8,
-  },
+  sectionTitle: { fontSize: 22, fontWeight: '700', color: colors.black, marginTop: 10 },
   label: { fontSize: 13, color: colors.grayPrimary, marginRight: 4 },
   voiceBox: { gap: 8 },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
@@ -500,21 +503,22 @@ const styles = themed((colors) => StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
   chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 14,
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: 18,
     backgroundColor: colors.graySixth,
   },
   chipOn: { backgroundColor: colors.darkPurple },
-  chipText: { fontSize: 13, color: colors.black },
+  chipText: { fontSize: 15, color: colors.black },
   chipTextOn: { color: colors.white },
   resultCard: {
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.lightGrayPurple,
-    padding: 12,
+    padding: 16,
     gap: 8,
   },
   resultText: { fontSize: 16, lineHeight: 23, color: colors.black },
@@ -523,25 +527,27 @@ const styles = themed((colors) => StyleSheet.create({
   flex: { flex: 1 },
   meta: { fontSize: 12, color: colors.grayPrimary },
   error: { color: colors.redSecondary, fontSize: 13 },
-  card: { padding: 12, borderRadius: 12, backgroundColor: colors.graySixth },
-  cardMeta: { fontSize: 11, color: colors.grayPrimary, marginBottom: 3 },
-  cardText: { fontSize: 15, color: colors.black, lineHeight: 21 },
+  card: { paddingHorizontal: 16, paddingVertical: 12 },
+  cardMeta: { fontSize: 13, color: colors.grayPrimary, marginBottom: 3 },
+  cardText: { fontSize: 17, color: colors.black, lineHeight: 24 },
   disabled: { opacity: 0.4 },
   pressed: { opacity: 0.6 },
   customToggle: { paddingVertical: 8 },
-  link: { fontSize: 14, color: colors.bluePrimary },
+  link: { fontSize: 17, color: colors.accentText },
   box: {
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.graySixth,
-    padding: 12,
+    padding: 16,
     gap: 10,
   },
   input: { minHeight: 90, fontSize: 16, textAlignVertical: 'top' },
   button: {
+    minHeight: 50,
+    borderRadius: 25,
+    paddingHorizontal: 20,
     alignItems: 'center',
-    paddingVertical: 11,
-    borderRadius: 12,
+    justifyContent: 'center',
     backgroundColor: colors.darkPurple,
   },
-  buttonText: { color: colors.white, fontWeight: '600', fontSize: 15 },
+  buttonText: { color: colors.white, fontWeight: '600', fontSize: 17 },
 }))

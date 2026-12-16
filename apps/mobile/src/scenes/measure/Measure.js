@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native'
 import { useFocusEffect } from '@react-navigation/native'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { useKeepAwake } from 'expo-keep-awake'
 import ScreenTemplate from '../../components/ScreenTemplate'
@@ -120,7 +121,7 @@ export default function Measure() {
         <Text style={styles.lead}>{t('measure.lead')}</Text>
         {!!DEVICE_LINE && (
           <Text style={styles.device} selectable>
-            📱 {DEVICE_LINE}
+            <Ionicons name="phone-portrait-outline" size={13} /> {DEVICE_LINE}
           </Text>
         )}
         <View
@@ -161,6 +162,7 @@ export default function Measure() {
                 value={sustained}
                 onValueChange={setSustained}
                 disabled={running}
+                trackColor={{ true: colors.switchOn }}
               />
             </View>
           )}
@@ -172,7 +174,7 @@ export default function Measure() {
             {steps.map((s, i) => (
               <View key={s} style={styles.stepRow}>
                 {i < stepIndex ? (
-                  <Text style={styles.done}>✓</Text>
+                  <Ionicons name="checkmark" size={20} color={colors.purple} />
                 ) : i === stepIndex ? (
                   <ActivityIndicator size="small" color={colors.purple} />
                 ) : (
@@ -238,8 +240,9 @@ export default function Measure() {
         {history.length === 0 && (
           <Text style={styles.empty}>{t('measure.noHistory')}</Text>
         )}
-        {history.map((r) => (
-          <View key={r.id}>
+        <View style={styles.group}>
+        {history.map((r, i) => (
+          <View key={r.id} style={i > 0 && styles.divider}>
             <Pressable
               onPress={() => setOpenId(openId === r.id ? null : r.id)}
               style={({ pressed }) => [
@@ -263,63 +266,67 @@ export default function Measure() {
             )}
           </View>
         ))}
+        </View>
       </ScrollView>
     </ScreenTemplate>
   )
 }
 
 const styles = themed((colors) => StyleSheet.create({
-  scroll: { paddingTop: 12, paddingBottom: 40, paddingHorizontal: 12, gap: 10 },
+  group: { borderRadius: 22, overflow: 'hidden', backgroundColor: colors.graySixth },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.grayFifth },
+  scroll: { paddingTop: 12, paddingBottom: 40, paddingHorizontal: 16, gap: 14 },
   flex: { flex: 1 },
   title: {
     fontSize: fontSize.xxxLarge,
     fontWeight: '700',
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
   },
   lead: {
     fontSize: 14,
     color: colors.grayPrimary,
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
     lineHeight: 20,
   },
   device: {
     fontSize: 13,
     color: colors.grayPrimary,
-    paddingHorizontal: 8,
-    marginTop: 6,
+    paddingHorizontal: 4,
   },
-  pickerWrap: { marginHorizontal: -12 },
+  pickerWrap: { marginHorizontal: -16, marginVertical: -8 },
   conditions: {
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.graySixth,
-    padding: 12,
+    padding: 16,
     gap: 4,
   },
-  condTitle: { fontSize: 13, fontWeight: '700', color: colors.black },
-  condText: { fontSize: 12, color: colors.grayPrimary, lineHeight: 18 },
+  condTitle: { fontSize: 17, fontWeight: '600', color: colors.black },
+  condText: { fontSize: 13, color: colors.grayPrimary, lineHeight: 19 },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     marginTop: 8,
   },
-  switchLabel: { fontSize: 14, fontWeight: '600', color: colors.black },
-  switchHint: { fontSize: 12, color: colors.grayPrimary },
+  switchLabel: { fontSize: 17, color: colors.black },
+  switchHint: { fontSize: 13, color: colors.grayPrimary },
   button: {
+    minHeight: 50,
+    borderRadius: 25,
+    paddingHorizontal: 20,
     alignItems: 'center',
-    paddingVertical: 13,
-    borderRadius: 12,
+    justifyContent: 'center',
     backgroundColor: colors.darkPurple,
   },
   stop: { backgroundColor: colors.pink, marginTop: 6 },
   disabled: { opacity: 0.35 },
   pressed: { opacity: 0.6 },
-  buttonText: { color: colors.white, fontWeight: '700', fontSize: 16 },
+  buttonText: { color: colors.white, fontWeight: '600', fontSize: 17 },
   mascot: { alignSelf: 'center', marginBottom: 8 },
   progress: {
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.lightGrayPurple,
-    padding: 12,
+    padding: 16,
     gap: 8,
   },
   stepRow: {
@@ -327,12 +334,6 @@ const styles = themed((colors) => StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     minHeight: 22,
-  },
-  done: {
-    width: 20,
-    textAlign: 'center',
-    color: colors.purple,
-    fontWeight: '700',
   },
   todo: { width: 20, textAlign: 'center', color: colors.grayThird },
   stepText: { fontSize: 14, color: colors.grayPrimary },
@@ -345,24 +346,22 @@ const styles = themed((colors) => StyleSheet.create({
     marginTop: 12,
   },
   sectionTitle: {
-    fontSize: 17,
+    fontSize: 22,
     fontWeight: '700',
     color: colors.black,
     paddingHorizontal: 4,
   },
-  clear: { color: colors.redPrimary, fontSize: 13 },
+  clear: { color: colors.pink, fontSize: 15 },
   empty: { fontSize: 13, color: colors.grayPrimary, paddingHorizontal: 4 },
   historyRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 4,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.grayFifth,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
   },
-  historyModel: { fontSize: 15, fontWeight: '600', color: colors.black },
-  historyMeta: { fontSize: 11, color: colors.grayPrimary, marginTop: 2 },
+  historyModel: { fontSize: 17, color: colors.black },
+  historyMeta: { fontSize: 13, color: colors.grayPrimary, marginTop: 2 },
   historyRate: {
     fontSize: 15,
     fontWeight: '700',

@@ -119,9 +119,7 @@ export default function ModelPicker({
               {large && state}
             </View>
             {!large && state}
-            <Text style={styles.chevron} maxFontSizeMultiplier={MAX_SCALE}>
-              ▾
-            </Text>
+            <Ionicons name="chevron-expand" size={17} color={colors.iosLabel2} />
           </>
         )}
       </Pressable>
@@ -145,6 +143,8 @@ export default function ModelPicker({
           </View>
           <Text style={styles.hint}>{t('picker.hint')}</Text>
           <SectionList
+            stickySectionHeadersEnabled={false}
+            contentContainerStyle={styles.list}
             sections={sections}
             keyExtractor={(m) => m.id}
             renderSectionHeader={({ section }) =>
@@ -152,8 +152,10 @@ export default function ModelPicker({
                 <Text style={styles.sectionTitle}>{section.title}</Text>
               ) : null
             }
-            renderItem={({ item }) => (
+            renderItem={({ item, index, section }) => (
               <ModelRow
+                first={index === 0}
+                last={index === section.data.length - 1}
                 model={item}
                 status={statuses[item.id]}
                 selected={item.id === model?.id}
@@ -176,11 +178,11 @@ const styles = themed((colors) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      marginHorizontal: 12,
+      marginHorizontal: 16,
       marginVertical: 8,
-      paddingHorizontal: 14,
+      paddingHorizontal: 16,
       paddingVertical: 10,
-      borderRadius: 12,
+      borderRadius: 22,
       backgroundColor: colors.graySixth,
     },
     row: {
@@ -200,8 +202,7 @@ const styles = themed((colors) =>
     barLabel: { fontSize: 11, color: colors.grayPrimary },
     barName: { fontSize: 15, fontWeight: '600', color: colors.black },
     barState: { fontSize: 12, color: colors.accentText },
-    chevron: { fontSize: 14, color: colors.grayPrimary },
-    sheet: { flex: 1, backgroundColor: colors.surface },
+    sheet: { flex: 1, backgroundColor: colors.background },
     sheetHeader: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -220,11 +221,11 @@ const styles = themed((colors) =>
     },
     sectionTitle: {
       fontSize: 13,
-      fontWeight: '600',
       color: colors.grayPrimary,
-      backgroundColor: colors.graySixth,
-      paddingHorizontal: 20,
-      paddingVertical: 6,
+      paddingHorizontal: 32,
+      paddingTop: 18,
+      paddingBottom: 8,
     },
+    list: { paddingTop: 4, paddingBottom: 32 },
   }),
 )

@@ -54,7 +54,7 @@ export default function Models() {
         testID="models-list"
         sections={sections}
         keyExtractor={(m) => m.id}
-        stickySectionHeadersEnabled
+        stickySectionHeadersEnabled={false}
         ListHeaderComponent={
           <View style={styles.header}>
             <Text style={styles.title}>{t('screens.models.title')}</Text>
@@ -76,8 +76,13 @@ export default function Models() {
         renderSectionHeader={({ section }) => (
           <Text style={styles.sectionTitle}>{section.title}</Text>
         )}
-        renderItem={({ item }) => (
-          <ModelRow model={item} status={statuses[item.id]} />
+        renderItem={({ item, index, section }) => (
+          <ModelRow
+            model={item}
+            status={statuses[item.id]}
+            first={index === 0}
+            last={index === section.data.length - 1}
+          />
         )}
         contentContainerStyle={styles.content}
       />
@@ -87,17 +92,16 @@ export default function Models() {
 
 const styles = themed((colors) => StyleSheet.create({
   content: { paddingBottom: 32 },
-  header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
-  title: { fontSize: fontSize.xxxLarge, fontWeight: '700' },
-  summary: { fontSize: 13, color: colors.grayPrimary, marginTop: 4 },
-  presetTitle: { fontSize: 17, fontWeight: '700', marginTop: 16 },
+  header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
+  title: { fontSize: fontSize.xxxLarge, fontWeight: '700', paddingHorizontal: 4 },
+  summary: { fontSize: 13, color: colors.grayPrimary, marginTop: 4, paddingHorizontal: 4 },
+  presetTitle: { fontSize: 22, fontWeight: '700', marginTop: 20, paddingHorizontal: 4 },
   presets: { marginTop: 10, marginBottom: 8 },
   sectionTitle: {
     fontSize: 13,
-    fontWeight: '600',
     color: colors.grayPrimary,
-    backgroundColor: colors.graySixth,
-    paddingHorizontal: 20,
-    paddingVertical: 6,
+    paddingHorizontal: 32,
+    paddingTop: 20,
+    paddingBottom: 8,
   },
 }))

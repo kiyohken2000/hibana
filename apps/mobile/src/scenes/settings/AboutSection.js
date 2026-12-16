@@ -65,11 +65,11 @@ const styles = themed((colors) => StyleSheet.create({
     fontSize: 13,
     color: colors.grayPrimary,
     marginBottom: 8,
-    marginLeft: 4,
+    marginLeft: 16,
   },
   card: {
     backgroundColor: colors.graySixth,
-    borderRadius: 12,
+    borderRadius: 22,
     overflow: 'hidden',
   },
   about: {
@@ -91,9 +91,9 @@ const styles = themed((colors) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.grayFourth,
+    borderTopColor: colors.grayFifth,
   },
   pressed: { opacity: 0.6 },
-  label: { fontSize: 15, color: colors.black },
+  label: { fontSize: 17, color: colors.black },
   link: { fontSize: 13, color: colors.bluePrimary, flexShrink: 1 },
 }))

@@ -1,5 +1,5 @@
 const fontSize = {
-  xxxLarge: 24,
+  xxxLarge: 34,
   xxLarge: 22,
   xLarge: 20,
   large: 17,

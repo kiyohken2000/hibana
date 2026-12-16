@@ -21,7 +21,7 @@ export default function MascotSection() {
             testID="settings-mascot"
             value={on}
             onValueChange={setOn}
-            trackColor={{ true: colors.purple }}
+            trackColor={{ true: colors.switchOn }}
           />
         </View>
         {on && <Mascot mood="hello" size={160} style={styles.preview} />}
@@ -32,8 +32,8 @@ export default function MascotSection() {
 
 const styles = themed((colors) => StyleSheet.create({
   section: { marginTop: 24, paddingHorizontal: 16 },
-  sectionTitle: { fontSize: 13, color: colors.grayPrimary, marginBottom: 8, marginLeft: 4 },
-  card: { backgroundColor: colors.graySixth, borderRadius: 12, overflow: 'hidden' },
+  sectionTitle: { fontSize: 13, color: colors.grayPrimary, marginBottom: 8, marginLeft: 16 },
+  card: { backgroundColor: colors.graySixth, borderRadius: 22, overflow: 'hidden' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -42,7 +42,7 @@ const styles = themed((colors) => StyleSheet.create({
     paddingVertical: 14,
   },
   text: { flex: 1 },
-  label: { fontSize: 15, color: colors.black },
+  label: { fontSize: 17, color: colors.black },
   hint: { fontSize: 13, color: colors.grayPrimary, marginTop: 2 },
   preview: { alignSelf: 'center', marginBottom: 14 },
 }))

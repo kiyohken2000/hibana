@@ -5,7 +5,8 @@
 export const DECIDE_DEMOS = [
   {
     key: 'news',
-    icon: '📰',
+    icon: 'newspaper',
+    tint: '#ff2d55',
     input: 'news',
     mode: 'choice',
     question: 'Which topic is this news headline about?',
@@ -29,7 +30,8 @@ export const DECIDE_DEMOS = [
   },
   {
     key: 'reviews',
-    icon: '⭐️',
+    icon: 'star',
+    tint: '#ff9500',
     input: 'reviews',
     mode: 'yesno',
     question: 'Is this customer review a complaint?',
@@ -37,7 +39,8 @@ export const DECIDE_DEMOS = [
   },
   {
     key: 'photos',
-    icon: '🖼️',
+    icon: 'images',
+    tint: '#34c759',
     input: 'photos',
     mode: 'choice',
     question: 'What kind of photo is this?',

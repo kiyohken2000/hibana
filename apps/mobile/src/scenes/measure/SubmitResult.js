@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, themed } from '../../theme'
 import {
@@ -169,7 +170,7 @@ export default function SubmitResult({ result, onChanged }) {
             <Text style={styles.note}>{t('submit.notSent')}</Text>
             <Pressable onPress={() => setShowJson((v) => !v)} hitSlop={6}>
               <Text style={styles.link}>
-                {showJson ? '▾' : '▸'} {t('submit.raw')}
+                <Ionicons name={showJson ? 'chevron-down' : 'chevron-forward'} size={14} /> {t('submit.raw')}
               </Text>
             </Pressable>
             {showJson && (
@@ -209,35 +210,37 @@ const styles = themed((colors) => StyleSheet.create({
   done: { fontSize: 12, color: colors.accentText },
   withdraw: { fontSize: 13, color: colors.redPrimary },
   button: {
+    minHeight: 50,
+    borderRadius: 25,
+    paddingHorizontal: 20,
     alignItems: 'center',
-    paddingVertical: 10,
-    borderRadius: 10,
+    justifyContent: 'center',
     backgroundColor: colors.darkPurple,
   },
-  buttonText: { color: colors.white, fontWeight: '700', fontSize: 15 },
+  buttonText: { color: colors.white, fontWeight: '600', fontSize: 17 },
   error: { fontSize: 12, color: colors.redSecondary },
-  sheet: { flex: 1, backgroundColor: colors.surface, padding: 20, gap: 12 },
+  sheet: { flex: 1, backgroundColor: colors.background, padding: 20, gap: 12 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  title: { fontSize: 18, fontWeight: '700', color: colors.black },
-  cancel: { fontSize: 16, color: colors.bluePrimary },
+  title: { fontSize: 17, fontWeight: '600', color: colors.black },
+  cancel: { fontSize: 17, color: colors.accentText },
   body: { gap: 12, paddingBottom: 12 },
   lead: { fontSize: 13, color: colors.grayPrimary, lineHeight: 19 },
   warn: { fontSize: 13, color: colors.redSecondary, lineHeight: 19 },
   table: {
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.graySixth,
-    padding: 12,
+    padding: 16,
     gap: 8,
   },
   tableRow: { gap: 2 },
   key: { fontSize: 11, color: colors.grayPrimary },
   value: { fontSize: 14, color: colors.black },
   note: { fontSize: 12, color: colors.grayPrimary, lineHeight: 18 },
-  link: { fontSize: 13, color: colors.bluePrimary },
+  link: { fontSize: 15, color: colors.accentText },
   json: {
     fontFamily: 'Menlo',
     fontSize: 11,
@@ -247,9 +250,11 @@ const styles = themed((colors) => StyleSheet.create({
     borderRadius: 8,
   },
   send: {
+    minHeight: 50,
+    borderRadius: 25,
+    paddingHorizontal: 20,
     alignItems: 'center',
-    paddingVertical: 13,
-    borderRadius: 12,
+    justifyContent: 'center',
     backgroundColor: colors.darkPurple,
   },
   disabled: { opacity: 0.4 },

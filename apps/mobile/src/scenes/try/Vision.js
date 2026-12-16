@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { useIsFocused } from '@react-navigation/native'
 import { useKeepAwake } from 'expo-keep-awake'
@@ -224,6 +225,7 @@ export default function Vision() {
             disabled={picking}
             style={styles.secondary}
           >
+            <Ionicons name="images" size={24} color={colors.accentText} />
             <Text style={styles.secondaryText}>{t('vision.library')}</Text>
           </Pressable>
           <Pressable
@@ -232,6 +234,7 @@ export default function Vision() {
             disabled={picking}
             style={styles.secondary}
           >
+            <Ionicons name="camera" size={24} color={colors.accentText} />
             <Text style={styles.secondaryText}>{t('vision.camera')}</Text>
           </Pressable>
         </View>
@@ -246,7 +249,7 @@ export default function Vision() {
             <Text
               style={[styles.placeChipText, placeOn && styles.placeChipTextOn]}
             >
-              📍 {t(placeOn ? 'vision.place.on' : 'vision.place.off')}
+              <Ionicons name="location" size={14} /> {t(placeOn ? 'vision.place.on' : 'vision.place.off')}
             </Text>
           </Pressable>
         )}
@@ -284,7 +287,7 @@ export default function Vision() {
                         .join(t('vision.place.sep'))
                     : t('vision.place.none')}
                 </Text>
-                <Text style={styles.nearNote}>🌐 {t('vision.place.note')}</Text>
+                <Text style={styles.nearNote}>{t('vision.place.note')}</Text>
               </>
             )}
           </View>
@@ -365,7 +368,7 @@ export default function Vision() {
               <View testID="vision-answer">
                 <EnrichedMarkdownText
                   markdown={shown}
-                  markdownStyle={resolveThemed(VISION_MARKDOWN)}
+                  markdownStyle={resolveThemed(MARKDOWN_STYLE)}
                 />
               </View>
             )}
@@ -394,29 +397,19 @@ export default function Vision() {
   )
 }
 
-// 話すの Markdown の見た目を、この画面の文字の大きさ（16）に合わせる
-const VISION_MARKDOWN = themed(() => {
-  const base = resolveThemed(MARKDOWN_STYLE)
-  return {
-    ...base,
-    paragraph: { ...base.paragraph, fontSize: 16, lineHeight: 23 },
-    list: { ...base.list, fontSize: 16, lineHeight: 23 },
-  }
-})
-
 const styles = themed((colors) => StyleSheet.create({
   thinkingRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   thinkingText: { fontSize: 14, color: colors.grayPrimary },
-  scroll: { padding: 12, gap: 10 },
+  scroll: { padding: 16, gap: 14 },
   image: {
     width: '100%',
     height: 240,
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.graySixth,
   },
   placeholder: {
     height: 180,
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.graySixth,
     alignItems: 'center',
     justifyContent: 'center',
@@ -426,50 +419,54 @@ const styles = themed((colors) => StyleSheet.create({
   secondary: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 10,
-    borderRadius: 12,
+    gap: 4,
+    paddingVertical: 12,
+    borderRadius: 22,
     backgroundColor: colors.graySixth,
   },
-  secondaryText: { fontWeight: '600', color: colors.accentText },
-  presets: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  secondaryText: { fontSize: 13, color: colors.accentText },
+  presets: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 16,
-    backgroundColor: colors.lightGrayPurple,
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    backgroundColor: colors.graySixth,
   },
-  chipText: { fontSize: 13, color: colors.accentText, fontWeight: '600' },
+  chipText: { fontSize: 15, color: colors.black },
   input: {
     flex: 1,
-    height: 42,
-    borderRadius: 21,
+    height: 50,
+    borderRadius: 25,
     backgroundColor: colors.graySixth,
-    paddingHorizontal: 14,
-    fontSize: 15,
+    paddingHorizontal: 18,
+    fontSize: 17,
   },
   primary: {
-    height: 42,
-    paddingHorizontal: 16,
-    borderRadius: 21,
+    minHeight: 50,
+    borderRadius: 25,
+    paddingHorizontal: 20,
+    alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.darkPurple,
   },
-  primaryText: { color: colors.white, fontWeight: '600' },
+  primaryText: { color: colors.white, fontWeight: '600', fontSize: 17 },
   stop: { backgroundColor: colors.pink },
   disabled: { opacity: 0.35 },
   warn: { color: colors.redSecondary, fontSize: 13 },
   placeChip: {
     alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 14,
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: 18,
     backgroundColor: colors.graySixth,
   },
   placeChipOn: { backgroundColor: colors.darkPurple },
-  placeChipText: { fontSize: 13, fontWeight: '600', color: colors.accentText },
+  placeChipText: { fontSize: 15, color: colors.accentText },
   placeChipTextOn: { color: colors.white },
   near: {
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.graySixth,
     padding: 10,
     gap: 4,
@@ -478,9 +475,9 @@ const styles = themed((colors) => StyleSheet.create({
   nearList: { fontSize: 13, lineHeight: 19, color: colors.black },
   nearNote: { fontSize: 11, color: colors.grayPrimary },
   answer: {
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.lightGrayPurple,
-    padding: 12,
+    padding: 16,
   },
   actions: {
     flexDirection: 'row',

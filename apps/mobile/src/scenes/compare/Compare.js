@@ -16,6 +16,7 @@ import {
   View,
 } from 'react-native'
 import { useFocusEffect } from '@react-navigation/native'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import * as Device from 'expo-device'
 import ScreenTemplate from '../../components/ScreenTemplate'
@@ -110,7 +111,7 @@ function PickSheet({ title, options, value, onPick, onClose, t }) {
               }}
             >
               <Text style={[styles.sheetRowText, id === value && styles.sheetRowOn]}>{label}</Text>
-              {id === value && <Text style={styles.sheetRowOn}>✓</Text>}
+              {id === value && <Ionicons name="checkmark" size={20} color={colors.accentText} />}
             </Pressable>
           )}
         />
@@ -174,7 +175,7 @@ function RankRow({ row, index, kind, t, onModel, onDevice }) {
   const main = MAIN[kind]
   const mineRow = isMine(row)
   return (
-    <View style={[styles.rankCard, mineRow && styles.rankMine]} testID="compare-row">
+    <View style={[styles.rankCard, index > 0 && styles.divider, mineRow && styles.rankMine]} testID="compare-row">
       <View style={styles.rankTop}>
         <Text style={styles.rankNo}>{index + 1}</Text>
         <View style={styles.flex}>
@@ -349,7 +350,8 @@ export default function Compare() {
         ) : shown.length === 0 ? (
           <Text style={[styles.muted, styles.center]}>{t('compare.empty')}</Text>
         ) : (
-          shown.map((r, i) => (
+          <View style={styles.group}>
+            {shown.map((r, i) => (
             <RankRow
               key={`${r.modelId}-${r.deviceId}-${r.isDevice}`}
               row={r}
@@ -359,7 +361,8 @@ export default function Compare() {
               onModel={setModel}
               onDevice={setDevice}
             />
-          ))
+          ))}
+          </View>
         )}
 
         <Pressable onPress={openWeb} style={styles.webLink} testID="compare-web">
@@ -382,43 +385,46 @@ export default function Compare() {
 }
 
 const styles = themed((colors) => StyleSheet.create({
-  scroll: { paddingTop: 12, paddingBottom: 40, paddingHorizontal: 12, gap: 10 },
+  group: { borderRadius: 22, overflow: 'hidden', backgroundColor: colors.graySixth },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.grayFifth },
+  scroll: { paddingTop: 12, paddingBottom: 40, paddingHorizontal: 16, gap: 14 },
   flex: { flex: 1 },
-  title: { fontSize: fontSize.xxxLarge, fontWeight: '700', paddingHorizontal: 8 },
-  lead: { fontSize: 14, color: colors.grayPrimary, paddingHorizontal: 8, lineHeight: 20 },
-  segment: { flexDirection: 'row', backgroundColor: colors.grayFifth, borderRadius: 9, padding: 2 },
-  option: { flex: 1, paddingVertical: 8, borderRadius: 7, alignItems: 'center' },
-  optionOn: { backgroundColor: colors.surface },
+  title: { fontSize: fontSize.xxxLarge, fontWeight: '700', paddingHorizontal: 4 },
+  lead: { fontSize: 14, color: colors.grayPrimary, paddingHorizontal: 4, lineHeight: 20 },
+  segment: { flexDirection: 'row', backgroundColor: colors.grayFifth, borderRadius: 18, padding: 2 },
+  option: { flex: 1, paddingVertical: 8, borderRadius: 16, alignItems: 'center' },
+  optionOn: { backgroundColor: colors.segmentOn },
   optionText: { fontSize: 14, color: colors.grayPrimary },
   optionTextOn: { color: colors.black, fontWeight: '600' },
 
-  mineCard: { borderRadius: 14, backgroundColor: colors.lightGrayPurple, padding: 14, gap: 10 },
-  mineTitle: { fontSize: 14, fontWeight: '700', color: colors.accentText },
+  mineCard: { borderRadius: 22, backgroundColor: colors.lightGrayPurple, padding: 16, gap: 10 },
+  mineTitle: { fontSize: 17, fontWeight: '600', color: colors.black },
   mineRow: { gap: 2 },
   mineModel: { fontSize: 14, fontWeight: '600' },
   mineNums: { fontSize: 13, color: colors.grayPrimary, fontVariant: ['tabular-nums'] },
   mineStrong: { fontSize: 15, fontWeight: '800', color: colors.accentText },
-  mineNote: { fontSize: 12, color: colors.grayPrimary, lineHeight: 17 },
+  mineNote: { fontSize: 13, color: colors.grayPrimary, lineHeight: 18 },
   warn: { color: colors.pink },
 
   filters: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   filterLabel: { fontSize: 13, color: colors.grayPrimary, width: 52, paddingLeft: 4 },
   chip: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    backgroundColor: colors.graySixth,
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: 18,
     maxWidth: 220,
+    backgroundColor: colors.graySixth,
   },
   chipOn: { backgroundColor: colors.darkPurple },
-  chipText: { fontSize: 13, color: colors.black },
+  chipText: { fontSize: 15, color: colors.black },
   chipTextOn: { color: colors.white, fontWeight: '600' },
 
-  rankCard: { borderRadius: 12, backgroundColor: colors.graySixth, padding: 12, gap: 6 },
-  rankMine: { borderWidth: 2, borderColor: colors.purple },
+  rankCard: { paddingVertical: 12, paddingHorizontal: 14, gap: 6 },
+  rankMine: { backgroundColor: colors.iosFill },
   rankTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   rankNo: { fontSize: 15, fontWeight: '700', color: colors.grayPrimary, width: 24, textAlign: 'center' },
-  rankModel: { fontSize: 15, fontWeight: '600' },
+  rankModel: { fontSize: 17, fontWeight: '600' },
   rankQuant: { fontSize: 12, fontWeight: '400', color: colors.grayPrimary },
   deviceLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   rankDevice: { fontSize: 13, color: colors.grayPrimary, flexShrink: 1 },
@@ -447,10 +453,16 @@ const styles = themed((colors) => StyleSheet.create({
 
   center: { marginTop: 24, alignItems: 'center', textAlign: 'center', gap: 10 },
   muted: { fontSize: 14, color: colors.grayPrimary, textAlign: 'center' },
-  retry: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 8, backgroundColor: colors.graySixth },
+  retry: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    backgroundColor: colors.graySixth,
+  },
   retryText: { fontSize: 14, color: colors.accentText, fontWeight: '600' },
   webLink: { alignSelf: 'center', paddingVertical: 12 },
-  webText: { fontSize: 14, color: colors.accentText, fontWeight: '600' },
+  webText: { fontSize: 17, color: colors.accentText },
 
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
   sheet: {
@@ -468,8 +480,8 @@ const styles = themed((colors) => StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.grayFifth,
   },
-  sheetTitle: { fontSize: 16, fontWeight: '700' },
-  sheetClose: { fontSize: 15, color: colors.accentText },
+  sheetTitle: { fontSize: 17, fontWeight: '600' },
+  sheetClose: { fontSize: 17, color: colors.accentText },
   sheetRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -478,6 +490,6 @@ const styles = themed((colors) => StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.grayFifth,
   },
-  sheetRowText: { fontSize: 15, flexShrink: 1 },
+  sheetRowText: { fontSize: 17, flexShrink: 1 },
   sheetRowOn: { color: colors.purple, fontWeight: '700' },
 }))

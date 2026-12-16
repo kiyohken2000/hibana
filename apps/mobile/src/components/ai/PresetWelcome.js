@@ -64,7 +64,7 @@ export default function PresetWelcome() {
 }
 
 const styles = themed((colors) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.lightGrayPurple },
+  safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: 20, gap: 8 },
   title: { fontSize: fontSize.xxxLarge, fontWeight: '700', color: colors.black },
   body: { fontSize: 14, color: colors.black, lineHeight: 20 },

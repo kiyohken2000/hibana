@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { useKeepAwake } from 'expo-keep-awake'
 import ScreenTemplate from '../../components/ScreenTemplate'
@@ -291,13 +292,15 @@ export default function Draw() {
           style={styles.customToggle}
         >
           <Text style={styles.link}>
-            {customOpen ? '▾' : '▸'} {t('draw.custom')}
+            <Ionicons name={customOpen ? 'chevron-down' : 'chevron-forward'} size={14} /> {t('draw.custom')}
           </Text>
         </Pressable>
         {customOpen && (
           <View style={styles.box}>
             <Text style={styles.meta}>{t('draw.customNote')}</Text>
             <ModelPicker
+              row
+              style={styles.inBox}
               testID="draw-guard-model"
               label={t('assistant.roles.guard')}
               models={guard.models}
@@ -305,18 +308,20 @@ export default function Draw() {
               onSelect={guard.select}
               status={guard.status}
             />
-            <ModelGate model={guard.model} status={guard.status} />
+            <ModelGate flush model={guard.model} status={guard.status} />
             {!isAscii(text) && (
               <>
                 <ModelPicker
-                  testID="draw-writer-model"
+                  row
+              style={styles.inBox}
+              testID="draw-writer-model"
                   label={t('draw.writer')}
                   models={writer.models}
                   model={writer.model}
                   onSelect={writer.select}
                   status={writer.status}
                 />
-                <ModelGate model={writer.model} status={writer.status} />
+                <ModelGate flush model={writer.model} status={writer.status} />
               </>
             )}
             <TextInput
@@ -346,24 +351,21 @@ export default function Draw() {
 }
 
 const styles = themed((colors) => StyleSheet.create({
-  scroll: { padding: 12, gap: 10, paddingBottom: 40 },
+  // 白いまとまりの中の行は、まとまりの余白に合わせる
+  inBox: { paddingHorizontal: 0 },
+  scroll: { padding: 16, gap: 14, paddingBottom: 40 },
   lead: { fontSize: 14, color: colors.grayPrimary, lineHeight: 20 },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: colors.black,
-    marginTop: 8,
-  },
+  sectionTitle: { fontSize: 22, fontWeight: '700', color: colors.black, marginTop: 10 },
   result: {
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.lightGrayPurple,
-    padding: 12,
+    padding: 16,
     gap: 6,
   },
   image: {
     width: '100%',
     aspectRatio: 1,
-    borderRadius: 10,
+    borderRadius: 14,
     backgroundColor: colors.grayFifth,
   },
   thumbs: { gap: 8 },
@@ -382,27 +384,29 @@ const styles = themed((colors) => StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   card: {
     width: '48.8%',
-    padding: 12,
-    borderRadius: 12,
+    padding: 16,
+    borderRadius: 22,
     backgroundColor: colors.graySixth,
   },
-  cardText: { fontSize: 14, color: colors.black, lineHeight: 20 },
+  cardText: { fontSize: 15, color: colors.black, lineHeight: 21 },
   disabled: { opacity: 0.4 },
   pressed: { opacity: 0.6 },
   customToggle: { paddingVertical: 8 },
-  link: { fontSize: 14, color: colors.bluePrimary },
+  link: { fontSize: 17, color: colors.accentText },
   box: {
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.graySixth,
-    padding: 12,
+    padding: 16,
     gap: 10,
   },
   input: { minHeight: 70, fontSize: 16, textAlignVertical: 'top' },
   button: {
+    minHeight: 50,
+    borderRadius: 25,
+    paddingHorizontal: 20,
     alignItems: 'center',
-    paddingVertical: 11,
-    borderRadius: 12,
+    justifyContent: 'center',
     backgroundColor: colors.darkPurple,
   },
-  buttonText: { color: colors.white, fontWeight: '600', fontSize: 15 },
+  buttonText: { color: colors.white, fontWeight: '600', fontSize: 17 },
 }))

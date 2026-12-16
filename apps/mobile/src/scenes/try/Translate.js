@@ -1,13 +1,7 @@
 // 「訳す」: 2 欄の翻訳。翻訳専用の小さいモデルと、ふつうのテキスト生成モデルを選べる。
 // 写真の文字も訳せる。選んだモデル（既定は PP-OCRv6）で読んで原文の欄に入れ、そのまま訳す（読み違いは欄で直せる）。
 // 下に各国のニュース（RSS の見出しと要約）を並べ、押すとすぐに訳す。
-import React, {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Image,
@@ -22,7 +16,7 @@ import {
 } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useTranslation } from 'react-i18next'
-import { useIsFocused, useNavigation } from '@react-navigation/native'
+import { useIsFocused } from '@react-navigation/native'
 import { Ionicons } from '@expo/vector-icons'
 import { useKeepAwake } from 'expo-keep-awake'
 import { Asset } from 'expo-asset'
@@ -126,18 +120,6 @@ function NewsRow({ item, selected, onPress, large, first, t }) {
 export default function Translate() {
   useKeepAwake()
   const { t, i18n } = useTranslation()
-  // この画面だけ、ヘッダーも Apple 風の地の色と青にする
-  const navigation = useNavigation()
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerTintColor: colors.iosBlue,
-      headerStyle: {
-        backgroundColor: colors.iosGround,
-        elevation: 0,
-        shadowOpacity: 0,
-      },
-    })
-  }, [navigation])
   const { models, model, select, status, downloaded } = useGenreModel(
     ['translate', 'text'],
     'hy-mt3-1.8b-q4km',
@@ -351,7 +333,7 @@ export default function Translate() {
   )
 
   return (
-    <ScreenTemplate edges={['right', 'left']} style={styles.ground}>
+    <ScreenTemplate edges={['right', 'left']}>
       <KeyboardAwareScrollView
         bottomOffset={16}
         ref={scrollRef}
@@ -380,7 +362,7 @@ export default function Translate() {
             status={reader.status}
           />
         </View>
-        {!paused && <ModelGate ios model={model} status={status} llm={llm} />}
+        {!paused && <ModelGate flush model={model} status={status} llm={llm} />}
         <View style={[styles.photoButtons, large && styles.stack]}>
           {['camera', 'library'].map((from) => (
             <Pressable
@@ -489,7 +471,7 @@ export default function Translate() {
         {!!photo && !!reader.model && !reader.downloaded && (
           <View style={styles.ocrGate}>
             <Text style={styles.newsMeta}>{t('translate.ocrNeeded')}</Text>
-            <ModelGate ios model={reader.model} status={reader.status} />
+            <ModelGate flush model={reader.model} status={reader.status} />
           </View>
         )}
         {!!job && (
@@ -718,7 +700,6 @@ export default function Translate() {
         </View>
       </KeyboardAwareScrollView>
       <MetricsBar
-        ios
         loadMs={llm.loadMs}
         stats={llm.lastStats}
         rate={charsPerSec}
@@ -730,8 +711,7 @@ export default function Translate() {
 
 const styles = themed((colors) =>
   StyleSheet.create({
-    ground: { backgroundColor: colors.iosGround },
-    scroll: {
+      scroll: {
       paddingHorizontal: 16,
       paddingTop: 8,
       paddingBottom: 24,
@@ -875,7 +855,7 @@ const styles = themed((colors) =>
       paddingHorizontal: 14,
       paddingVertical: 5,
       borderRadius: 18,
-      backgroundColor: colors.iosFill,
+      backgroundColor: colors.iosCell,
     },
     chipOn: { backgroundColor: colors.iosBlue },
     chipText: { fontSize: 15, color: colors.black },

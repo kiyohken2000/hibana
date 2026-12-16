@@ -2,6 +2,7 @@
 // モデルのタブと、各画面のモデル選びで使う。
 import React from 'react'
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, themed } from '../../theme'
 import { canRunOnDevice } from '../../ai/llama/models'
@@ -40,8 +41,9 @@ function ActionButton({ label, name, onPress, kind = 'primary', testID }) {
   )
 }
 
+// first、last: まとまりの最初と最後の行（角を丸める）
 // status: modelManager の状態。onSelect があれば、落としたモデルの行を押すと選べる。
-export default function ModelRow({ model, status, selected, onSelect }) {
+export default function ModelRow({ model, status, selected, onSelect, first, last }) {
   const { t, i18n } = useTranslation()
   const fit = canRunOnDevice(model)
   const state = status?.state ?? 'unknown'
@@ -130,6 +132,8 @@ export default function ModelRow({ model, status, selected, onSelect }) {
       onPress={() => onSelect?.(model)}
       style={({ pressed }) => [
         styles.row,
+        first && styles.first,
+        last && styles.last,
         selected && styles.rowSelected,
         selectable && pressed && styles.pressed,
       ]}
@@ -149,7 +153,7 @@ export default function ModelRow({ model, status, selected, onSelect }) {
               )}
             </Text>
           )}
-          {selected && <Text style={styles.check}>✓</Text>}
+          {selected && <Ionicons name="checkmark" size={18} color={colors.accentText} />}
         </View>
         <Text style={styles.meta} numberOfLines={1}>
           {meta}
@@ -184,7 +188,10 @@ export default function ModelRow({ model, status, selected, onSelect }) {
 }
 
 const styles = themed((colors) => StyleSheet.create({
+  first: { borderTopLeftRadius: 22, borderTopRightRadius: 22 },
+  last: { borderBottomLeftRadius: 22, borderBottomRightRadius: 22, borderBottomWidth: 0 },
   row: {
+    marginHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -198,8 +205,7 @@ const styles = themed((colors) => StyleSheet.create({
   pressed: { opacity: 0.6 },
   body: { flex: 1 },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  name: { fontSize: 16, fontWeight: '600', color: colors.black, flexShrink: 1 },
-  check: { color: colors.purple, fontWeight: '700' },
+  name: { fontSize: 17, fontWeight: '600', color: colors.black, flexShrink: 1 },
   tag: {
     fontSize: 11,
     color: colors.purple,
@@ -223,14 +229,14 @@ const styles = themed((colors) => StyleSheet.create({
   progressFill: { height: 4, backgroundColor: colors.purple },
   progressText: { fontSize: 11, color: colors.grayPrimary, marginTop: 2 },
   action: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 7,
-    borderRadius: 14,
-    backgroundColor: colors.graySixth,
+    borderRadius: 16,
+    backgroundColor: colors.fill,
   },
-  actionPrimary: { backgroundColor: colors.darkPurple },
-  actionDanger: { backgroundColor: colors.graySixth },
+  actionPrimary: { backgroundColor: colors.fill },
+  actionDanger: { backgroundColor: colors.fill },
   actionText: { fontSize: 13, fontWeight: '600', color: colors.black },
-  actionTextPrimary: { color: colors.white },
+  actionTextPrimary: { color: colors.accentText },
   actionTextDanger: { color: colors.redPrimary },
 }))

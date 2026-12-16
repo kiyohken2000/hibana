@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import {
   requestRecordingPermissionsAsync,
@@ -276,9 +277,7 @@ export default function Transcribe() {
             pressed && styles.pressed,
           ]}
         >
-          <Text style={styles.micIcon}>
-            {phase === 'recording' ? '■' : '🎙️'}
-          </Text>
+          <Ionicons name={phase === 'recording' ? 'stop' : 'mic'} size={22} color={colors.white} />
           <Text style={styles.micText}>
             {phase === 'recording'
               ? t('transcribe.recording', { seconds: recSeconds.toFixed(1) })
@@ -345,7 +344,7 @@ export default function Transcribe() {
         <Text style={styles.sectionTitle}>{t('transcribe.samples')}</Text>
         <Text style={styles.note}>{t('transcribe.samplesNote')}</Text>
         {!ttsDownloaded ? (
-          <View style={styles.card}>
+          <View style={[styles.group, styles.card]}>
             <Text style={styles.cardText}>
               {t('transcribe.needTts', {
                 name: TTS_MODEL.displayName,
@@ -365,7 +364,8 @@ export default function Transcribe() {
             )}
           </View>
         ) : (
-          SAMPLE_LANGS.map((l) => (
+          <View style={styles.group}>
+            {SAMPLE_LANGS.map((l, i) => (
             <Pressable
               key={l}
               testID={`transcribe-sample-${l}`}
@@ -373,14 +373,16 @@ export default function Transcribe() {
               onPress={() => runSample(l)}
               style={({ pressed }) => [
                 styles.card,
+                i > 0 && styles.divider,
                 !ready && styles.disabled,
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={styles.cardMeta}>🔁 {t(`translate.lang.${l}`)}</Text>
+              <Text style={styles.cardMeta}>{t(`translate.lang.${l}`)}</Text>
               <Text style={styles.cardText}>{SPEAK_SAMPLES[l]}</Text>
             </Pressable>
-          ))
+            ))}
+          </View>
         )}
       </ScrollView>
       <MetricsBar
@@ -399,44 +401,42 @@ export default function Transcribe() {
 }
 
 const styles = themed((colors) => StyleSheet.create({
+  group: { borderRadius: 22, overflow: 'hidden', backgroundColor: colors.graySixth },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.grayFifth },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   grow: { flex: 1 },
-  scroll: { padding: 12, gap: 10, paddingBottom: 40 },
+  scroll: { padding: 16, gap: 14, paddingBottom: 40 },
   lead: { fontSize: 14, color: colors.grayPrimary, lineHeight: 20 },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: colors.black,
-    marginTop: 8,
-  },
+  sectionTitle: { fontSize: 22, fontWeight: '700', color: colors.black, marginTop: 10 },
   note: { fontSize: 12, color: colors.grayPrimary, marginTop: -4 },
   label: { fontSize: 13, color: colors.grayPrimary, marginRight: 4 },
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
   chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 14,
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: 18,
     backgroundColor: colors.graySixth,
   },
   chipOn: { backgroundColor: colors.darkPurple },
-  chipText: { fontSize: 13, color: colors.black },
+  chipText: { fontSize: 15, color: colors.black },
   chipTextOn: { color: colors.white },
   mic: {
     flexDirection: 'row',
+    gap: 8,
+    minHeight: 56,
+    borderRadius: 28,
+    paddingHorizontal: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-    paddingVertical: 16,
-    borderRadius: 14,
     backgroundColor: colors.darkPurple,
   },
   micOn: { backgroundColor: colors.pink },
-  micIcon: { fontSize: 20, color: colors.white },
   micText: {
     fontSize: 16,
     fontWeight: '700',
@@ -444,9 +444,9 @@ const styles = themed((colors) => StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   resultCard: {
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: colors.lightGrayPurple,
-    padding: 12,
+    padding: 16,
     gap: 6,
   },
   reference: { fontSize: 14, color: colors.grayPrimary, lineHeight: 20 },
@@ -454,12 +454,12 @@ const styles = themed((colors) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   meta: { fontSize: 12, color: colors.grayPrimary },
   error: { color: colors.redSecondary, fontSize: 13 },
-  card: { padding: 12, borderRadius: 12, backgroundColor: colors.graySixth },
-  cardMeta: { fontSize: 11, color: colors.grayPrimary, marginBottom: 3 },
-  cardText: { fontSize: 15, color: colors.black, lineHeight: 21 },
+  card: { paddingHorizontal: 16, paddingVertical: 12 },
+  cardMeta: { fontSize: 13, color: colors.grayPrimary, marginBottom: 3 },
+  cardText: { fontSize: 17, color: colors.black, lineHeight: 24 },
   small: { marginTop: 8, alignSelf: 'flex-start' },
   left: { alignSelf: 'flex-start', marginTop: 8 },
-  link: { fontSize: 14, color: colors.bluePrimary },
+  link: { fontSize: 17, color: colors.accentText },
   disabled: { opacity: 0.4 },
   pressed: { opacity: 0.6 },
 }))

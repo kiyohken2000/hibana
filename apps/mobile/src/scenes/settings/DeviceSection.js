@@ -30,7 +30,7 @@ function NpuRow() {
         testID="settings-npu"
         value={on}
         onValueChange={setOn}
-        trackColor={{ true: colors.purple }}
+        trackColor={{ true: colors.switchOn }}
       />
     </View>
   )
@@ -65,11 +65,11 @@ const styles = themed((colors) => StyleSheet.create({
     fontSize: 13,
     color: colors.grayPrimary,
     marginBottom: 8,
-    marginLeft: 4,
+    marginLeft: 16,
   },
   card: {
     backgroundColor: colors.graySixth,
-    borderRadius: 12,
+    borderRadius: 22,
     overflow: 'hidden',
   },
   row: {
@@ -82,10 +82,10 @@ const styles = themed((colors) => StyleSheet.create({
   },
   divider: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.grayFourth,
+    borderTopColor: colors.grayFifth,
   },
-  label: { fontSize: 15, color: colors.black },
-  value: { fontSize: 15, color: colors.grayPrimary, flexShrink: 1 },
+  label: { fontSize: 17, color: colors.black },
+  value: { fontSize: 17, color: colors.grayPrimary, flexShrink: 1 },
   text: { flex: 1 },
   hint: { fontSize: 12, color: colors.grayPrimary, marginTop: 4, lineHeight: 17 },
 }))

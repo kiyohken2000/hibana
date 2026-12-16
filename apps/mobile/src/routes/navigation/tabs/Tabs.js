@@ -1,6 +1,6 @@
 import React from 'react'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
-import FontIcon from 'react-native-vector-icons/FontAwesome'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors } from 'theme'
 
@@ -20,13 +20,13 @@ const tabs = [
     name: 'MeasureTab',
     component: MeasureStacks,
     labelKey: 'tabs.measure',
-    icon: 'tachometer',
+    icon: 'speedometer',
   },
   {
     name: 'CompareTab',
     component: CompareStacks,
     labelKey: 'tabs.compare',
-    icon: 'bar-chart',
+    icon: 'podium',
   },
   {
     name: 'ModelsTab',
@@ -38,7 +38,7 @@ const tabs = [
     name: 'SettingsTab',
     component: SettingsStacks,
     labelKey: 'tabs.settings',
-    icon: 'cog',
+    icon: 'settings',
   },
 ]
 
@@ -49,7 +49,7 @@ export default function TabNavigator() {
       initialRouteName="TryTab"
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.lightPurple,
+        tabBarActiveTintColor: colors.iosBlue,
         tabBarInactiveTintColor: colors.gray,
       }}
     >
@@ -61,7 +61,7 @@ export default function TabNavigator() {
           options={{
             tabBarLabel: t(labelKey),
             tabBarIcon: ({ color, size }) => (
-              <FontIcon name={icon} color={color} size={size} />
+              <Ionicons name={icon} color={color} size={size} />
             ),
           }}
         />

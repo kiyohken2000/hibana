@@ -2,6 +2,7 @@
 // この端末で動かないセットは押せない。おすすめ（動く中で一番大きいもの）に印を付ける。
 import React, { useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, themed } from '../../theme'
 import { fmtBytes, modelSize } from '../../ai/catalogView'
@@ -41,7 +42,7 @@ function PresetContents({ preset, statuses }) {
         style={styles.contentsToggle}
       >
         <Text style={styles.contentsToggleText}>
-          {open ? '▾' : '▸'} {t('presets.contents')}
+          <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={14} /> {t('presets.contents')}
         </Text>
       </Pressable>
       {open &&
@@ -49,7 +50,9 @@ function PresetContents({ preset, statuses }) {
           const have = statuses[m.id]?.state === 'downloaded'
           return (
             <View key={m.id} style={styles.modelLine}>
-              <Text style={styles.modelCheck}>{have ? '✓' : ''}</Text>
+              <View style={styles.modelCheck}>
+                {have && <Ionicons name="checkmark" size={14} color={colors.accentText} />}
+              </View>
               <Text style={styles.modelName} numberOfLines={1}>
                 {m.displayName}
               </Text>
@@ -168,10 +171,8 @@ const styles = themed((colors) => StyleSheet.create({
   wrap: { gap: 10 },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.grayFourth,
-    padding: 14,
+    borderRadius: 22,
+    padding: 16,
   },
   cardDisabled: { opacity: 0.45 },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -197,7 +198,7 @@ const styles = themed((colors) => StyleSheet.create({
     gap: 6,
     paddingVertical: 3,
   },
-  modelCheck: { width: 14, fontSize: 13, color: colors.purple, fontWeight: '700' },
+  modelCheck: { width: 16 },
   modelName: { flex: 1, fontSize: 13, color: colors.black },
   modelSize: {
     width: 62,
@@ -223,7 +224,7 @@ const styles = themed((colors) => StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colors.darkPurple,
   },
-  actionSecondary: { backgroundColor: colors.graySixth },
+  actionSecondary: { backgroundColor: colors.fill },
   actionDisabled: { opacity: 0.6 },
   pressed: { opacity: 0.6 },
   actionText: { fontSize: 14, fontWeight: '600', color: colors.white },

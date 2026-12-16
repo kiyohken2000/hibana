@@ -138,6 +138,9 @@ const concat = (parts) => {
   return out
 }
 
+const usedNetwork = (s) =>
+  s.network || ['place', 'placeWeather', 'placeNearby'].includes(s.step)
+
 // 返事の下に出す「どのモデルが、何秒で」
 function Trace({ trace, t }) {
   if (!trace?.length) return null
@@ -145,6 +148,9 @@ function Trace({ trace, t }) {
     <View style={styles.trace}>
       {trace.map((s, i) => (
         <Text key={i} style={styles.traceText} numberOfLines={2}>
+          {/* ネットを使った仕事には地球の印を付ける */}
+          {usedNetwork(s) && <Ionicons name="globe-outline" size={12} />}
+          {usedNetwork(s) && ' '}
           {t(`assistant.steps.${s.step}`, s)}
           {s.loadMs != null
             ? ` · ${t('assistant.loaded', { time: fmtSec(s.loadMs) })}`
@@ -180,7 +186,13 @@ function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
               style={styles.typing}
             />
           </View>
-          {!!msg.status && <Text style={styles.status}>{msg.status}</Text>}
+          {!!msg.status && (
+            <Text style={styles.status}>
+              {msg.network && <Ionicons name="globe-outline" size={13} />}
+              {msg.network && ' '}
+              {msg.status}
+            </Text>
+          )}
         </View>
       )}
       {!!msg.image && (
@@ -193,11 +205,13 @@ function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
       )}
       {!!msg.voice && (
         <Text style={[styles.badge, mine && styles.mineText]}>
-          🎙️ {t('assistant.fromVoice')}
+          <Ionicons name="mic" size={12} /> {t('assistant.fromVoice')}
         </Text>
       )}
       {!!msg.spoken && (
-        <Text style={styles.badge}>🔊 {t('assistant.spoken')}</Text>
+        <Text style={styles.badge}>
+          <Ionicons name="volume-high" size={12} /> {t('assistant.spoken')}
+        </Text>
       )}
       {!mine && (
         <ThinkingBlock
@@ -221,7 +235,7 @@ function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
         ))}
       {msg.offline && (
         <Text style={styles.unsupported} testID="assistant-offline">
-          📴 {t('research.offlineAnswer')}
+          <Ionicons name="cloud-offline-outline" size={13} /> {t('research.offlineAnswer')}
         </Text>
       )}
       {!!msg.unsupported?.length && (
@@ -241,7 +255,7 @@ function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
           {msg.sources.map((s) => (
             <Pressable key={s.url} onPress={() => Linking.openURL(s.url)}>
               <Text style={styles.sourceLink} numberOfLines={1}>
-                🌐 {s.title}
+                <Ionicons name="globe-outline" size={13} /> {s.title}
               </Text>
             </Pressable>
           ))}
@@ -323,7 +337,7 @@ function RolePanel({ roles, t, open, onToggle }) {
         style={styles.panelHeader}
       >
         <Text style={styles.panelTitle}>
-          {open ? '▾' : '▸'} {t('assistant.models')}
+          <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={14} /> {t('assistant.models')}
         </Text>
         <Text style={styles.panelState}>
           {downloading
@@ -352,6 +366,8 @@ function RolePanel({ roles, t, open, onToggle }) {
           {ROLE_KEYS.map((k) => (
             <ModelPicker
               key={k}
+              row
+              style={styles.roleRow}
               testID={`assistant-model-${k}`}
               label={t(`assistant.roles.${k}`)}
               models={roles[k].models}
@@ -504,7 +520,7 @@ export default function Assistant() {
       status: t('assistant.status.loading', { name: model.displayName }),
     })
     const w = await getWorker('llm', model)
-    update(id, { status: t('assistant.status.thinking') })
+    update(id, { status: t('assistant.status.thinking'), network: false })
     const msgs = history.map((m) => ({ role: m.role, content: m.text }))
     const answer = getAnswerSettings()
     const prompt = styled ? withLength(system, answer) : system
@@ -537,7 +553,7 @@ export default function Assistant() {
       status: t('assistant.status.loading', { name: model.displayName }),
     })
     const w = await getWorker('llm', model)
-    update(id, { status: t('assistant.status.thinking') })
+    update(id, { status: t('assistant.status.thinking'), network: false })
     const shown = new Set()
     const res = await runAgent({
       question,
@@ -551,7 +567,8 @@ export default function Assistant() {
           if (s.kind !== 'tool') return
           if (s.running) {
             update(id, {
-              status: `${s.network ? '🌐' : '📱'} ${t(
+              network: s.network,
+              status: `${t(
                 `research.tools.${s.name}`,
                 { defaultValue: s.name },
               )}…`,
@@ -563,11 +580,11 @@ export default function Assistant() {
               .join(', ')
             addStep(id, {
               step: 'tool',
-              icon: s.network ? '🌐' : '📱',
+              network: s.network,
               tool: t(`research.tools.${s.name}`, { defaultValue: s.name }),
               arg: arg.length > 40 ? `${arg.slice(0, 40)}…` : arg,
             })
-            update(id, { status: t('assistant.status.thinking') })
+            update(id, { status: t('assistant.status.thinking'), network: false })
           }
         })
       },
@@ -1247,6 +1264,7 @@ export default function Assistant() {
             placeholder={
               recording ? t('assistant.recording') : t('assistant.placeholder')
             }
+            placeholderTextColor={colors.grayPrimary}
             multiline
             style={styles.input}
           />
@@ -1279,44 +1297,50 @@ export default function Assistant() {
 }
 
 const styles = themed((colors) => StyleSheet.create({
+  roleRow: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.grayFifth },
   typing: { padding: 4 },
   flex: { flex: 1 },
   panel: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.grayFifth,
-    paddingBottom: 4,
+    marginHorizontal: 16,
+    marginTop: 8,
+    borderRadius: 22,
+    overflow: 'hidden',
+    backgroundColor: colors.graySixth,
   },
   panelHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  panelTitle: { fontSize: 14, fontWeight: '600', color: colors.black },
-  panelState: { fontSize: 13, color: colors.grayPrimary },
-  downloadAll: {
-    marginHorizontal: 12,
-    marginVertical: 8,
-    paddingVertical: 12,
     alignItems: 'center',
-    borderRadius: 12,
+    justifyContent: 'space-between',
+    gap: 8,
+    minHeight: 48,
+    paddingHorizontal: 16,
+  },
+  panelTitle: { fontSize: 17, color: colors.black },
+  panelState: { fontSize: 15, color: colors.grayPrimary },
+  downloadAll: {
+    margin: 16,
+    marginTop: 10,
+    minHeight: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 25,
     backgroundColor: colors.darkPurple,
   },
   // 上の会話の一覧に押されて縮まないようにする（縮むと文字の上下が切れる）
   chipRow: { flexGrow: 0, flexShrink: 0 },
   chips: {
     gap: 8,
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
     paddingVertical: 6,
     alignItems: 'center',
   },
   chip: {
     maxWidth: 280,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.grayFourth,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    minHeight: 36,
+    justifyContent: 'center',
+    borderRadius: 18,
+    backgroundColor: colors.graySixth,
+    paddingHorizontal: 14,
   },
   chipText: { fontSize: 14, color: colors.black },
   chipSpinner: { marginLeft: 4 },
@@ -1329,9 +1353,9 @@ const styles = themed((colors) => StyleSheet.create({
   },
   fill: { height: 4, backgroundColor: colors.purple },
   progressText: { fontSize: 11, color: colors.grayPrimary },
-  wifiHint: { fontSize: 12, color: colors.grayPrimary, marginTop: 4 },
-  downloadAllText: { color: colors.white, fontWeight: '700', fontSize: 15 },
-  list: { padding: 12, gap: 8, flexGrow: 1 },
+  wifiHint: { fontSize: 13, color: colors.grayPrimary, marginTop: 8, paddingHorizontal: 16 },
+  downloadAllText: { color: colors.white, fontWeight: '600', fontSize: 17 },
+  list: { paddingHorizontal: 16, paddingVertical: 12, gap: 8, flexGrow: 1 },
   empty: {
     textAlign: 'center',
     color: colors.grayPrimary,
@@ -1340,24 +1364,23 @@ const styles = themed((colors) => StyleSheet.create({
   },
   examples: { marginTop: 16, gap: 8 },
   example: {
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.grayFourth,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+    borderRadius: 22,
+    backgroundColor: colors.graySixth,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
   },
-  exampleTag: { fontSize: 11, color: colors.purple, marginBottom: 2 },
-  exampleText: { fontSize: 15, color: colors.black },
+  exampleTag: { fontSize: 13, color: colors.grayPrimary, marginBottom: 2 },
+  exampleText: { fontSize: 16, color: colors.black },
   bubble: {
-    maxWidth: '88%',
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    maxWidth: '85%',
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     gap: 4,
   },
-  mine: { alignSelf: 'flex-end', backgroundColor: colors.darkPurple },
-  theirs: { alignSelf: 'flex-start', backgroundColor: colors.graySixth },
-  bubbleText: { fontSize: 15, color: colors.black, lineHeight: 21 },
+  mine: { alignSelf: 'flex-end', borderBottomRightRadius: 6, backgroundColor: colors.darkPurple },
+  theirs: { alignSelf: 'flex-start', borderBottomLeftRadius: 6, backgroundColor: colors.graySixth },
+  bubbleText: { fontSize: 16, color: colors.black, lineHeight: 23 },
   mineText: { color: colors.white },
   pendingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   status: { fontSize: 13, color: colors.grayPrimary },
@@ -1393,7 +1416,7 @@ const styles = themed((colors) => StyleSheet.create({
     gap: 16,
     marginTop: 2,
   },
-  attachment: { paddingHorizontal: 12, paddingTop: 8, flexDirection: 'row' },
+  attachment: { paddingHorizontal: 16, paddingTop: 8, flexDirection: 'row' },
   attachmentImage: { width: 64, height: 64, borderRadius: 8 },
   remove: {
     position: 'absolute',
@@ -1410,11 +1433,9 @@ const styles = themed((colors) => StyleSheet.create({
   inputRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: 6,
-    padding: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.grayFifth,
-    backgroundColor: colors.surface,
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
   round: {
     width: 40,
@@ -1422,7 +1443,7 @@ const styles = themed((colors) => StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.graySixth,
+    backgroundColor: colors.iosFill,
   },
   recording: { backgroundColor: colors.pink },
   send: { backgroundColor: colors.darkPurple },
@@ -1431,11 +1452,13 @@ const styles = themed((colors) => StyleSheet.create({
     minHeight: 40,
     maxHeight: 120,
     borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingTop: 10,
-    paddingBottom: 10,
-    fontSize: 15,
-    backgroundColor: colors.graySixth,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.grayFourth,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 16,
+    paddingTop: 9,
+    paddingBottom: 9,
+    fontSize: 16,
   },
   disabled: { opacity: 0.4 },
   pressed: { opacity: 0.6 },
