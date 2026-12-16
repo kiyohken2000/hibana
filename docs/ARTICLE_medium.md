@@ -74,7 +74,7 @@ You can then submit a result and see how phones and models compare in the public
 The same rankings are [on the web](https://hibana.pages.dev/rankings), where you can filter by model or phone and sort by any column.
 
 ![The rankings page on the web, real phones only, sorted by writing speed](article-images/rankings-web-en.png)
-*The rankings page on the web on December 15, 2026, real phones only, sorted by writing speed. Many rows still rest on a single result, so treat the numbers as a rough guide*
+*The rankings page on the web on December 16, 2026, real phones only, sorted by writing speed. Many rows still rest on a single result, so treat the numbers as a rough guide*
 
 ## A 35B model on an iPhone Air
 

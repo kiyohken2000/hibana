@@ -40,7 +40,7 @@ a:hover { text-decoration-thickness: 2px; }
 .page { margin: 0 auto; }
 
 /* 結果ページとランキング */
-.page.wide { max-width: 960px; text-align: left; padding: 40px 20px 72px; }
+.page.wide { max-width: 1120px; text-align: left; padding: 40px 20px 72px; }
 .crumbs { font-size: 0.85rem; color: var(--ink-2); margin-bottom: 16px; }
 .title { font-size: 1.9rem; margin: 4px 0 8px; line-height: 1.3; }
 .quant { color: var(--ink-2); font-weight: 500; }
@@ -71,7 +71,7 @@ a:hover { text-decoration-thickness: 2px; }
 .filters .search { background: #fff; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 4px; padding: 6px 10px; font: inherit; min-width: 200px; }
 .filters select { background: #fff; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 4px; padding: 6px 8px; font: inherit; }
 .tableWrap { overflow-x: auto; }
-.table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.9rem; line-height: 1.55; }
 .table th, .table td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .table th { text-align: left; color: var(--ink-2); font-weight: 500; font-size: 0.8rem; white-space: nowrap; }
 .table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
