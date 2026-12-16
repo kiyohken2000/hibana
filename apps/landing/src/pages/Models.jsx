@@ -117,7 +117,7 @@ export default function Models() {
       <h1 className="title">{t('models')}</h1>
       <p className="lead">{t('modelsLead', { n: data ? models.length : '—' })}</p>
       <p>
-        <a href="/download">{HOME[lang].guideLink} →</a>
+        <a href="/download">{HOME[lang].guideLink}</a>
       </p>
 
       <div className="filters">

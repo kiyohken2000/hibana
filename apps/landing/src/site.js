@@ -11,21 +11,49 @@ export const LINKS = {
   support: 'mailto:retwpay@gmail.com',
 }
 
+// トップの実演に使う計測値。公開ランキングの実機の中央値から（2026-12-16 時点）。文章は見本
+export const DEMO = {
+  results: [
+    { model: 'Gemma 4 E4B', device: 'iPhone Air', tokPerSec: 18.4, ttftMs: 223 },
+    { model: 'LFM2.5 1.2B JP', device: 'iPhone Air', tokPerSec: 78, ttftMs: 84 },
+    { model: 'LFM3 1.7B', device: 'iPhone 13 mini', tokPerSec: 21.4, ttftMs: 436 },
+    { model: 'Qwen4 35B-A3B', device: 'iPhone Air', tokPerSec: 6.3, ttftMs: 6373 },
+  ],
+  ja: {
+    title: 'スマホの中の AI は、この速さで書きます',
+    sample:
+      '線香花火は、火をつけてから燃えつきるまでに姿を変えます。はじめは小さな火の玉ができ、やがて松葉のような火花が四方に飛びます。勢いが落ちると火花は細く垂れ、最後に玉が静かに落ちます。',
+    waiting: '読んでいます',
+    unit: 'トークン/秒',
+    first: '書き始めるまで {s} 秒',
+    pick: 'モデルと機種を選ぶ',
+    note: 'Hibana で測った実機の速さを、見本の文章で再現しています。1 語を 1 トークンとみなした目安です。',
+  },
+  en: {
+    title: 'This is how fast AI writes on a phone',
+    sample:
+      'A Japanese sparkler changes as it burns. First a small bead of fire forms at the tip. Then sparks shoot out in every direction, branching like pine needles. As it fades they droop into thin threads, and at last the bead falls without a sound.',
+    waiting: 'Reading',
+    unit: 'tokens/s',
+    first: 'Starts after {s} s',
+    pick: 'Choose a model and phone',
+    note: 'Speeds measured on real phones with Hibana, replayed with a sample text. Approximate: one word counts as one token.',
+  },
+}
+
 // shots の画像は public/screenshots/ に置く。まだないものは、本番では出さず、開発中だけ枠を出す
 export const HOME = {
   ja: {
-    tagline: 'オープンな AI モデルを、自分のスマホで試す。',
+    tagline: 'オープンな AI モデルを、\n自分のスマホで試す。',
     lead: 'スマホサイズのローカル LLM がいまどこまでできるのかを、自分の端末で確かめるアプリです。話す、訳す、写真を読む、声にする、絵を描く、調べる。どれも端末の中で動きます。',
-    soon: 'iPhone 版を公開中。Android 版は準備中です。',
     trust: [
-      { icon: '📱', title: '推論は端末の中', desc: '入力も写真も声も、AI に渡すために外へ送りません' },
-      { icon: '✈️', title: '機内モードでも動く', desc: 'モデルを入れたあとはオフラインで試せます' },
-      { icon: '🙅', title: 'アカウント・広告なし', desc: '登録は不要。広告の SDK も入れていません' },
+      { title: '推論は端末の中', desc: '入力も写真も声も、AI に渡すために外へ送りません' },
+      { title: '機内モードでも動く', desc: 'モデルを入れたあとはオフラインで試せます' },
+      { title: 'アカウント・広告なし', desc: '登録は不要。広告の SDK も入れていません' },
     ],
     features: [
       {
-        label: '試す',
-        title: 'ワンタップで、いまの実力を見る',
+        title: '例を押すだけで試せる',
         lead: '用意した例を押すだけで、それぞれの得意分野をすぐ試せます。自分の文や写真でも試せます。',
         bullets: [
           '話す・なんでも: 会話、写真の質問、読み上げ、声での入力を 1 つのチャットで',
@@ -41,30 +69,26 @@ export const HOME = {
         ],
       },
       {
-        label: '調べもの',
-        title: '道具を使って考えるエージェント',
+        title: '調べものは、検索して読んでから答える',
         lead: 'モデルが Wikipedia を検索し、記事やページを読み、計算して、答えが出るまで何周も考えます。考えた道筋もすべて見えます。',
         bullets: ['Wikipedia の検索と記事の読み込み', '渡した URL のページを読む', '天気や近くの場所を調べる'],
         shots: [{ src: '/screenshots/research.webp', caption: '調べもの' }],
       },
       {
-        label: '測る',
-        title: '自分の端末で、速さを数字にする',
+        title: '自分の端末の速さを測る',
         lead: '読む速さ、書く速さ、最初の一文字までの時間、5 分続けたときの落ち込み、メモリの使い方を同じ条件で測ります。',
         bullets: ['機種・OS・メモリと一緒に記録', '結果は見せて同意を取ってから登録。あとで取り下げられます'],
         shots: [{ src: '/screenshots/measure.webp', caption: '測る' }],
       },
       {
-        label: '比べる',
-        title: 'ほかの端末やモデルと並べる',
+        title: 'ほかの端末やモデルと比べる',
         lead: 'みんなが登録した結果から、機種ごと・モデルごとの中央値をランキングにしています。',
         bullets: ['同じモデルをほかの端末で動かした結果', '端末に合ったモデル選びの目安に'],
         shots: [{ src: '/screenshots/compare.webp', caption: '比べる' }],
         cta: true,
       },
       {
-        label: 'モデル',
-        title: '試したいモデルを選んで入れる',
+        title: '端末に合うモデルを選ぶ',
         lead: 'Gemma、Qwen などのオープンなモデルを、端末のメモリに合わせて選べます。ライセンスもモデルごとに確かめられます。',
         bullets: ['端末に載る大きさかどうかを表示', 'いらなくなったら消して空きを戻す'],
         shots: [{ src: '/screenshots/models.webp', caption: 'モデル' }],
@@ -77,10 +101,8 @@ export const HOME = {
     modelsLink: '入れられるモデルの一覧を見る',
     guideLink: 'ダウンロード中にしてよいこと・失敗するとき',
     guideShort: 'モデルのダウンロード',
-    rankingsHero: 'みんなの計測結果のランキングを見る',
     mascotTitle: 'マスコット「にもにゃん」',
     mascotLead: '待ち時間や結果の画面に、にもにゃんが出てきます。設定で隠すこともできます。',
-    stickersTitle: 'にもにゃんの LINE スタンプ',
     stickersLead: 'にもにゃんの LINE スタンプを配信中です。売上はアプリの開発・運営費に充てさせていただきます。',
     stickersCta: 'LINE STORE で見る',
     downloadTitle: 'ダウンロード',
@@ -93,21 +115,20 @@ export const HOME = {
     privacy: 'プライバシーポリシー',
     terms: '利用規約',
     support: 'お問い合わせ',
+    close: '拡大を閉じる',
     shotMissing: 'スクリーンショット未配置',
   },
   en: {
     tagline: 'Try open-weight AI models on your own phone.',
     lead: 'See for yourself what phone-sized local LLMs can do today: chat, translate, read photos, speak, draw and research. Everything runs on the device.',
-    soon: 'Out now on iPhone. Coming soon to Android.',
     trust: [
-      { icon: '📱', title: 'Runs on the device', desc: 'Your text, photos and voice are not sent anywhere for the AI' },
-      { icon: '✈️', title: 'Works in airplane mode', desc: 'Once a model is downloaded, try it offline' },
-      { icon: '🙅', title: 'No account, no ads', desc: 'No sign-up, and no advertising SDKs' },
+      { title: 'Runs on the device', desc: 'Your text, photos and voice are not sent anywhere for the AI' },
+      { title: 'Works in airplane mode', desc: 'Once a model is downloaded, try it offline' },
+      { title: 'No account, no ads', desc: 'No sign-up, and no advertising SDKs' },
     ],
     features: [
       {
-        label: 'Try',
-        title: 'See what they can do in one tap',
+        title: 'Tap an example to try it',
         lead: 'Tap a ready-made example to try each skill right away, or use your own text and photos.',
         bullets: [
           'Chat and Anything: talk, ask about photos, listen and speak in one chat',
@@ -123,30 +144,26 @@ export const HOME = {
         ],
       },
       {
-        label: 'Research',
-        title: 'An agent that uses tools',
+        title: 'Research that reads before it answers',
         lead: 'The model searches Wikipedia, reads articles and pages, calculates and keeps going until it has an answer. You can see every step.',
         bullets: ['Search and read Wikipedia', 'Read a page at a URL you give', 'Look up the weather and nearby places'],
         shots: [{ src: '/screenshots/research.webp', caption: 'Research' }],
       },
       {
-        label: 'Measure',
-        title: 'Put numbers on your phone',
+        title: 'Measure your own phone',
         lead: 'Measure reading and writing speed, time to first output, the drop after five minutes and memory use, all under the same conditions.',
         bullets: ['Recorded with the model, OS and memory of your phone', 'You see the result and agree before it is submitted, and can withdraw it later'],
         shots: [{ src: '/screenshots/measure.webp', caption: 'Measure' }],
       },
       {
-        label: 'Compare',
-        title: 'Line up phones and models',
+        title: 'Compare phones and models',
         lead: 'Rankings show medians per device and model, from results people submitted.',
         bullets: ['The same model on other phones', 'A guide to which models suit your phone'],
         shots: [{ src: '/screenshots/compare.webp', caption: 'Compare' }],
         cta: true,
       },
       {
-        label: 'Models',
-        title: 'Pick the models you want',
+        title: 'Choose models that fit your phone',
         lead: 'Choose open models such as Gemma and Qwen to fit your phone’s memory, and check each model’s license.',
         bullets: ['Shows whether a model fits your phone', 'Delete models you no longer need'],
         shots: [{ src: '/screenshots/models.webp', caption: 'Models' }],
@@ -159,10 +176,8 @@ export const HOME = {
     modelsLink: 'See every model you can download',
     guideLink: 'What you can do during a download, and why it can fail',
     guideShort: 'Downloading models',
-    rankingsHero: 'See the rankings from everyone\'s results',
     mascotTitle: 'Meet Nimonyan',
     mascotLead: 'Our mascot Nimonyan shows up while you wait and on result screens. You can hide it in Settings.',
-    stickersTitle: 'Nimonyan LINE stickers',
     stickersLead: 'Nimonyan is also available as LINE stickers. Sales help pay for developing and running the app.',
     stickersCta: 'See them on LINE STORE',
     downloadTitle: 'Download',
@@ -175,6 +190,7 @@ export const HOME = {
     privacy: 'Privacy Policy',
     terms: 'Terms of Use',
     support: 'Contact',
+    close: 'Close the enlarged image',
     shotMissing: 'Screenshot not added yet',
   },
 }

@@ -171,7 +171,7 @@ export default function Result({ id }) {
 
           <SameModel r={r} />
           <p>
-            <a href={`/rankings${r.kind === 'decision' ? '?kind=decision' : ''}`}>{t('seeRankings')} →</a>
+            <a href={`/rankings${r.kind === 'decision' ? '?kind=decision' : ''}`}>{t('seeRankings')}</a>
           </p>
         </>
       )}

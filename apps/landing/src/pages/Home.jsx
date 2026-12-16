@@ -1,29 +1,33 @@
 // トップ（ランディングページ）。構成は Priveat のランディングを下敷きにした
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { lang } from '../i18n'
+import SpeedDemo from '../SpeedDemo'
 import { HOME, LINKS } from '../site'
 
 const T = HOME[lang]
+const [tryIt, research, measure, compare, models] = T.features
 
 // スクリーンショットの拡大。FeedOwn のランディングと同じく、暗い背景に画面いっぱいで出す。
 // 拡大した画像も背景も、タップすると元に戻る（Esc キーでも閉じる）
 const ZoomContext = createContext(() => {})
 
+// dialog に任せると、Esc で閉じる・フォーカスを閉じ込める・閉じたら元のボタンに戻す、がそろう
 function Lightbox({ shot, onClose }) {
+  const ref = useRef(null)
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
+    ref.current.showModal()
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
-      window.removeEventListener('keydown', onKey)
       document.body.style.overflow = overflow
     }
-  }, [onClose])
+  }, [])
   return (
-    <div className="lightbox" onClick={onClose} role="dialog" aria-modal="true" aria-label={shot.caption}>
-      <img src={shot.src} alt={shot.caption} />
-    </div>
+    <dialog ref={ref} className="lightbox" aria-label={shot.caption} onClose={onClose}>
+      <button type="button" onClick={() => ref.current.close()} aria-label={T.close}>
+        <img src={shot.src} alt={shot.caption} width="552" height="1200" />
+      </button>
+    </dialog>
   )
 }
 
@@ -42,7 +46,7 @@ function Shot({ src, caption }) {
         </div>
       ) : (
         <button type="button" className="shotButton" onClick={() => zoom({ src, caption })}>
-          <img src={src} alt={caption} loading="lazy" decoding="async" onError={() => setMissing(true)} />
+          <img src={src} alt={caption} width="552" height="1200" loading="lazy" decoding="async" onError={() => setMissing(true)} />
         </button>
       )}
       {caption && <figcaption>{caption}</figcaption>}
@@ -50,36 +54,29 @@ function Shot({ src, caption }) {
   )
 }
 
-function Feature({ f, index }) {
+function Feature({ f, layout }) {
   return (
-    <section className={`feature ${index % 2 ? 'alt' : ''}`}>
-      <div className="featureInner">
-        <div className="featureText">
-          <span className="eyebrow">{f.label}</span>
-          <h2>{f.title}</h2>
-          <p>{f.lead}</p>
-          <ul>
-            {f.bullets.map((b) => (
-              <li key={b}>{b}</li>
-            ))}
-          </ul>
-          {f.cta && <a href="/rankings">{T.rankings} →</a>}
-          {f.models && (
-            <>
-              <p>
-                <a href="/models">{T.modelsLink} →</a>
-              </p>
-              <p>
-                <a href="/download">{T.guideLink} →</a>
-              </p>
-            </>
-          )}
-        </div>
-        <div className="shots">
-          {f.shots.map((s) => (
-            <Shot key={s.src} {...s} />
+    <section className={`feature ${layout}`}>
+      <div className="featureText">
+        <h2>{f.title}</h2>
+        <p>{f.lead}</p>
+        <ul>
+          {f.bullets.map((b) => (
+            <li key={b}>{b}</li>
           ))}
-        </div>
+        </ul>
+        {f.cta && <a href="/rankings">{T.rankings}</a>}
+        {f.models && (
+          <p className="featureLinks">
+            <a href="/models">{T.modelsLink}</a>
+            <a href="/download">{T.guideLink}</a>
+          </p>
+        )}
+      </div>
+      <div className="shots">
+        {f.shots.map((s) => (
+          <Shot key={s.src} {...s} />
+        ))}
       </div>
     </section>
   )
@@ -115,75 +112,78 @@ export default function Home() {
   const [zoomed, setZoomed] = useState(null)
   return (
     <ZoomContext.Provider value={setZoomed}>
-      <nav className="topBar">
-        <a className="topBrand" href="/">
-          <img src="/icon.png" alt="" width="28" height="28" />
-          Hibana
-        </a>
-        <span className="topLinks">
-          <a className="topLink" href="/models">
-            {T.modelsShort}
-          </a>
-          <a className="topLink" href="/rankings">
-            {T.rankingsShort}
-          </a>
-        </span>
-      </nav>
       <header className="hero">
-        <img className="icon" src="/icon.png" alt="" width="112" height="112" />
-        <h1>Hibana</h1>
-        <p className="tagline">{T.tagline}</p>
-        <p className="heroLead">{T.lead}</p>
-        <Badges />
-        <p className="soon">{T.soon}</p>
-        <a className="heroRankings" href="/rankings">
-          {T.rankingsHero} →
-        </a>
+        <nav className="topBar">
+          <a className="topBrand" href="/">
+            <img src="/icon.png" alt="" width="36" height="36" />
+            Hibana
+          </a>
+          <span className="topLinks">
+            <a href="/models">{T.modelsShort}</a>
+            <a href="/rankings">{T.rankingsShort}</a>
+          </span>
+        </nav>
+        <h1>{T.tagline}</h1>
+        <div className="heroBody">
+          <div className="heroText">
+            <p>{T.lead}</p>
+            <Badges />
+          </div>
+          <SpeedDemo />
+        </div>
       </header>
 
-      <section className="trust">
-        {T.trust.map((x) => (
-          <div className="trustItem" key={x.title}>
-            <span className="trustIcon">{x.icon}</span>
-            <strong>{x.title}</strong>
-            <span className="muted small">{x.desc}</span>
-          </div>
-        ))}
-      </section>
+      <main>
+        <dl className="trust">
+          {T.trust.map((x) => (
+            <div key={x.title}>
+              <dt>{x.title}</dt>
+              <dd>{x.desc}</dd>
+            </div>
+          ))}
+        </dl>
 
-      {T.features.map((f, i) => (
-        <Feature key={f.label} f={f} index={i} />
-      ))}
+        <Feature f={tryIt} layout="gallery" />
+        <Feature f={research} layout="split" />
+        <div className="pair">
+          <Feature f={measure} layout="stacked" />
+          <Feature f={compare} layout="stacked" />
+        </div>
+        <Feature f={models} layout="split" />
 
-      <section className="mascot">
-        <div className="mascotInner">
+        <section className="mascot">
           <img className="mascotImg" src="/mascot/nimonyan0002.webp" alt="" width="160" height="160" />
-          <h2>{T.mascotTitle}</h2>
-          <p>{T.mascotLead}</p>
-          <h3>{T.stickersTitle}</h3>
-          <p className="muted">{T.stickersLead}</p>
+          <div>
+            <h2>{T.mascotTitle}</h2>
+            <p>{T.mascotLead}</p>
+            <p>{T.stickersLead}</p>
+            <a href={LINKS.lineStickers} target="_blank" rel="noopener noreferrer">
+              {T.stickersCta}
+            </a>
+          </div>
           <div className="stickers">
             {[1, 2, 3, 4, 5].map((n) => (
-              <img key={n} src={`/stickers/sticker_${n}.png`} alt="" loading="lazy" decoding="async" />
+              <img key={n} src={`/stickers/sticker_${n}.png`} alt="" width="259" height="224" loading="lazy" decoding="async" />
             ))}
           </div>
-          <a className="cta" href={LINKS.lineStickers} target="_blank" rel="noopener noreferrer">
-            {T.stickersCta}
-          </a>
-        </div>
-      </section>
+        </section>
 
-      <section className="download">
-        <h2>{T.downloadTitle}</h2>
-        <p className="muted">{T.downloadLead}</p>
-        <Badges />
-        <p>
-          <a href="/download">{T.guideLink} →</a>
-        </p>
-        <a className="bmc" href={LINKS.buyMeACoffee} target="_blank" rel="noopener noreferrer">
-          <img src="/badges/bmc-button.png" alt={T.bmcAlt} />
-        </a>
-      </section>
+        <section className="download">
+          <div className="downloadInner">
+            <div>
+              <h2>{T.downloadTitle}</h2>
+              <p>{T.downloadLead}</p>
+              <a href="/download">{T.guideLink}</a>
+            </div>
+            <div>
+              <Badges />
+              <a className="bmc" href={LINKS.buyMeACoffee} target="_blank" rel="noopener noreferrer">
+                <img src="/badges/bmc-button.png" alt={T.bmcAlt} />
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
 
       <SiteFooter />
       {zoomed && <Lightbox shot={zoomed} onClose={() => setZoomed(null)} />}
