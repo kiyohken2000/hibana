@@ -15,6 +15,12 @@ async function shrink(asset, longEdge) {
   return { uri: saved.uri, width: saved.width, height: saved.height }
 }
 
+// すでにある画像を、長辺 longEdge までの JPEG にする
+export async function shrinkImage(uri, longEdge) {
+  const source = await ImageManipulator.manipulate(uri).renderAsync()
+  return shrink({ uri, width: source.width, height: source.height }, longEdge)
+}
+
 // 写真の EXIF から撮った場所を読む。iOS は {GPS} の中、Android は GPSLatitude などが平らに入る
 export function exifLocation(exif) {
   if (!exif) return null

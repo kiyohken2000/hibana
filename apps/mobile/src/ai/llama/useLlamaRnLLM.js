@@ -42,6 +42,12 @@ const WARM_MARK = 'HIBANA_WARM_MARK'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
+// 解放の途中のモデル（どの画面のものでも）。画像を読んでいる最中は止められず、解放まで時間がかかることがある。
+// 次のモデルは解放が済んでから読み込む。重ねて載せるとメモリが足りなくなるため
+const releasing = new Set()
+// 解放が終わらなくても、ずっとは待たない
+const RELEASE_WAIT_MS = 120000
+
 // モデルの推奨値。考えるときは、思考用の推奨値（thinkingSampling）を上に重ねる
 // （Qwen3.5 は考えるときに presence_penalty を入れないと、同じ思考をくり返しやすい）
 export const samplingFor = (model, generationConfig = {}) =>
@@ -133,6 +139,13 @@ export function useLlamaRnLLM({
       try {
         await sleep(SETTLE_MS)
         if (unloaded) return
+        if (releasing.size) {
+          await Promise.race([
+            Promise.allSettled([...releasing]),
+            sleep(RELEASE_WAIT_MS),
+          ])
+          if (unloaded) return
+        }
         const status = await getModelStatus(model)
         if (!status.downloaded) {
           const res = await downloadModel(
@@ -193,10 +206,11 @@ export function useLlamaRnLLM({
         Promise.resolve()
           .then(() => ctx.stopCompletion())
           .catch(() => {})
-        Promise.allSettled(inFlight).then(release)
-      } else {
-        release()
       }
+      const done = (
+        inFlight.length ? Promise.allSettled(inFlight).then(release) : release()
+      ).finally(() => releasing.delete(done))
+      releasing.add(done)
     }
   }, [model?.id, preventLoad, loadKey, useMultimodal]) // eslint-disable-line react-hooks/exhaustive-deps
 

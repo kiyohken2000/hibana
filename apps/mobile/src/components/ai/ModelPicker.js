@@ -23,6 +23,7 @@ export default function ModelPicker({
   status,
   label,
   testID = 'model-picker',
+  style,
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -48,7 +49,11 @@ export default function ModelPicker({
       <Pressable
         testID={testID}
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.bar, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.bar,
+          style,
+          pressed && styles.pressed,
+        ]}
       >
         <View style={styles.barBody}>
           <Text style={styles.barLabel}>{label ?? t('picker.model')}</Text>

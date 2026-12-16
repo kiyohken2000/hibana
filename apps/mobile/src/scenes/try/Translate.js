@@ -1,7 +1,7 @@
 // 「訳す」: 2 欄の翻訳。翻訳専用の小さいモデルと、ふつうのテキスト生成モデルを選べる。
-// 写真の文字も訳せる。PP-OCRv6 で読んで原文の欄に入れ、そのまま訳す（読み違いは欄で直せる）。
+// 写真の文字も訳せる。選んだモデル（既定は PP-OCRv6）で読んで原文の欄に入れ、そのまま訳す（読み違いは欄で直せる）。
 // 下に各国のニュース（RSS の見出しと要約）を並べ、押すとすぐに訳す。
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Image,
@@ -28,13 +28,13 @@ import MetricsBar from '../../components/ai/MetricsBar'
 import { colors, themed } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { useLlamaRnLLM } from '../../ai/llama'
-import { ALL_MODELS } from '../../ai/llama/models'
-import { useModelStatus } from '../../ai/modelManager'
+import { OCR_LONG_EDGE } from '../../ai/executorch/ocr'
 import {
-  OCR_LONG_EDGE,
-  OCR_MODEL_ID,
-  readText,
-} from '../../ai/executorch/ocr'
+  DEFAULT_READER_ID,
+  isVlmReader,
+  readerIds,
+  usePhotoReader,
+} from '../../ai/photoReader'
 import { pickImages } from '../../utils/pickImage'
 import { stripThinking } from './Chat'
 import { useNews } from '../../news/useNews'
@@ -116,9 +116,26 @@ export default function Translate() {
   )
   // 別の画面に移ったら解放する（タブの画面は残り続けるので、メモリを空けておく）
   const isFocused = useIsFocused()
-  const llm = useLlamaRnLLM({ model, preventLoad: !downloaded || !isFocused })
+  // 写真を読むモデル。翻訳のモデルとは別に選んで覚える
+  const only = useMemo(readerIds, [])
+  const reader = useGenreModel(['ocr', 'vlm'], DEFAULT_READER_ID, {
+    only,
+    prefKey: 'photo-reader',
+    preferDownloaded: false,
+  })
+  // 読んでいるあいだだけある: { uri, model, shared }
+  const [job, setJob] = useState(null)
+  const shared =
+    isVlmReader(reader.model) && reader.model.id === model?.id && downloaded
+  // 別の VLM で読むあいだは、翻訳のモデルを外してメモリを空ける
+  const paused = isVlmReader(job?.model) && !job.shared
+  const llm = useLlamaRnLLM({
+    model,
+    preventLoad: !downloaded || !isFocused || paused,
+  })
   const news = useNews()
   const scrollRef = useRef(null)
+  const newsYRef = useRef(0)
   const [source, setSource] = useState('')
   const [target, setTarget] = useState(null)
   const [output, setOutput] = useState('')
@@ -131,28 +148,22 @@ export default function Translate() {
   // 訳す先を自分で選んだか（選んでいれば、写真を読んでも変えない）
   const [targetChosen, setTargetChosen] = useState(false)
   const ui = i18n.language?.startsWith('ja') ? 'ja' : 'en'
-  const ocrModel = ALL_MODELS.find((m) => m.id === OCR_MODEL_ID) ?? null
-  const ocrStatus = useModelStatus(ocrModel)
-  const ocrReady = ocrStatus?.state === 'downloaded'
-  // { uri, display }。read は { busy } | { lines, ms } | { empty } | { error }
+  // { uri, display }。read は { lines, ms, name } | { empty } | { error }
   const [photo, setPhoto] = useState(null)
   const [read, setRead] = useState(null)
   const [photoBusy, setPhotoBusy] = useState(false)
-  const photoTargetRef = useRef(null)
   // 写真の文字を読み終えて、翻訳モデルの準備を待っているか
   const [pending, setPending] = useState(false)
-
-  useEffect(() => {
-    llm.configure({
-      generationConfig: { enableThinking: false, maxNewTokens: 1024 },
-    })
-  }, [llm.configure]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const effectiveTarget = target ?? guessTarget(source)
 
   const run = async (text = source, targetCode = effectiveTarget) => {
     const input = text.trim()
-    if (!input || !llm.isReady || llm.isGenerating) return
+    if (!input || !llm.isReady || llm.isGenerating || job) return
+    // 写真を読むのに使い回したあとかもしれないので、毎回設定し直す
+    llm.configure({
+      generationConfig: { enableThinking: false, maxNewTokens: 1024 },
+    })
     const name = TARGETS.find((x) => x.code === targetCode)?.name ?? 'English'
     setOutput('')
     setHidden(false)
@@ -173,40 +184,58 @@ export default function Translate() {
     }
   }
 
-  photoTargetRef.current = (text) =>
-    targetChosen ? target : photoTarget(text, ui)
-
   // 翻訳モデルを読み込み終えたら訳す（写真を読んだあとにモデルを落としたときも、ここで続ける）
   useEffect(() => {
-    if (!pending || !llm.isReady || llm.isGenerating) return
+    if (!pending || job || !llm.isReady || llm.isGenerating) return
     setPending(false)
     run()
-  }, [pending, llm.isReady, llm.isGenerating]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pending, job, llm.isReady, llm.isGenerating]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 写真があり、読み取りのモデルもそろったら読む（モデルをいま落としたときも、落とし終えたら続ける）
+  // 写真があり、読み取りのモデルもそろったら読む（いま落としたときも、読み取りのモデルを替えたときも）
   useEffect(() => {
-    if (!photo || !ocrReady) return undefined
-    let cancelled = false
-    setRead({ busy: true })
-    readText(ocrModel, photo.uri)
-      .then(({ text, lines, readMs }) => {
-        if (cancelled) return
-        if (!text) {
-          setRead({ empty: true })
-          return
-        }
-        setRead({ lines, ms: readMs })
-        setSource(text)
-        setTarget(photoTargetRef.current(text))
-        setPending(true)
-      })
-      .catch((e) => {
-        if (!cancelled) setRead({ error: e?.message ?? String(e) })
-      })
-    return () => {
-      cancelled = true
+    if (!photo || !reader.downloaded || !reader.model) {
+      setJob(null)
+      return
     }
-  }, [photo, ocrReady]) // eslint-disable-line react-hooks/exhaustive-deps
+    setRead(null)
+    setPending(false)
+    // 前に読んだ文字と訳を残さない（読めなかったときに、前の結果と取り違えないように）
+    setSource('')
+    setOutput('')
+    setJob({ uri: photo.uri, model: reader.model, shared })
+  }, [photo, reader.model?.id, reader.downloaded]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 読んでいる途中で翻訳のモデルを替えたら、使い回せるかを決め直して読み直す
+  useEffect(() => {
+    setJob((now) => (now && now.shared !== shared ? { ...now, shared } : now))
+  }, [shared])
+
+  const reading = usePhotoReader({
+    job,
+    llm,
+    isFocused,
+    onDone: ({ text, lines, readMs }) => {
+      setJob(null)
+      if (!text) {
+        setRead({ empty: true })
+        return
+      }
+      setRead({ lines, ms: readMs, name: job.model.displayName })
+      setSource(text)
+      setOutput('')
+      if (!targetChosen) setTarget(photoTarget(text, ui))
+      setPending(true)
+    },
+    onError: (e) => {
+      setJob(null)
+      setRead({
+        error:
+          e?.message === 'NO_VISION'
+            ? t('vision.noVision')
+            : e?.message ?? String(e),
+      })
+    },
+  })
 
   const showPhoto = (next) => {
     setPhoto(next)
@@ -252,7 +281,7 @@ export default function Translate() {
     }
   }
 
-  const photoLocked = photoBusy || !!read?.busy || llm.isGenerating
+  const photoLocked = photoBusy || !!job || llm.isGenerating
 
   // ニュースを選ぶと、見出しと要約を入れて、すぐに端末の言語へ訳す（同じ言語なら英語か日本語へ）
   const pickNews = (item) => {
@@ -267,10 +296,12 @@ export default function Translate() {
     setSource(text)
     setTarget(to)
     scrollRef.current?.scrollTo({ y: 0, animated: true })
-    run(text, to)
+    setPending(true) // モデルの準備ができていれば、すぐに訳す
   }
 
-  const shown = llm.isGenerating ? stripThinking(llm.response) : output
+  // 写真を読むのに翻訳のモデルを使い回しているときは、訳しているわけではない
+  const translating = llm.isGenerating && !job
+  const shown = translating ? stripThinking(llm.response) : output
   const langs = [...new Set(news.items.map((it) => it.lang))]
   const listed = news.items.filter(
     (it) => !langFilter || it.lang === langFilter,
@@ -284,7 +315,7 @@ export default function Translate() {
         onSelect={select}
         status={status}
       />
-      <ModelGate model={model} status={status} llm={llm} />
+      {!paused && <ModelGate model={model} status={status} llm={llm} />}
       <KeyboardAwareScrollView
         bottomOffset={16}
         ref={scrollRef}
@@ -309,7 +340,34 @@ export default function Translate() {
               </Text>
             </Pressable>
           ))}
+          {/* ニュースは下のほうにあって気づきにくいので、上から飛べるようにする */}
+          <Pressable
+            testID="translate-news"
+            onPress={() =>
+              scrollRef.current?.scrollTo({
+                y: newsYRef.current,
+                animated: true,
+              })
+            }
+            style={({ pressed }) => [
+              styles.photoButton,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.photoButtonText}>
+              {t('translate.newsButton')}
+            </Text>
+          </Pressable>
         </View>
+        <ModelPicker
+          testID="reader-picker"
+          label={t('translate.reader')}
+          models={reader.models}
+          model={reader.model}
+          onSelect={reader.select}
+          status={reader.status}
+          style={styles.reader}
+        />
         {photo ? (
           <View>
             <Image
@@ -360,16 +418,27 @@ export default function Translate() {
             </View>
           </View>
         )}
-        {!!photo && !!ocrModel && !ocrReady && (
+        {!!photo && !!reader.model && !reader.downloaded && (
           <View style={styles.ocrGate}>
             <Text style={styles.newsMeta}>{t('translate.ocrNeeded')}</Text>
-            <ModelGate model={ocrModel} status={ocrStatus} />
+            <ModelGate model={reader.model} status={reader.status} />
           </View>
         )}
-        {read?.busy && (
+        {!!job && (
           <View style={styles.readRow}>
             <ActivityIndicator size="small" color={colors.purple} />
-            <Text style={styles.readNote}>{t('translate.reading')}</Text>
+            <Text style={[styles.readNote, styles.flex]}>
+              {reading.loading
+                ? t('gate.loading', { name: job.model.displayName })
+                : t('translate.reading')}
+            </Text>
+            <Pressable
+              testID="translate-read-cancel"
+              onPress={() => setJob(null)}
+              hitSlop={8}
+            >
+              <Text style={styles.link}>{t('translate.cancelRead')}</Text>
+            </Pressable>
           </View>
         )}
         {(read?.empty || read?.error) && (
@@ -392,7 +461,14 @@ export default function Translate() {
         />
         {read?.lines > 0 && (
           <Text testID="translate-read-done" style={styles.readNote}>
-            {t('translate.readDone', { lines: read.lines, ms: read.ms })}
+            {t('translate.readDone', {
+              model: read.name,
+              lines: read.lines,
+              time:
+                read.ms < 1000
+                  ? `${read.ms} ms`
+                  : `${(read.ms / 1000).toFixed(1)} s`,
+            })}
           </Text>
         )}
         {!!article?.link && (
@@ -430,7 +506,7 @@ export default function Translate() {
           ))}
         </View>
         <View style={styles.actions}>
-          {llm.isGenerating ? (
+          {translating ? (
             <Pressable
               onPress={llm.interrupt}
               style={[styles.button, styles.stop]}
@@ -441,21 +517,22 @@ export default function Translate() {
             <Pressable
               testID="translate-run"
               onPress={() => run()}
-              disabled={!llm.isReady || !source.trim()}
+              disabled={!llm.isReady || !!job || !source.trim()}
               style={[
                 styles.button,
-                (!llm.isReady || !source.trim()) && styles.disabled,
+                (!llm.isReady || !!job || !source.trim()) &&
+                  styles.disabled,
               ]}
             >
               <Text style={styles.buttonText}>{t('translate.run')}</Text>
             </Pressable>
           )}
         </View>
-        <ReplyAvatar active={llm.isGenerating} />
+        <ReplyAvatar active={translating} />
         <View style={[styles.box, styles.output]}>
           {hidden ? (
             <ReportedNote />
-          ) : llm.isGenerating && !shown ? (
+          ) : translating && !shown ? (
             <ActivityIndicator
               testID="translate-thinking"
               color={colors.purple}
@@ -470,7 +547,7 @@ export default function Translate() {
               {shown || ' '}
             </Text>
           )}
-          {!!output && !llm.isGenerating && !hidden && (
+          {!!output && !translating && !hidden && (
             <View style={styles.outputActions}>
               <ReportButton
                 testID="translate-report"
@@ -489,7 +566,12 @@ export default function Translate() {
         </View>
         {!!output && <AiNotice />}
 
-        <View style={styles.newsHeader}>
+        <View
+          style={styles.newsHeader}
+          onLayout={(e) => {
+            newsYRef.current = e.nativeEvent.layout.y
+          }}
+        >
           <Text style={styles.sectionTitle}>{t('translate.news')}</Text>
           {news.loading ? (
             <ActivityIndicator size="small" color={colors.purple} />
@@ -579,6 +661,8 @@ const styles = themed((colors) => StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 4,
   },
+  reader: { marginHorizontal: 0, marginVertical: 0 },
+  flex: { flex: 1 },
   ocrGate: { gap: 6 },
   readRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   readNote: { flexShrink: 1, fontSize: 13, color: colors.grayPrimary },
