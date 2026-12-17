@@ -2,8 +2,7 @@
 // ストアの URL は公開されたら入れる。null のあいだはバッジを薄くして「準備中」と出す。
 export const LINKS = {
   appStore: 'https://apps.apple.com/app/id6846076050',
-  // 審査中（2026-12-15）。公開されたら 'https://play.google.com/store/apps/details?id=net.votepurchase.hibana' を入れる
-  googlePlay: null,
+  googlePlay: 'https://play.google.com/store/apps/details?id=net.votepurchase.hibana',
   buyMeACoffee: 'https://buymeacoffee.com/votepurchase',
   lineStickers: 'https://store.line.me/stickershop/author/5435882/ja',
   github: 'https://github.com/kiyohken2000/hibana',
@@ -106,7 +105,7 @@ export const HOME = {
     stickersLead: 'にもにゃんの LINE スタンプを配信中です。売上はアプリの開発・運営費に充てさせていただきます。',
     stickersCta: 'LINE STORE で見る',
     downloadTitle: 'ダウンロード',
-    downloadLead: 'iPhone 版は App Store で公開中です。Android 版は Google Play で公開の準備をしています。',
+    downloadLead: 'iPhone 版は App Store、Android 版は Google Play で公開中です。',
     pending: '準備中',
     appStoreAlt: 'App Store からダウンロード',
     googlePlayAlt: 'Google Play で手に入れよう',
@@ -181,7 +180,7 @@ export const HOME = {
     stickersLead: 'Nimonyan is also available as LINE stickers. Sales help pay for developing and running the app.',
     stickersCta: 'See them on LINE STORE',
     downloadTitle: 'Download',
-    downloadLead: 'Hibana is on the App Store for iPhone. We are getting ready to release on Google Play.',
+    downloadLead: 'Hibana is on the App Store for iPhone and on Google Play for Android.',
     pending: 'Coming soon',
     appStoreAlt: 'Download on the App Store',
     googlePlayAlt: 'Get it on Google Play',
