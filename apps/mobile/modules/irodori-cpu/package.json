@@ -1,0 +1,8 @@
+{
+  "name": "irodori-cpu",
+  "version": "0.1.0",
+  "description": "Run Irodori-TTS v5 on the phone's CPU with irodori-cpu (Apache-2.0), for Hibana's Japanese speech",
+  "main": "index.js",
+  "license": "Apache-2.0",
+  "private": true
+}

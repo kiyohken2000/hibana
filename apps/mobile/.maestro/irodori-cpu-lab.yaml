@@ -1,0 +1,64 @@
+# irodori-cpu の検証用の画面を開き、モデルを開いて見本の文を 1 つ読み上げる。
+# モデル（PDD 4-step、Q8_0、1.76 GB）は画面の Download で落とすか、アプリの Documents/irodori-cpu/ に置いておく。
+#   maestro --device <UDID> test apps/mobile/.maestro/irodori-cpu-lab.yaml
+appId: net.votepurchase.hibana
+---
+- runFlow:
+    when:
+      visible:
+        id: preset-skip
+    commands:
+      - tapOn:
+          id: preset-skip
+# 設定タブ（iOS は「5 of 5」、Android はタブの名前で探す）
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: ".*5 of 5"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "Settings|設定"
+- scrollUntilVisible:
+    element: "Open irodori-cpu Lab.*"
+- tapOn: "Open irodori-cpu Lab.*"
+- extendedWaitUntil:
+    visible: ".*: downloaded"
+    timeout: 10000
+- tapOn:
+    id: irodori-open
+- extendedWaitUntil:
+    visible:
+      id: irodori-info
+    timeout: 120000
+- takeScreenshot: irodori-cpu-opened
+# Speak はタブバーの裏に隠れていることがあるので、見えるまでスクロールしてから押す
+- scrollUntilVisible:
+    element:
+      id: irodori-say
+    centerElement: true
+- tapOn:
+    id: irodori-say
+- scrollUntilVisible:
+    element: ".*model picks · original.*"
+    visibilityPercentage: 30
+    timeout: 120000
+- scrollUntilVisible:
+    element: "明るく元気な若い女性の声"
+    direction: UP
+- tapOn: "明るく元気な若い女性の声"
+- tapOn:
+    id: irodori-text-2
+- scrollUntilVisible:
+    element:
+      id: irodori-say
+    centerElement: true
+- tapOn:
+    id: irodori-say
+- scrollUntilVisible:
+    element: ".*明るく元気な若い女性の声 · original.*"
+    visibilityPercentage: 30
+    timeout: 120000
+- takeScreenshot: irodori-cpu-spoken

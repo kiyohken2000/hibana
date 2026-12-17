@@ -1,0 +1,2 @@
+Copied from https://github.com/nyosegawa/irodori-cpu at f81ef583fe28158671710f78361595a13dcceb6f (2026-12-17), src/ and LICENSE only, unchanged.
+Apache License 2.0: see LICENSE.

@@ -1,0 +1,28 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'net.votepurchase.hibana'
+version = '0.1.0'
+
+android {
+  namespace "net.votepurchase.hibana.irodoricpu"
+  ndkVersion rootProject.ext.has('ndkVersion') ? rootProject.ext.ndkVersion : null
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+    externalNativeBuild {
+      cmake {
+        arguments "-DANDROID_STL=c++_shared"
+        // irodori-cpu の速い処理は arm64 だけ。ほかの ABI では読み込まず、JS には使えないと返す
+        abiFilters "arm64-v8a"
+      }
+    }
+  }
+  externalNativeBuild {
+    cmake {
+      path "../cpp/CMakeLists.txt"
+    }
+  }
+}

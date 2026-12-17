@@ -35,6 +35,14 @@ export default function Settings() {
             <Text style={styles.labButtonText}>Open Verify Lab (dev)</Text>
           </TouchableOpacity>
         )}
+        {__DEV__ && (
+          <TouchableOpacity
+            style={styles.labButton}
+            onPress={() => navigation.navigate('IrodoriCpuLab')}
+          >
+            <Text style={styles.labButtonText}>Open irodori-cpu Lab (dev)</Text>
+          </TouchableOpacity>
+        )}
       </KeyboardAwareScrollView>
     </ScreenTemplate>
   )
