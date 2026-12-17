@@ -1,7 +1,9 @@
-// 設定の「答え方」。答えの長さ、考えてから答えるか、答え方の傾向、調べものの粘り強さ。
-// チャットとなんでもの会話、調べもの（長さとステップ数だけ）が読む。
+// 設定の「答え方」。答えの長さ、考えてから答えるか、答え方の傾向、調べものの粘り強さ、
+// なんでもで irodori-TTS が読み上げるときの声。
+// チャットとなんでもの会話、調べもの（長さとステップ数だけ）、なんでもの読み上げ（声だけ）が読む。
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useEffect, useState } from 'react'
+import { irodoriCaption } from './onnx/irodoriVoices'
 
 const KEY = '@hibana_answer_settings_v1'
 
@@ -12,8 +14,15 @@ export const ANSWER_OPTIONS = {
   steps: ['quick', 'normal', 'deep'],
 }
 
-// 既定は今までと同じ動き
-const DEFAULTS = { length: 'normal', thinking: 'off', style: 'normal', steps: 'normal' }
+// 既定は今までと同じ動き。irodoriVoice は IRODORI_VOICES の key か 'custom'（そのときは irodoriCustom の文）
+const DEFAULTS = {
+  length: 'normal',
+  thinking: 'off',
+  style: 'normal',
+  steps: 'normal',
+  irodoriVoice: 'none',
+  irodoriCustom: '',
+}
 
 let current = { ...DEFAULTS }
 let loaded = null
@@ -94,3 +103,6 @@ export const researchSteps = (s = current) => RESEARCH_STEPS[s.steps] ?? RESEARC
 // システムプロンプトに長さの 1 行を足す
 export const withLength = (system, s = current) =>
   [system, lengthLine(s)].filter(Boolean).join('\n') || null
+
+// なんでもで irodori-TTS が読み上げるときの声の説明（指定なしなら空）。読み上げる画面とは別
+export const assistantIrodoriCaption = (s = current) => irodoriCaption(s.irodoriVoice, s.irodoriCustom)

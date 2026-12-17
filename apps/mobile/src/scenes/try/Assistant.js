@@ -74,6 +74,7 @@ import AiNotice from '../../components/ai/AiNotice'
 import { contextFor, placeNeeds, useLocationPermission } from '../../ai/place'
 import {
   STT_SAMPLE_RATE,
+  isIrodori,
   isWhisper,
   synthesizeAll,
   ttsLangsOf,
@@ -84,6 +85,7 @@ import { writeImageFile } from '../../utils/image'
 import { pickImages } from '../../utils/pickImage'
 import { MARKDOWN_STYLE, stripThinking } from './Chat'
 import {
+  assistantIrodoriCaption,
   chatGeneration,
   getAnswerSettings,
   withLength,
@@ -786,7 +788,8 @@ export default function Assistant() {
         ? 'en'
         : langs[0]
     const r = await synthesizeAll(w.engine, model, text, {
-      voice: voicesOf(model)[0],
+      // irodori は声の一覧がなく、設定の「なんでもで読み上げる声」の説明を渡す
+      voice: isIrodori(model) ? assistantIrodoriCaption() : voicesOf(model)[0],
       lang,
     })
     spokenAudioRef.current[id] = { audio: r.audio, sampleRate: r.sampleRate }

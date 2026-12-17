@@ -40,7 +40,7 @@ const en = {
     },
     answer: {
       title: 'Answers',
-      row: 'Length, thinking, style, persistence',
+      row: 'Length, thinking, style, persistence, voice',
       default: 'All normal',
       lead: 'Choose how Chat, Anything and Research answer. Small models may not always follow these.',
       length: {
@@ -70,6 +70,10 @@ const en = {
         normal: 'Normal',
         deep: 'Thorough',
         hint: 'How many rounds of tool calls are allowed (Quick 4, Normal 6, Thorough 10). More rounds take longer but reach an answer more often.',
+      },
+      irodori: {
+        label: 'Voice in Everything (irodori-TTS)',
+        hint: 'The voice used when Everything reads aloud with irodori-TTS. It is kept apart from the voice you pick on the Read aloud screen. Other speech models do not use it.',
       },
     },
     appearance: {

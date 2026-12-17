@@ -15,6 +15,8 @@ export default function AnswerSection() {
   const changed = Object.keys(ANSWER_OPTIONS)
     .filter((k) => value[k] !== (k === 'thinking' ? 'off' : 'normal'))
     .map((k) => (k === 'thinking' ? t('settings.answer.thinking.short') : t(`settings.answer.${k}.${value[k]}`)))
+  // なんでもの irodori の声も、指定したときだけ
+  if (value.irodoriVoice && value.irodoriVoice !== 'none') changed.push(t(`speak.voices.${value.irodoriVoice}`))
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{t('settings.answer.title')}</Text>

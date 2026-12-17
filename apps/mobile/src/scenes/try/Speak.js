@@ -33,6 +33,7 @@ import { playSamples, stopPlayback } from '../../utils/audio'
 import { saveVoiceVideo } from '../../utils/saveVoiceVideo'
 import { isAvailable as videoAvailable } from '../../../modules/still-video'
 import { useNews } from '../../news/useNews'
+import { IRODORI_VOICES, irodoriCaption } from '../../ai/onnx/irodoriVoices'
 
 export const DEFAULT_TTS_MODEL_ID = 'supertonic'
 
@@ -45,36 +46,6 @@ export const SPEAK_SAMPLES = {
   es: 'Hola. Esta voz se crea en este teléfono, sin conexión a internet.',
   de: 'Hallo. Diese Stimme entsteht auf diesem Telefon, ganz ohne Internet.',
 }
-
-// irodori の声の説明（モデルには日本語の文で渡す）。key は画面の名前（speak.voices.<key>）に使う
-export const IRODORI_VOICES = [
-  { key: 'none', caption: '' },
-  {
-    key: 'brightWoman',
-    caption: '明るく元気な若い女性の声で、はきはきと話す。',
-  },
-  {
-    key: 'calmMan',
-    caption: '落ち着いた低い声の男性が、ゆっくりと穏やかに話す。',
-  },
-  {
-    key: 'announcer',
-    caption:
-      'ニュースを読むアナウンサーのように、はっきりと聞き取りやすく話す。',
-  },
-  {
-    key: 'gentle',
-    caption: 'やさしく柔らかい声で、語りかけるように静かに話す。',
-  },
-  {
-    key: 'whisper',
-    caption: '耳元でささやくような、小さく息の多い声で話す。',
-  },
-  {
-    key: 'energetic',
-    caption: 'テンションが高く、楽しそうに弾んだ声で話す。',
-  },
-]
 
 // 文字の種類から言語をおおまかに当てる（自由入力のとき）
 // 声を作っているあいだと、動画を作っているあいだは画面を消さない
@@ -105,10 +76,7 @@ export default function Speak() {
   const [preset, setPreset] = useState('none')
   const [captionOpen, setCaptionOpen] = useState(false)
   const [captionText, setCaptionText] = useState('')
-  const caption =
-    preset === 'custom'
-      ? captionText.trim()
-      : IRODORI_VOICES.find((v) => v.key === preset)?.caption ?? ''
+  const caption = irodoriCaption(preset, captionText)
   const [busyKey, setBusyKey] = useState(null)
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
