@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-17T07:57:42.746Z",
+  "generatedAt": "2026-12-17T11:56:46.740Z",
   "presets": [
     {
       "key": "ume",
@@ -32,7 +32,6 @@
       "ids": [
         "gemma4-e2b-it-q4km",
         "d1-2b-q4km",
-        "d1-omni-600m-q8",
         "whisper-small",
         "supertonic",
         "sdxs-512-dreamshaper",

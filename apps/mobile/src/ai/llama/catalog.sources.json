@@ -32,7 +32,6 @@
       "ids": [
         "gemma4-e2b-it-q4km",
         "d1-2b-q4km",
-        "d1-omni-600m-q8",
         "whisper-small",
         "supertonic",
         "sdxs-512-dreamshaper",
