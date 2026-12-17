@@ -159,7 +159,8 @@ export default function Research() {
   const { models, model, select, status, downloaded } = useGenreModel(
     ['text', 'vlm'],
     DEFAULT_MODEL_ID,
-    { only: agentModelIds(), prefKey: 'research' },
+    // 選んだモデルは「なんでも」の会話（と「話す」）にも使う
+    { only: agentModelIds(), prefKey: 'research', alsoKeys: ['chat'] },
   )
   const isFocused = useIsFocused()
   // 画像は使わないので mmproj は読まない

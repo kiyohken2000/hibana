@@ -31,7 +31,7 @@ import MetricsBar from '../../components/ai/MetricsBar'
 import { colors, themed } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { useLlamaRnLLM } from '../../ai/llama'
-import { translationRequest } from '../../ai/translate'
+import { TARGETS, translationRequest } from '../../ai/translate'
 import { OCR_LONG_EDGE } from '../../ai/executorch/ocr'
 import {
   DEFAULT_READER_ID,
@@ -43,17 +43,6 @@ import { pickImages } from '../../utils/pickImage'
 import { stripThinking } from './Chat'
 import { useNews } from '../../news/useNews'
 import ReportButton, { ReportedNote } from '../../components/ai/ReportButton'
-
-// 訳す先の言語。プロンプトには英語の名前を入れる（Hy-MT の推奨の書き方）
-export const TARGETS = [
-  { code: 'ja', name: 'Japanese' },
-  { code: 'en', name: 'English' },
-  { code: 'zh', name: 'Chinese' },
-  { code: 'ko', name: 'Korean' },
-  { code: 'fr', name: 'French' },
-  { code: 'es', name: 'Spanish' },
-  { code: 'de', name: 'German' },
-]
 
 // 頼み方は src/ai/translate.js（PLaMo は書き方が違う）
 
@@ -122,6 +111,8 @@ export default function Translate() {
   const { models, model, select, status, downloaded } = useGenreModel(
     ['translate', 'text'],
     'hy-mt3-1.8b-q4km',
+    // 「なんでも」の翻訳と連動する
+    { prefKey: 'translate' },
   )
   // 別の画面に移ったら解放する（タブの画面は残り続けるので、メモリを空けておく）
   const isFocused = useIsFocused()

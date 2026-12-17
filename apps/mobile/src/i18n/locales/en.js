@@ -42,7 +42,6 @@ const en = {
       title: 'Answers',
       row: 'Length, thinking, style, persistence, voice',
       default: 'All normal',
-      lead: 'Choose how Chat, Anything and Research answer. Small models may not always follow these.',
       length: {
         label: 'Answer length',
         short: 'Short',
@@ -396,6 +395,7 @@ const en = {
     roles: {
       router: 'Decision',
       chat: 'Chat',
+      translate: 'Translation',
       vision: 'Vision',
       draw: 'Drawing',
       guard: 'Guard (checks before drawing)',
@@ -410,6 +410,7 @@ const en = {
       routeImage: 'A photo is attached, so vision',
       listen: '{{name}} transcribed it',
       chat: '{{name}} answered',
+      translate: '{{name}} translated into {{lang}}',
       vision: '{{name}} read the photo',
       prompt: '{{name}} wrote an English prompt',
       guardOk: '{{name}} checked it: OK (violation {{pct}}%)',

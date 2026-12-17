@@ -166,7 +166,7 @@ export async function complete(
   ctx,
   model,
   messages,
-  { onToken, maxNewTokens = 1024, tools, responseFormat, generation, continueFrom } = {},
+  { onToken, maxNewTokens = 1024, tools, responseFormat, generation, continueFrom, chatTemplateKwargs } = {},
 ) {
   // generation: 答え方の設定（temperature、enableThinking など。answerSettings の chatGeneration）
   const thinking = !!generation?.enableThinking
@@ -189,6 +189,8 @@ export async function complete(
         ? { tools, tool_choice: 'auto', parallel_tool_calls: false }
         : {}),
       ...(responseFormat ? { response_format: responseFormat } : {}),
+      // PLaMo 3 Translate の訳す先など（src/ai/translate.js）
+      ...(chatTemplateKwargs && !continueFrom ? { chat_template_kwargs: chatTemplateKwargs } : {}),
       stop: STOP_WORDS,
     },
     (data) => {

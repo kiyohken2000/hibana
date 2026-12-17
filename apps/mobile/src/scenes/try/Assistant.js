@@ -99,12 +99,18 @@ import { useWebSearchSettings } from '../../ai/agent/webSearch'
 import { liveTopic } from '../../ai/agent/offline'
 import { isOffline } from '../../utils/network'
 import { canResearch } from '../../ai/agent/models'
+import { translationRequest, translationTask } from '../../ai/translate'
 
 // 役割ごとのジャンルと既定のモデル（シミュレーターでも動く小さいもの）
 const ROLES = {
   // d1 2B は松のセット（8 GB 以上）だけに入る。落としていなければ、落としてある d1-omni 600M を使う（useGenreModel）
   router: { genres: 'decide', defaultId: 'd1-2b-q4km' },
-  chat: { genres: 'text', defaultId: SMOKE_TEST_MODEL_ID },
+  // prefKey: ほかの画面と同じモデルを使う（どちらで選び直しても、もう一方も変わる）。
+  // 会話は「話す」「調べもの」「絵を描く」、翻訳は「訳す」と。読み上げ、文字起こし、画像を読む、絵を描くはジャンルが同じなので元から連動
+  chat: { genres: ['text', 'vlm'], defaultId: SMOKE_TEST_MODEL_ID, prefKey: 'chat' },
+  // 訳す役。「訳す」画面と同じく、翻訳だけのモデル（Hy-MT、PLaMo）かふつうの文章のモデル。
+  // 落としていなければ「話す」のモデルが頼みの文ごと訳す
+  translate: { genres: ['translate', 'text'], defaultId: 'hy-mt3-1.8b-q4km', prefKey: 'translate' },
   vision: { genres: 'vlm', defaultId: 'lfm2.5-vl-450m-q4km' },
   draw: { genres: 'image-gen', defaultId: 'sdxs-512-dreamshaper' },
   // 絵を描く前に必ず通す見張り役。絵を描くとセットで使う
@@ -113,10 +119,19 @@ const ROLES = {
   listen: { genres: 'stt', defaultId: 'whisper-tiny' },
 }
 const ROLE_KEYS = Object.keys(ROLES)
+// 役割ごとのモデル（フックの数を固定するため、画面の中で 1 つずつ呼ぶ）
+const useRole = (key) =>
+  useGenreModel(ROLES[key].genres, ROLES[key].defaultId, {
+    prefKey: ROLES[key].prefKey,
+  })
 // 絵を描く役と見張り役はなくても画面は使える（梅のセットや 4GB の端末には入らない）。
 // ないときは「絵を描く」を振り分けの選択肢と見本から外す
 const OPTIONAL_ROLES = ['draw', 'guard']
-const CORE_ROLES = ROLE_KEYS.filter((k) => !OPTIONAL_ROLES.includes(k))
+// 無ければほかの役が代わりにやる役。「まとめて落とす」には入れず、一覧から選んで落とす
+const FALLBACK_ROLES = ['translate']
+const CORE_ROLES = ROLE_KEYS.filter(
+  (k) => !OPTIONAL_ROLES.includes(k) && !FALLBACK_ROLES.includes(k),
+)
 
 const hasKana = (s) => /[぀-ヿ]/.test(s)
 const fmtSec = (ms) =>
@@ -311,6 +326,7 @@ function RolePanel({ roles, t, open, onToggle }) {
   const { height } = useWindowDimensions()
   const missing = ROLE_KEYS.filter(
     (k) =>
+      !FALLBACK_ROLES.includes(k) &&
       !roles[k].downloaded &&
       roles[k].model &&
       (!OPTIONAL_ROLES.includes(k) || canRunOnDevice(roles[k].model).ok),
@@ -418,13 +434,14 @@ export default function Assistant() {
   const headerHeight = useHeaderHeight()
   // 役割ごとのモデル（フックの数を固定するため 1 つずつ呼ぶ）
   const roles = {
-    router: useGenreModel(ROLES.router.genres, ROLES.router.defaultId),
-    chat: useGenreModel(ROLES.chat.genres, ROLES.chat.defaultId),
-    vision: useGenreModel(ROLES.vision.genres, ROLES.vision.defaultId),
-    draw: useGenreModel(ROLES.draw.genres, ROLES.draw.defaultId),
-    guard: useGenreModel(ROLES.guard.genres, ROLES.guard.defaultId),
-    speak: useGenreModel(ROLES.speak.genres, ROLES.speak.defaultId),
-    listen: useGenreModel(ROLES.listen.genres, ROLES.listen.defaultId),
+    router: useRole('router'),
+    chat: useRole('chat'),
+    translate: useRole('translate'),
+    vision: useRole('vision'),
+    draw: useRole('draw'),
+    guard: useRole('guard'),
+    speak: useRole('speak'),
+    listen: useRole('listen'),
   }
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
@@ -518,6 +535,16 @@ export default function Assistant() {
   const addStep = (id, step) =>
     update(id, (m) => ({ trace: [...(m.trace ?? []), step] }))
 
+  // 直前の返事（「今の答えを読み上げて／訳して」に使う）。
+  // 読み上げは、読み上げただけの返事を飛ばす（同じ声をもう一度作らない）。翻訳はそれも訳す
+  const lastReplyText = ({ spoken = false } = {}) =>
+    [...messagesRef.current]
+      .reverse()
+      .find(
+        (m) =>
+          m.role === 'assistant' && !m.hidden && m.text && (spoken || !m.spoken),
+      )?.text
+
   const need = (key) => {
     const r = roles[key]
     if (!r.model || !r.downloaded)
@@ -556,6 +583,29 @@ export default function Assistant() {
     addStep(id, {
       step: 'chat',
       name: model.displayName,
+      loadMs: w.loadMs,
+      ms: r.ms,
+    })
+  }
+
+  // 翻訳だけのモデルで訳す。頼みの文は渡さず、本文だけ（src/ai/translate.js）
+  const doTranslate = async (id, { text, target }) => {
+    const model = need('translate')
+    update(id, {
+      status: t('assistant.status.loading', { name: model.displayName }),
+    })
+    const w = await getWorker('llm', model)
+    update(id, { status: t('assistant.status.thinking'), network: false })
+    const { messages: msgs, options } = translationRequest(model, text, target)
+    const r = await complete(w.ctx, model, msgs, {
+      chatTemplateKwargs: options.chatTemplateKwargs,
+      onToken: (s) => update(id, { text: stripThinking(s) }),
+    })
+    update(id, { text: stripThinking(r.text).trim(), model })
+    addStep(id, {
+      step: 'translate',
+      name: model.displayName,
+      lang: t(`translate.lang.${target.code}`),
       loadMs: w.loadMs,
       ms: r.ms,
     })
@@ -942,21 +992,19 @@ export default function Assistant() {
       else if (intent === 'research')
         await doResearch(replyId, said, (await hereFor(replyId, said))?.system)
       else if (intent === 'speak') {
-        const lastReply = [...messagesRef.current]
-          .reverse()
-          .find(
-            (m) => m.role === 'assistant' && !m.hidden && m.text && !m.spoken,
-          )?.text
-        await doSpeak(replyId, textToSpeak(said, lastReply))
+        await doSpeak(replyId, textToSpeak(said, lastReplyText()))
       } else if (intent === 'translate') {
-        await doChat(
-          replyId,
-          [{ role: 'user', text: said }],
-          `You are a translator. Translate the text the user gives into ${
-            hasKana(said) ? 'English' : 'Japanese'
-          }. If the user names a target language, use that one. Output only the translation.`,
-          { styled: false },
-        )
+        const task = translationTask(said, lastReplyText({ spoken: true }))
+        // 訳す役のモデルを落としてあればそれで、無ければ「話す」のモデルに頼みの文ごと渡して訳させる
+        if (roles.translate.model && roles.translate.downloaded)
+          await doTranslate(replyId, task)
+        else
+          await doChat(
+            replyId,
+            [{ role: 'user', text: said }],
+            `You are a translator. Translate the text the user gives into ${task.target.name}. If the user names a target language, use that one. Output only the translation.`,
+            { styled: false },
+          )
       } else
         await doChat(replyId, history, (await hereFor(replyId, said))?.system)
       lastIntentRef.current = intent

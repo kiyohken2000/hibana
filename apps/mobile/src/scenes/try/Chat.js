@@ -196,6 +196,8 @@ export default function Chat() {
   const { models, model, select, status, downloaded } = useGenreModel(
     ['text', 'vlm'],
     SMOKE_TEST_MODEL_ID,
+    // 「なんでも」の会話と連動する
+    { prefKey: 'chat' },
   )
   // 別の画面に移ったら解放する（タブの画面は残り続けるので、メモリを空けておく）
   const isFocused = useIsFocused()

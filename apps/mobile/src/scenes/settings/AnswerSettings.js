@@ -1,7 +1,8 @@
 // 設定の中の「答え方」の画面。答えの長さ、考えてから答えるか、答え方の傾向、調べものの粘り強さ、
 // なんでもで irodori-TTS が読み上げるときの声（読み上げる画面の声とは別）。
 import React, { useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import ScreenTemplate from '../../components/ScreenTemplate'
@@ -14,8 +15,12 @@ export default function AnswerSettings() {
   const [value, set] = useAnswerSettings()
   return (
     <ScreenTemplate edges={['right', 'left']}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.lead}>{t('settings.answer.lead')}</Text>
+      {/* 声を言葉で説明する欄がキーボードに隠れないよう、入力中は欄が見えるところまで送る */}
+      <KeyboardAwareScrollView
+        bottomOffset={16}
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+      >
         {Object.entries(ANSWER_OPTIONS).map(([key, options]) => (
           <View key={key} style={styles.card}>
             <Text style={styles.label}>{t(`settings.answer.${key}.label`)}</Text>
@@ -40,7 +45,7 @@ export default function AnswerSettings() {
           </View>
         ))}
         <IrodoriVoice value={value} set={set} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </ScreenTemplate>
   )
 }
@@ -108,7 +113,6 @@ function IrodoriVoice({ value, set }) {
 
 const styles = themed((colors) => StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 32, gap: 16 },
-  lead: { fontSize: 14, lineHeight: 20, color: colors.grayPrimary, marginHorizontal: 4 },
   card: { backgroundColor: colors.graySixth, borderRadius: 22, padding: 16, gap: 10 },
   label: { fontSize: 17, fontWeight: '600', color: colors.black, marginHorizontal: 4 },
   segment: {

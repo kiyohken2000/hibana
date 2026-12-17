@@ -70,7 +70,8 @@ export default function Draw() {
   useKeepAwake()
   const draw = useGenreModel('image-gen', 'sdxs-512-dreamshaper')
   const guard = useGenreModel('guard', 'shieldgemma-2b-q4k')
-  const writer = useGenreModel('text', SMOKE_TEST_MODEL_ID)
+  // 英語の説明を書くのは会話のモデル（「話す」「なんでも」と連動）
+  const writer = useGenreModel('text', SMOKE_TEST_MODEL_ID, { prefKey: 'chat' })
   const [items, setItems] = useState([]) // 新しいものが先頭
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)

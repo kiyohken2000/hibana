@@ -42,7 +42,6 @@ const ja = {
       title: '答え方',
       row: '答えの長さ・考える・傾向・粘り強さ・読み上げの声',
       default: 'すべてふつう',
-      lead: 'チャット、なんでも、調べものでの答え方を決めます。小さいモデルは指示を守りきれないこともあります。',
       length: {
         label: '答えの長さ',
         short: '短め',
@@ -396,6 +395,7 @@ const ja = {
     roles: {
       router: '意思決定',
       chat: '話す',
+      translate: '翻訳',
       vision: '画像を読む',
       draw: '絵を描く',
       guard: '見張り役（絵を描く前に確認）',
@@ -410,6 +410,7 @@ const ja = {
       routeImage: '写真があるので「画像を読む」に',
       listen: '{{name}} が文字にした',
       chat: '{{name}} が答えた',
+      translate: '{{name}} が{{lang}}に訳した',
       vision: '{{name}} が写真を読んだ',
       prompt: '{{name}} が英語の説明を書いた',
       guardOk: '{{name}} が確認して問題なし（違反 {{pct}}%）',
