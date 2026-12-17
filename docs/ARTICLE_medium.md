@@ -31,12 +31,12 @@ The hardest part of trying a new AI model is often knowing what to type. So ever
 Here's what you can try:
 
 - **Chat** with language models such as Qwen 3.5, Gemma 4 and LFM.
-- **Anything**: one chat box that can talk, answer questions about photos, draw, read aloud and listen.
-- **Translate** text and foreign news headlines with small translation models.
+- **Anything**: one chat box that can talk, look things up, answer questions about photos, draw, translate, read aloud and listen.
+- **Translate** text, photos of menus and signs, and foreign news headlines with small translation models such as Tencent's Hy-MT and Preferred Networks' PLaMo 3 Translate.
 - **What is this?** Ask questions about a photo.
 - **Extract** tables and fields from receipts and business cards.
 - **Decide**: give one question and many texts or photos, and get an answer for each at once, using Liquid AI's decision models LFM d1 2B (text) and d1-omni 600M (photos).
-- **Speak** and **Transcribe**: text to voice, voice to text.
+- **Speak** and **Transcribe**: text to voice, voice to text. For Japanese, irodori-TTS can read in a voice you describe in words, such as "a calm man".
 - **Draw** images from text.
 - **Research**: an agent that looks things up in Wikipedia, Wikidata, a dictionary, exchange rates, books and papers (and the web, if you add your own API key), calculates and keeps going until it has an answer. You can see every tool it used.
 
@@ -111,14 +111,18 @@ Your text, photos and voice are never sent off the device for the AI. Once a mod
 
 The app only goes online when you ask it to: to download models, to look things up in Research, to check the weather, or to submit a result.
 
+I also wanted it to help when there is no connection at all, after a disaster for example. Without a connection, Research does not stop: it answers from what the model remembers, with only the calculator and the clock as tools, and says under the answer that nothing was checked. For questions only the network can answer, such as today's weather, evacuation orders or train service, the app answers that it can't know, instead of letting the model guess.
+
 ## Under the hood
 
 For developers, here's what powers it:
 
 - **App**: Expo SDK 58 and React Native 0.88
-- **Language and vision models**: [llama.rn](https://github.com/mybigday/llama.rn), the React Native binding of llama.cpp. It also handles tool calling for the agent, and `decide()`, which makes a model pick from fixed options in a single forward pass. Hibana routes the "Anything" chat this way with Liquid AI's LFM d1, so even a small model picks the right tool quickly and reliably. The default router is d1-omni 600M, and you can switch to d1 2B on the screen. Routing requests to different models is common in cloud AI, but on a phone it has two extra twists. The router has to be light, and a decision model picks in one pass, about 164 ms in the run below, instead of waiting for a model to write out its choice. And a phone can't hold the chat model, the vision model, the image model and the voices in memory at once. So only the small router stays loaded, and its choice decides which single working model to load next.
+- **Language and vision models**: [llama.rn](https://github.com/mybigday/llama.rn), the React Native binding of llama.cpp. It also handles tool calling for the agent, and `decide()`, which makes a model pick from fixed options in a single forward pass. Hibana routes the "Anything" chat this way with Liquid AI's LFM d1, so even a small model picks the right tool quickly and reliably. The router is d1 2B in the largest model set and d1-omni 600M otherwise, and you can switch it on the screen. Routing requests to different models is common in cloud AI, but on a phone it has two extra twists. The router has to be light, and a decision model picks in one pass, about 164 ms in the run below, instead of waiting for a model to write out its choice. And a phone can't hold the chat model, the vision model, the image model and the voices in memory at once. So only the small router stays loaded, and its choice decides which single working model to load next.
 - **Image generation, speech recognition and some voices**: [react-native-executorch](https://github.com/software-mansion/react-native-executorch)
-- **Japanese voice**: irodori-TTS on [ONNX Runtime](https://onnxruntime.ai/)
+- **Japanese voice**: irodori-TTS v5 on [irodori-cpu](https://github.com/nyosegawa/irodori-cpu), a plain C++ engine that runs the GGUF model on the CPU, which I wrapped in an Expo native module. On the iOS simulator it reads 6.6 seconds of speech in 1.3 seconds. The older v4.1 runs on [ONNX Runtime](https://onnxruntime.ai/)
+- **Translating photos**: PP-OCRv6 reads the text, then the translation model translates it. You can pick a vision model to read the photo instead
+- **PLaMo 3 Translate**: it gets only the text, and the target language goes in through the chat template, because an instruction in the message would be translated too. Built with PLaMo
 - **Rankings**: Cloudflare Pages Functions and D1
 
 Image generation always runs a safety check first. A small model rewrites your request as an English prompt, ShieldGemma checks it, and only then does the image model draw. Every AI output has a report button.
