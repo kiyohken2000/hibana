@@ -9,7 +9,7 @@
 // 引き直してリビジョンが変わったモデルは、標準出力に出す（差し替えに気づくため）。
 //
 // catalog.sources.json の 1 件:
-//   engine:   'llama.rn'（既定）| 'executorch' | 'onnxruntime'
+//   engine:   'llama.rn'（既定）| 'executorch' | 'onnxruntime' | 'irodori-cpu'
 //   revision: 省略すると main の今のコミット。タグ（executorch の 'v1.0.0' など）を書くと、そのタグのコミットに固定する
 //   files[].path: '/' で終わるとフォルダの中身を全部入れる。exclude に書いた接頭辞のものは除く
 //   licenseOverride: モデルカードにライセンスがない、または 'other' で中身が別に書いてあるとき

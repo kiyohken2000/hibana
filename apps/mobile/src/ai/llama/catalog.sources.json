@@ -1588,6 +1588,28 @@
       "executorch": "llm.GEMMA4_OMNI_E2B"
     },
     {
+      "id": "irodori-tts-v5-pdd4-q8",
+      "displayName": "irodori-TTS v5 PDD",
+      "repo": "sakasegawa/Irodori-TTS-v5-Small-PDD-4step-GGUF",
+      "revision": "555e378bc9b97d75ea17888bfc2c03dcd256d479",
+      "files": [
+        {
+          "role": "model",
+          "path": "Irodori-TTS-1.3B-PDD-4step-v5-Q8_0.gguf"
+        }
+      ],
+      "genre": "tts",
+      "minRamGB": 6,
+      "minLevel": 2,
+      "priority": "first",
+      "note": {
+        "en": "Japanese text to speech. irodori-TTS v5 run on the CPU with irodori-cpu. Smaller and faster than v4.1.",
+        "ja": "日本語の読み上げ。irodori-TTS v5 を irodori-cpu で CPU で動かす。v4.1 より小さく速い。"
+      },
+      "engine": "irodori-cpu",
+      "licenseOverride": "MIT (runtime irodori-cpu: Apache-2.0)"
+    },
+    {
       "id": "irodori-tts-v4.1-small-mf",
       "displayName": "irodori-TTS v4.1 Small MF",
       "repo": "raratu/Onsei-iOS-Models",

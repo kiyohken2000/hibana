@@ -10,6 +10,7 @@ import {
 } from 'react-native-executorch'
 import { filePathFor, toNativePath } from '../llama/download'
 import { loadIrodori } from '../onnx/irodori'
+import { isIrodoriCpu, loadIrodoriCpu } from '../irodoriCpu'
 
 // 念のため止めておく（ローカルのパスしか渡さないので、もともと送られない）
 setTelemetryEnabled(false)
@@ -101,7 +102,12 @@ export const voicesOf = (model) =>
     .filter((f) => f.role === 'voice')
     .map((f) => baseName(f.name))
 
-export const isIrodori = (model) => model?.engine === 'onnxruntime'
+// irodori-TTS。v4.1 は ONNX Runtime、v5 は irodori-cpu で動かす。どちらも声の一覧がなく、声の説明の文で指定する
+export const isIrodori = (model) =>
+  model?.engine === 'onnxruntime' || isIrodoriCpu(model)
+
+export const loadIrodoriEngine = (model) =>
+  isIrodoriCpu(model) ? loadIrodoriCpu(model) : loadIrodori(model)
 
 export const ttsLangsOf = (model) =>
   isIrodori(model)
@@ -135,7 +141,7 @@ export function useStt(model, downloaded) {
   return { ...stt, loadMs: useLoadMs(config, stt.isReady) }
 }
 
-// irodori-TTS（ONNX Runtime）。useTextToSpeech と同じ形 { isReady, error, synthesize, synthesizeStop } で返す
+// irodori-TTS（ONNX Runtime か irodori-cpu）。useTextToSpeech と同じ形 { isReady, error, synthesize, synthesizeStop } で返す
 function useIrodoriTts(model, enabled) {
   const [state, setState] = useState({
     isReady: false,
@@ -147,7 +153,7 @@ function useIrodoriTts(model, enabled) {
     if (!enabled || !model) return undefined
     let cancelled = false
     setState({ isReady: false, error: null, loadMs: null })
-    loadIrodori(model)
+    loadIrodoriEngine(model)
       .then((engine) => {
         if (cancelled) return engine.release()
         engineRef.current = engine

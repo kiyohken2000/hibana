@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-17T07:54:44.000Z",
+  "generatedAt": "2026-12-17T07:57:42.746Z",
   "presets": [
     {
       "key": "ume",
@@ -545,18 +545,6 @@
         "ja": "Built with PLaMo。53 言語を訳せる（得意なのは日本語と英語）。ダウンロードの前に PLaMo コミュニティライセンスへの同意が要る。"
       },
       "licenseAction": "accept",
-      "engine": "llama.rn",
-      "license": "plamo-community-license",
-      "revision": "437115d67f543bcf630eac1cdc0735f8cdee4b2e",
-      "files": [
-        {
-          "role": "model",
-          "name": "plamo-3-translate-0.8b-Q4_K_M.gguf",
-          "url": "https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF/resolve/437115d67f543bcf630eac1cdc0735f8cdee4b2e/plamo-3-translate-0.8b-Q4_K_M.gguf",
-          "bytes": 573126848,
-          "sha256": "70891ec70dc7ab4205745a38307867c2881b99239f20327927633abfe4bc9ec6"
-        }
-      ],
       "licenseName": {
         "en": "PLaMo Community License",
         "ja": "PLaMo コミュニティライセンス"
@@ -568,7 +556,19 @@
       "licenseVersion": "2026-11-17",
       "attribution": "Built with PLaMo",
       "translateStyle": "targetLang",
-      "minLevel": 2
+      "minLevel": 2,
+      "engine": "llama.rn",
+      "license": "plamo-community-license",
+      "revision": "437115d67f543bcf630eac1cdc0735f8cdee4b2e",
+      "files": [
+        {
+          "role": "model",
+          "name": "plamo-3-translate-0.8b-Q4_K_M.gguf",
+          "url": "https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF/resolve/437115d67f543bcf630eac1cdc0735f8cdee4b2e/plamo-3-translate-0.8b-Q4_K_M.gguf",
+          "bytes": 573126848,
+          "sha256": "70891ec70dc7ab4205745a38307867c2881b99239f20327927633abfe4bc9ec6"
+        }
+      ]
     },
     {
       "id": "plamo3-translate-2b-q4km",
@@ -582,18 +582,6 @@
         "ja": "Built with PLaMo。53 言語を訳せる（得意なのは日本語と英語）。ダウンロードの前に PLaMo コミュニティライセンスへの同意が要る。"
       },
       "licenseAction": "accept",
-      "engine": "llama.rn",
-      "license": "plamo-community-license",
-      "revision": "784723518cc5a92bdca184a79b4b9934c9543b2d",
-      "files": [
-        {
-          "role": "model",
-          "name": "plamo-3-translate-2b-Q4_K_M.gguf",
-          "url": "https://huggingface.co/pfnet/plamo-3-translate-2b-GGUF/resolve/784723518cc5a92bdca184a79b4b9934c9543b2d/plamo-3-translate-2b-Q4_K_M.gguf",
-          "bytes": 1807203040,
-          "sha256": "1ffd9073afcc70e35ccc942428aa2b73d7aa2b9ea779bf504b775369e0276c13"
-        }
-      ],
       "licenseName": {
         "en": "PLaMo Community License",
         "ja": "PLaMo コミュニティライセンス"
@@ -605,7 +593,19 @@
       "licenseVersion": "2026-11-17",
       "attribution": "Built with PLaMo",
       "translateStyle": "targetLang",
-      "minLevel": 2
+      "minLevel": 2,
+      "engine": "llama.rn",
+      "license": "plamo-community-license",
+      "revision": "784723518cc5a92bdca184a79b4b9934c9543b2d",
+      "files": [
+        {
+          "role": "model",
+          "name": "plamo-3-translate-2b-Q4_K_M.gguf",
+          "url": "https://huggingface.co/pfnet/plamo-3-translate-2b-GGUF/resolve/784723518cc5a92bdca184a79b4b9934c9543b2d/plamo-3-translate-2b-Q4_K_M.gguf",
+          "bytes": 1807203040,
+          "sha256": "1ffd9073afcc70e35ccc942428aa2b73d7aa2b9ea779bf504b775369e0276c13"
+        }
+      ]
     },
     {
       "id": "plamo3-translate-8b-q4km",
@@ -619,18 +619,6 @@
         "ja": "Built with PLaMo。53 言語を訳せる（得意なのは日本語と英語）。ダウンロードの前に PLaMo コミュニティライセンスへの同意が要る。"
       },
       "licenseAction": "accept",
-      "engine": "llama.rn",
-      "license": "plamo-community-license",
-      "revision": "ac627e5679d01c716bddea731fa310a1b57f1d43",
-      "files": [
-        {
-          "role": "model",
-          "name": "plamo-3-translate-8b-Q4_K_M.gguf",
-          "url": "https://huggingface.co/pfnet/plamo-3-translate-8b-GGUF/resolve/ac627e5679d01c716bddea731fa310a1b57f1d43/plamo-3-translate-8b-Q4_K_M.gguf",
-          "bytes": 5280445728,
-          "sha256": "94e5d3f91b421f7c8900ddaac27b11a19f7441426c954bbb25a2fd60a1640187"
-        }
-      ],
       "licenseName": {
         "en": "PLaMo Community License",
         "ja": "PLaMo コミュニティライセンス"
@@ -642,7 +630,19 @@
       "licenseVersion": "2026-11-17",
       "attribution": "Built with PLaMo",
       "translateStyle": "targetLang",
-      "minLevel": 2
+      "minLevel": 2,
+      "engine": "llama.rn",
+      "license": "plamo-community-license",
+      "revision": "ac627e5679d01c716bddea731fa310a1b57f1d43",
+      "files": [
+        {
+          "role": "model",
+          "name": "plamo-3-translate-8b-Q4_K_M.gguf",
+          "url": "https://huggingface.co/pfnet/plamo-3-translate-8b-GGUF/resolve/ac627e5679d01c716bddea731fa310a1b57f1d43/plamo-3-translate-8b-Q4_K_M.gguf",
+          "bytes": 5280445728,
+          "sha256": "94e5d3f91b421f7c8900ddaac27b11a19f7441426c954bbb25a2fd60a1640187"
+        }
+      ]
     },
     {
       "id": "d1-omni-600m-q8",
@@ -2154,6 +2154,32 @@
           "url": "https://huggingface.co/software-mansion/gemma-4-E2B-it-ExecuTorch/resolve/d52a71530b720048893ad5e76e971ae844fe8a01/e2b/tokenizer_config.json",
           "bytes": 22312,
           "sha256": null
+        }
+      ]
+    },
+    {
+      "id": "irodori-tts-v5-pdd4-q8",
+      "displayName": "irodori-TTS v5 PDD",
+      "repo": "sakasegawa/Irodori-TTS-v5-Small-PDD-4step-GGUF",
+      "genre": "tts",
+      "minRamGB": 6,
+      "minLevel": 2,
+      "priority": "first",
+      "note": {
+        "en": "Japanese text to speech. irodori-TTS v5 run on the CPU with irodori-cpu. Smaller and faster than v4.1.",
+        "ja": "日本語の読み上げ。irodori-TTS v5 を irodori-cpu で CPU で動かす。v4.1 より小さく速い。"
+      },
+      "engine": "irodori-cpu",
+      "license": "MIT (runtime irodori-cpu: Apache-2.0)",
+      "revision": "555e378bc9b97d75ea17888bfc2c03dcd256d479",
+      "revisionTag": "555e378bc9b97d75ea17888bfc2c03dcd256d479",
+      "files": [
+        {
+          "role": "model",
+          "name": "Irodori-TTS-1.3B-PDD-4step-v5-Q8_0.gguf",
+          "url": "https://huggingface.co/sakasegawa/Irodori-TTS-v5-Small-PDD-4step-GGUF/resolve/555e378bc9b97d75ea17888bfc2c03dcd256d479/Irodori-TTS-1.3B-PDD-4step-v5-Q8_0.gguf",
+          "bytes": 1759757216,
+          "sha256": "33b87bec3b9bcc7d777b7ecdaebd2b987584883098e119949f9aaf40cb3ad25d"
         }
       ]
     },

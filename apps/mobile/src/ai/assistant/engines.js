@@ -21,11 +21,11 @@ import {
 import { DECIDE_LOAD_OPTIONS } from '../llama/zeroShot'
 import {
   isIrodori,
+  loadIrodoriEngine,
   isWhisper,
   sttConfigFor,
   ttsConfigFor,
 } from '../executorch/speech'
-import { loadIrodori } from '../onnx/irodori'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -85,7 +85,7 @@ const LOADERS = {
   },
   async tts(model) {
     if (isIrodori(model)) {
-      const engine = await loadIrodori(model)
+      const engine = await loadIrodoriEngine(model)
       return { engine, release: () => engine.release() }
     }
     const config = ttsConfigFor(model)

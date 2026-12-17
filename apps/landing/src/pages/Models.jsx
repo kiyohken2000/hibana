@@ -58,7 +58,8 @@ const genresOf = (m) => m.genres ?? [m.genre]
 const inApp = (m) =>
   (m.engine === 'llama.rn' ||
     (m.engine === 'executorch' && EXECUTORCH_GENRES.includes(m.genre)) ||
-    (m.engine === 'onnxruntime' && m.genre === 'tts')) &&
+    (m.engine === 'onnxruntime' && m.genre === 'tts') ||
+    (m.engine === 'irodori-cpu' && m.genre === 'tts')) &&
   !m.requiresPatch &&
   (!m.licenseAction || m.licenseAction === 'accept') &&
   !m.hidden &&

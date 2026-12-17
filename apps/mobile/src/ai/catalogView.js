@@ -1,11 +1,13 @@
 // 画面に出すためのモデル一覧の見せ方（ジャンルの並び、名前、量子化、サイズ）。
 import { ALL_MODELS, onCatalogChange, totalBytes } from './llama/models'
+import { irodoriCpuAvailable } from './irodoriCpu'
 
 // executorch でいま画面につないでいるジャンル（ほかは後で）
 const EXECUTORCH_GENRES = ['stt', 'tts', 'image-gen', 'ocr']
 
 // アプリの画面で選べるモデル。
 // - llama.rn のものと、executorch の文字起こし・読み上げ・画像生成・文字の読み取りと、ONNX Runtime の irodori-TTS
+// - irodori-cpu の irodori-TTS v5 は、ネイティブモジュールが入っている（arm64 の）ビルドだけ
 // - llama.cpp のパッチが要るもの（Unlimited-SVG）は出さない
 // - licenseAction: 'register' は配る側の手続き（商用の登録など）が済むまで出さない。'accept' は
 //   ダウンロードの前にライセンスへの同意をもらう形で出す（src/ai/license.js。PLaMo は登録済み）。PLaMo は minLevel 2 なので、
@@ -15,7 +17,8 @@ const EXECUTORCH_GENRES = ['stt', 'tts', 'image-gen', 'ocr']
 const inApp = (m) =>
   (m.engine === 'llama.rn' ||
     (m.engine === 'executorch' && EXECUTORCH_GENRES.includes(m.genre)) ||
-    (m.engine === 'onnxruntime' && m.genre === 'tts')) &&
+    (m.engine === 'onnxruntime' && m.genre === 'tts') ||
+    (m.engine === 'irodori-cpu' && m.genre === 'tts' && irodoriCpuAvailable())) &&
   !m.requiresPatch &&
   (!m.licenseAction || m.licenseAction === 'accept') &&
   !m.hidden

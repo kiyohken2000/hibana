@@ -62,7 +62,7 @@ const toModel = (entry) => ({
 // 上げたら、それを必要とするモデルの catalog.sources.json に minLevel を書く。
 export const CATALOG_LEVEL = 2
 
-const ENGINES = ['llama.rn', 'executorch', 'onnxruntime']
+const ENGINES = ['llama.rn', 'executorch', 'onnxruntime', 'irodori-cpu']
 // ダウンロード先は Hugging Face の、コミットハッシュで固定した URL だけ
 const PINNED_HF_URL = /^https:\/\/huggingface\.co\/[^/]+\/[^/]+\/resolve\/[0-9a-f]{40}\//
 

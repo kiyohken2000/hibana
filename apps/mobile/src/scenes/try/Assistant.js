@@ -288,6 +288,7 @@ function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
           )}
           {!!msg.text && !msg.spoken && (
             <Pressable
+              testID="assistant-speak"
               onPress={() => onSpeak(msg.text)}
               disabled={busy}
               hitSlop={8}

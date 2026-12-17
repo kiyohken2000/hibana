@@ -9,7 +9,7 @@
     "eject": "expo eject",
     "lint": "node_modules/.bin/eslint src/ --fix src/ --fix",
     "test": "node_modules/.bin/jest --passWithNoTests",
-    "postinstall": "patch-package && node node_modules/llama.rn/install/download-native-artifacts.js && node node_modules/react-native-executorch/scripts/download-libs.js && node scripts/fetch-onnxruntime-ios.js"
+    "postinstall": "patch-package && node node_modules/llama.rn/install/download-native-artifacts.js && node node_modules/react-native-executorch/scripts/download-libs.js && node scripts/fetch-onnxruntime-ios.js && node scripts/build-irodori-ios.js"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
