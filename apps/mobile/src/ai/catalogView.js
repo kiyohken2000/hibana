@@ -6,7 +6,10 @@ const EXECUTORCH_GENRES = ['stt', 'tts', 'image-gen', 'ocr']
 
 // アプリの画面で選べるモデル。
 // - llama.rn のものと、executorch の文字起こし・読み上げ・画像生成・文字の読み取りと、ONNX Runtime の irodori-TTS
-// - llama.cpp のパッチが要るもの（Unlimited-SVG）と、使う前に手続きが要るもの（PLaMo の登録）は出さない
+// - llama.cpp のパッチが要るもの（Unlimited-SVG）は出さない
+// - licenseAction: 'register' は配る側の手続き（商用の登録など）が済むまで出さない。'accept' は
+//   ダウンロードの前にライセンスへの同意をもらう形で出す（src/ai/license.js。PLaMo は登録済み）。PLaMo は minLevel 2 なので、
+//   PLaMo 用の頼み方（translateStyle）を知らない古いアプリには出ない
 // - hidden のもの（使う画面がまだないもの。カタログには残す）も出さない
 // カタログが入れ替わったら中身だけを作り直す（同じ配列を持ち続けられるように）
 const inApp = (m) =>
@@ -14,7 +17,7 @@ const inApp = (m) =>
     (m.engine === 'executorch' && EXECUTORCH_GENRES.includes(m.genre)) ||
     (m.engine === 'onnxruntime' && m.genre === 'tts')) &&
   !m.requiresPatch &&
-  !m.licenseAction &&
+  (!m.licenseAction || m.licenseAction === 'accept') &&
   !m.hidden
 export const APP_MODELS = ALL_MODELS.filter(inApp)
 onCatalogChange(() => APP_MODELS.splice(0, APP_MODELS.length, ...ALL_MODELS.filter(inApp)))

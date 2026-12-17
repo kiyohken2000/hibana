@@ -227,7 +227,8 @@ export function useLlamaRnLLM({
   const generate = useCallback(
     // responseFormat: llama.rn の response_format（json_schema で出力の形を文法で縛る）
     // continueFrom: 切れた返事の文。そのすぐ後ろから書き続ける。maxNewTokens はこの回だけの上限
-    async (messages, { tools, full = false, responseFormat, continueFrom, maxNewTokens } = {}) => {
+    // chatTemplateKwargs: チャットテンプレートに渡す値（PLaMo 翻訳の target_lang など）
+    async (messages, { tools, full = false, responseFormat, continueFrom, maxNewTokens, chatTemplateKwargs } = {}) => {
       const ctx = ctxRef.current
       if (!ctx) throw new Error('Model is not loaded')
       if (generationRef.current) throw new Error('Model is already generating')
@@ -261,6 +262,7 @@ export function useLlamaRnLLM({
               ? { tools, tool_choice: 'auto', parallel_tool_calls: false }
               : {}),
             ...(responseFormat ? { response_format: responseFormat } : {}),
+            ...(chatTemplateKwargs && !continueFrom ? { chat_template_kwargs: chatTemplateKwargs } : {}),
             stop: STOP_WORDS,
           },
           (data) => {

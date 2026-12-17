@@ -51,7 +51,7 @@ const GENRES = {
 // アプリの「モデル」画面に出るものだけ（apps/mobile/src/ai/catalogView.js の inApp と同じ条件）。
 // 変えるときは両方そろえる
 const EXECUTORCH_GENRES = ['stt', 'tts', 'image-gen']
-const CATALOG_LEVEL = 1 // apps/mobile/src/ai/llama/models.js と同じ
+const CATALOG_LEVEL = 2 // apps/mobile/src/ai/llama/models.js と同じ
 // genres があれば、そのジャンルの欄にも出す（アプリでもその画面で選べる。Gemma 4 や Qwen4 QAT は画像も文章も）。
 const genresOf = (m) => m.genres ?? [m.genre]
 
@@ -60,7 +60,7 @@ const inApp = (m) =>
     (m.engine === 'executorch' && EXECUTORCH_GENRES.includes(m.genre)) ||
     (m.engine === 'onnxruntime' && m.genre === 'tts')) &&
   !m.requiresPatch &&
-  !m.licenseAction &&
+  (!m.licenseAction || m.licenseAction === 'accept') &&
   !m.hidden &&
   (m.minLevel ?? 1) <= CATALOG_LEVEL
 // アプリのモデル画面と同じ並び

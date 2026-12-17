@@ -715,6 +715,12 @@ const en = {
     message: "This clears the conversation so far. It can't be undone.",
     confirm: 'Clear',
   },
+  license: {
+    title: 'License of {{name}}',
+    body: 'This model is provided under the {{license}}. To download and use it, you need to agree to its terms and follow them. For example, it must not be used to break the law, infringe on the rights of others or spread false information. There are also terms for passing the model on or using its output to train models. Tap "Read the license" for the full text.',
+    read: 'Read the license',
+    agree: 'Agree and download',
+  },
   common: {
     aiNotice: 'AI can make mistakes. Check important information.',
     wifiHint: 'Models are large. We recommend connecting to Wi-Fi before downloading.',

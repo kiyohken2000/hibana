@@ -60,7 +60,7 @@ const toModel = (entry) => ({
 // 上げるとき: llama.rn を上げて新しいアーキテクチャのモデルが動くようになった、
 // カタログに新しい項目（その項目がないと正しく動かないもの）を足した、など。
 // 上げたら、それを必要とするモデルの catalog.sources.json に minLevel を書く。
-export const CATALOG_LEVEL = 1
+export const CATALOG_LEVEL = 2
 
 const ENGINES = ['llama.rn', 'executorch', 'onnxruntime']
 // ダウンロード先は Hugging Face の、コミットハッシュで固定した URL だけ

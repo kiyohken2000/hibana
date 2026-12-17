@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-13T06:05:47.160Z",
+  "generatedAt": "2026-12-17T07:54:44.000Z",
   "presets": [
     {
       "key": "ume",
@@ -541,10 +541,10 @@
       "minRamGB": 4,
       "priority": "first",
       "note": {
-        "en": "Japanese-English translation. PLaMo Community License: commercial use needs prior registration with PFN, revenue under 1 billion yen, \"Built with PLaMo\" shown in the app, and its end-user conditions in our terms.",
-        "ja": "日英翻訳。PLaMo コミュニティライセンス。商用には PFN への事前登録、売上 10 億円以下、アプリ内の「Built with PLaMo」表示、利用規約への利用者向け条件の記載が要る。"
+        "en": "Built with PLaMo. Translates between 53 languages, best between Japanese and English. You agree to the PLaMo Community License before downloading.",
+        "ja": "Built with PLaMo。53 言語を訳せる（得意なのは日本語と英語）。ダウンロードの前に PLaMo コミュニティライセンスへの同意が要る。"
       },
-      "licenseAction": "register",
+      "licenseAction": "accept",
       "engine": "llama.rn",
       "license": "plamo-community-license",
       "revision": "437115d67f543bcf630eac1cdc0735f8cdee4b2e",
@@ -556,7 +556,19 @@
           "bytes": 573126848,
           "sha256": "70891ec70dc7ab4205745a38307867c2881b99239f20327927633abfe4bc9ec6"
         }
-      ]
+      ],
+      "licenseName": {
+        "en": "PLaMo Community License",
+        "ja": "PLaMo コミュニティライセンス"
+      },
+      "licenseUrl": {
+        "en": "https://plamo.preferredai.jp/info/plamo-community-license-en",
+        "ja": "https://plamo.preferredai.jp/info/plamo-community-license-ja"
+      },
+      "licenseVersion": "2026-11-17",
+      "attribution": "Built with PLaMo",
+      "translateStyle": "targetLang",
+      "minLevel": 2
     },
     {
       "id": "plamo3-translate-2b-q4km",
@@ -566,10 +578,10 @@
       "minRamGB": 6,
       "priority": "first",
       "note": {
-        "en": "Japanese-English translation. PLaMo Community License: commercial use needs prior registration with PFN, revenue under 1 billion yen, \"Built with PLaMo\" shown in the app, and its end-user conditions in our terms.",
-        "ja": "日英翻訳。PLaMo コミュニティライセンス。商用には PFN への事前登録、売上 10 億円以下、アプリ内の「Built with PLaMo」表示、利用規約への利用者向け条件の記載が要る。"
+        "en": "Built with PLaMo. Translates between 53 languages, best between Japanese and English. You agree to the PLaMo Community License before downloading.",
+        "ja": "Built with PLaMo。53 言語を訳せる（得意なのは日本語と英語）。ダウンロードの前に PLaMo コミュニティライセンスへの同意が要る。"
       },
-      "licenseAction": "register",
+      "licenseAction": "accept",
       "engine": "llama.rn",
       "license": "plamo-community-license",
       "revision": "784723518cc5a92bdca184a79b4b9934c9543b2d",
@@ -581,7 +593,19 @@
           "bytes": 1807203040,
           "sha256": "1ffd9073afcc70e35ccc942428aa2b73d7aa2b9ea779bf504b775369e0276c13"
         }
-      ]
+      ],
+      "licenseName": {
+        "en": "PLaMo Community License",
+        "ja": "PLaMo コミュニティライセンス"
+      },
+      "licenseUrl": {
+        "en": "https://plamo.preferredai.jp/info/plamo-community-license-en",
+        "ja": "https://plamo.preferredai.jp/info/plamo-community-license-ja"
+      },
+      "licenseVersion": "2026-11-17",
+      "attribution": "Built with PLaMo",
+      "translateStyle": "targetLang",
+      "minLevel": 2
     },
     {
       "id": "plamo3-translate-8b-q4km",
@@ -591,10 +615,10 @@
       "minRamGB": 12,
       "priority": "first",
       "note": {
-        "en": "Japanese-English translation. PLaMo Community License: commercial use needs prior registration with PFN, revenue under 1 billion yen, \"Built with PLaMo\" shown in the app, and its end-user conditions in our terms.",
-        "ja": "日英翻訳。PLaMo コミュニティライセンス。商用には PFN への事前登録、売上 10 億円以下、アプリ内の「Built with PLaMo」表示、利用規約への利用者向け条件の記載が要る。"
+        "en": "Built with PLaMo. Translates between 53 languages, best between Japanese and English. You agree to the PLaMo Community License before downloading.",
+        "ja": "Built with PLaMo。53 言語を訳せる（得意なのは日本語と英語）。ダウンロードの前に PLaMo コミュニティライセンスへの同意が要る。"
       },
-      "licenseAction": "register",
+      "licenseAction": "accept",
       "engine": "llama.rn",
       "license": "plamo-community-license",
       "revision": "ac627e5679d01c716bddea731fa310a1b57f1d43",
@@ -606,7 +630,19 @@
           "bytes": 5280445728,
           "sha256": "94e5d3f91b421f7c8900ddaac27b11a19f7441426c954bbb25a2fd60a1640187"
         }
-      ]
+      ],
+      "licenseName": {
+        "en": "PLaMo Community License",
+        "ja": "PLaMo コミュニティライセンス"
+      },
+      "licenseUrl": {
+        "en": "https://plamo.preferredai.jp/info/plamo-community-license-en",
+        "ja": "https://plamo.preferredai.jp/info/plamo-community-license-ja"
+      },
+      "licenseVersion": "2026-11-17",
+      "attribution": "Built with PLaMo",
+      "translateStyle": "targetLang",
+      "minLevel": 2
     },
     {
       "id": "d1-omni-600m-q8",

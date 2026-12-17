@@ -20,6 +20,7 @@
 import { Platform } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
 import { filesOfRole, totalBytes } from './models'
+import { ensureAgreement } from '../license'
 
 const MODELS_DIR = `${FileSystem.documentDirectory}llama-models/`
 
@@ -159,6 +160,8 @@ async function takeResumeData(path, tmpPath) {
 // progressCb: ({ totalBytesWritten, totalBytesExpectedToWrite, percent, fileIndex, fileCount, fileName }) => void
 // onStart(handle): handle.cancel() で中断する（途中までのデータは次回に続きから使う）
 export async function downloadModel(model, progressCb, { onStart } = {}) {
+  // 受け取る前にライセンスへの同意が要るモデル（PLaMo など）。断られたら止めたのと同じ扱い
+  if (!(await ensureAgreement(model))) return { ok: false, cancelled: true }
   const dir = modelDirFor(model)
   await ensureDir(dir)
   const expectedTotal = totalBytes(model)

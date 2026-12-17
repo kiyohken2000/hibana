@@ -31,6 +31,7 @@ import MetricsBar from '../../components/ai/MetricsBar'
 import { colors, themed } from '../../theme'
 import { useGenreModel } from '../../ai/useGenreModel'
 import { useLlamaRnLLM } from '../../ai/llama'
+import { translationRequest } from '../../ai/translate'
 import { OCR_LONG_EDGE } from '../../ai/executorch/ocr'
 import {
   DEFAULT_READER_ID,
@@ -54,9 +55,7 @@ export const TARGETS = [
   { code: 'de', name: 'German' },
 ]
 
-// Hy-MT の中国語以外どうしの書き方。汎用モデルでもそのまま通じる
-export const translationPrompt = (text, targetName) =>
-  `Translate the following segment into ${targetName}, without additional explanation.\n\n${text}`
+// 頼み方は src/ai/translate.js（PLaMo は書き方が違う）
 
 // 日本語が多ければ英語へ、そうでなければ日本語へ
 const guessTarget = (text) => {
@@ -184,7 +183,7 @@ export default function Translate() {
     llm.configure({
       generationConfig: { enableThinking: false, maxNewTokens: 1024 },
     })
-    const name = TARGETS.find((x) => x.code === targetCode)?.name ?? 'English'
+    const target = TARGETS.find((x) => x.code === targetCode) ?? TARGETS[1]
     setOutput('')
     setHidden(false)
     lastInputRef.current = input
@@ -194,11 +193,8 @@ export default function Translate() {
     followRef.current = true
     showOutput()
     try {
-      const reply = stripThinking(
-        await llm.generate([
-          { role: 'user', content: translationPrompt(input, name) },
-        ]),
-      ).trim()
+      const { messages, options } = translationRequest(model, input, target)
+      const reply = stripThinking(await llm.generate(messages, options)).trim()
       setOutput(reply)
       const sec = (Date.now() - startedAt) / 1000
       if (sec > 0) setCharsPerSec(reply.length / sec)
