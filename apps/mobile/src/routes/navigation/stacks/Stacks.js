@@ -9,6 +9,7 @@ import Compare from '../../../scenes/compare/Compare'
 import Models from '../../../scenes/models/Models'
 import Settings from '../../../scenes/settings/Settings'
 import VerifyLab from '../../../scenes/settings/dev/VerifyLab'
+import Licenses from '../../../scenes/settings/Licenses'
 import IrodoriCpuLab from '../../../scenes/settings/dev/IrodoriCpuLab'
 import AnswerSettings from '../../../scenes/settings/AnswerSettings'
 import Chat from '../../../scenes/try/Chat'
@@ -85,6 +86,7 @@ export const SettingsStacks = createTabStack(
   'screens.settings.title',
   [
     { name: 'AnswerSettings', component: AnswerSettings, titleKey: 'settings.answer.title' },
+    { name: 'Licenses', component: Licenses, titleKey: 'settings.licenses.title' },
     // 検証用の画面は開発ビルドだけ
     ...(__DEV__
       ? [

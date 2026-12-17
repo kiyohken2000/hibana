@@ -107,6 +107,13 @@ const en = {
       website: 'Website',
       privacy: 'Privacy Policy',
       terms: 'Terms of Use',
+      licenses: 'Open source licenses',
+    },
+    licenses: {
+      title: 'Open source licenses',
+      lead: 'Hibana uses the {{count}} open source packages below. Tap a name to see its license. The licenses of the models are shown in the model list.',
+      unknown: 'No license stated',
+      noText: 'This package has no license file. Its license is {{license}}.',
     },
   },
   try: {

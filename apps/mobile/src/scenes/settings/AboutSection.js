@@ -1,6 +1,7 @@
 // 設定の「このアプリについて」。Ember の設定画面（アイコン、名前、バージョン、公式サイトの行）を下敷きにした。
 import React from 'react'
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import { colors, themed } from '../../theme'
 import { APP_VERSION } from '../../utils/appVersion'
@@ -33,6 +34,7 @@ function LinkRow({ label, url }) {
 
 export default function AboutSection() {
   const { t } = useTranslation()
+  const navigation = useNavigation()
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{t('settings.about.title')}</Text>
@@ -54,6 +56,15 @@ export default function AboutSection() {
         <LinkRow label={t('settings.about.website')} url={LANDING_PAGE_URL} />
         <LinkRow label={t('settings.about.privacy')} url={`${LANDING_PAGE_URL}/privacy`} />
         <LinkRow label={t('settings.about.terms')} url={`${LANDING_PAGE_URL}/terms`} />
+        <Pressable
+          testID="settings-licenses"
+          accessibilityRole="button"
+          onPress={() => navigation.navigate('Licenses')}
+          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+        >
+          <Text style={styles.label}>{t('settings.about.licenses')}</Text>
+          <Text style={styles.chevron}>›</Text>
+        </Pressable>
       </View>
     </View>
   )
@@ -96,4 +107,5 @@ const styles = themed((colors) => StyleSheet.create({
   pressed: { opacity: 0.6 },
   label: { fontSize: 17, color: colors.black },
   link: { fontSize: 13, color: colors.bluePrimary, flexShrink: 1 },
+  chevron: { fontSize: 20, color: colors.grayThird },
 }))
