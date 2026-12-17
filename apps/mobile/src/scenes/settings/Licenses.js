@@ -70,10 +70,11 @@ export default function Licenses() {
 }
 
 const styles = themed((colors) => StyleSheet.create({
-  list: { flex: 1, backgroundColor: colors.white },
+  list: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 40 },
   lead: { fontSize: 13, color: colors.grayPrimary, padding: 16, lineHeight: 18 },
   item: {
+    backgroundColor: colors.surface,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.grayFifth,
   },
