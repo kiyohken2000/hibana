@@ -150,9 +150,23 @@ export const SKILLS = [
 // web はウェブ検索を設定してあるときだけ当てはまる
 const DIRECT = new Set(['currency', 'dictionary', 'papers', 'books', 'years_since', 'web'])
 
+// 地名を挙げた天気の質問（「東京の天気」「札幌は明日雪？」）。現在地の天気を添える会話ではなく、
+// 天気の道具でその場所を調べる（会話に回すと、現在地が取れないときに「分からない」と答えてしまう）
+const WHEN_WORDS = /(今日|明日|明後日|あさって|今週|来週|週末|今夜|今晩|今朝|午前|午後|朝|夜)(の|は)?/g
+const HERE_WORDS = /^(ここ|この辺|このあたり|近く|近所|現在地|今いる所|今いるところ|うち|家|地元|今|いま|外)$/
+export function asksWeatherElsewhere(question) {
+  const q = String(question ?? '')
+  const ja = q
+    .replace(WHEN_WORDS, '')
+    .match(/([^\s、。？?！!「」]{2,12}?)(?:の|で|は|って)(?:天気|気温|予報|降水|雨|雪)/)
+  if (ja) return !HERE_WORDS.test(ja[1]) && !/^(何|なん|どんな)/.test(ja[1])
+  const en = q.match(/\b(?:weather|forecast|temperature)\b.*\b(?:in|for|at)\s+(?!here\b|my\b|the\b)([A-Z][\p{L}-]+)/u)
+  return !!en
+}
+
 export function needsResearch(question) {
   const skill = pickSkill(question)
-  return !!skill && DIRECT.has(skill.id)
+  return (!!skill && DIRECT.has(skill.id)) || (skill?.id === 'weather' && asksWeatherElsewhere(question))
 }
 
 // ウェブ検索がいる質問か（キーがないときに見本を隠すのに使う）

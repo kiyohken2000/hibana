@@ -94,12 +94,13 @@ import ThinkingBlock from '../../components/ai/ThinkingBlock'
 import { followUpMessages, parseFollowUps } from '../../ai/assistant/followUps'
 import { runAgent, stripToolCalls } from '../../ai/agent/runAgent'
 import { findUrl } from '../../ai/agent/tools'
-import { needsResearch } from '../../ai/agent/skills'
+import { asksWeatherElsewhere, needsResearch } from '../../ai/agent/skills'
 import { useWebSearchSettings } from '../../ai/agent/webSearch'
 import { liveTopic } from '../../ai/agent/offline'
 import { isOffline } from '../../utils/network'
 import { canResearch } from '../../ai/agent/models'
 import { translationRequest, translationTask } from '../../ai/translate'
+import { needsTranslation, splitChain } from '../../ai/assistant/chain'
 import ActionCard, { whenLine } from '../../components/ai/ActionCard'
 import { ACTION_TOOLS, actionSystem, buildAction, needsAction } from '../../ai/actions/actions'
 import { PermissionError, addEvent, addReminder, cancelTimer, listEvents, startTimer } from '../../ai/actions/device'
@@ -752,6 +753,43 @@ export default function Assistant() {
     },
   }
 
+  // 吹き出しのいまの中身（update の直後でも最新を読む）
+  const readMessage = (id) =>
+    new Promise((resolve) =>
+      setMessages((prev) => {
+        resolve(prev.find((m) => m.id === id))
+        return prev
+      }),
+    )
+
+  // 本題の答えのあとの手順（訳す → 読み上げる）。同じ吹き出しの中で続ける
+  const runChain = async (id, chain) => {
+    const msg = await readMessage(id)
+    let text = msg?.text
+    if (!text || msg.error) return
+    if (chain.translateTo && needsTranslation(text, chain.translateTo)) {
+      const target = chain.translateTo
+      // 訳す役のモデルが無ければ、話すモデルに訳させる（翻訳の頼みと同じ）
+      if (roles.translate.model && roles.translate.downloaded) await doTranslate(id, { text, target })
+      else
+        await doChat(
+          id,
+          [{ role: 'user', text }],
+          `You are a translator. Translate the text the user gives into ${target.name}. Output only the translation.`,
+          { styled: false },
+        )
+      text = (await readMessage(id))?.text
+    }
+    if (chain.speak && text && !stoppedRef.current) {
+      update(id, { making: true, status: t('assistant.status.speaking') })
+      try {
+        await doSpeak(id, text, { inPlace: true })
+      } finally {
+        update(id, { making: false })
+      }
+    }
+  }
+
   const doResearch = async (id, question, context) => {
     const model = need('chat')
     update(id, {
@@ -1066,8 +1104,24 @@ export default function Assistant() {
         if (!said) throw new Error(t('assistant.heardNothing'))
       }
 
+      // 機能をつなぐ: 「〜を英語で教えて」「〜をまとめて読み上げて」は、本題だけを振り分けて答え、
+      // そのあと訳す・読み上げる（src/ai/assistant/chain.js）
+      const chain = splitChain(said, { hasImage: !!img, hasUrl: !!findUrl(said) })
+      const ask = chain?.core ?? said
+      if (chain) {
+        addStep(replyId, {
+          step: 'chain',
+          plan: [
+            chain.translateTo && t('assistant.chainTranslate', { lang: t(`translate.lang.${chain.translateTo.code}`) }),
+            chain.speak && t('assistant.chainSpeak'),
+          ]
+            .filter(Boolean)
+            .join(' → '),
+        })
+      }
+
       // 通信がないと分からない質問は、モデルに推測させずにそう答える
-      const live = !img && liveTopic(said)
+      const live = !img && liveTopic(ask)
       if (live && (await isOffline())) {
         update(replyId, { text: t(`research.offlineLive.${live}`) })
         lastIntentRef.current = null
@@ -1076,14 +1130,14 @@ export default function Assistant() {
 
       // 振り分け
       let intent = 'vision'
-      if (img && !said?.trim()) {
+      if (img && !ask?.trim()) {
         addStep(replyId, { step: 'routeImage' })
       } else if (img) {
         // 写真と文: ふつうに読むか、レシートや名刺などとして読み取るか
         const routerModel = need('router')
         update(replyId, { status: t('assistant.status.routing') })
         const r = await getRouter(routerModel)
-        const route = await routeImageText(r.ctx, said)
+        const route = await routeImageText(r.ctx, ask)
         intent = route.intent
         addStep(replyId, {
           step: 'route',
@@ -1093,11 +1147,11 @@ export default function Assistant() {
           loadMs: r.loadMs,
           ms: route.ms,
         })
-      } else if (needsAction(said) && canResearch(roles.chat.model) && roles.chat.downloaded) {
+      } else if (needsAction(ask) && canResearch(roles.chat.model) && roles.chat.downloaded) {
         // 予定、リマインダー、タイマーの言い方なら、振り分けずにスマホ操作へ
         intent = 'action'
       } else if (
-        (findUrl(said) || needsResearch(said)) &&
+        (findUrl(ask) || needsResearch(ask)) &&
         canResearch(roles.chat.model) &&
         roles.chat.downloaded
       ) {
@@ -1108,7 +1162,7 @@ export default function Assistant() {
         const routerModel = need('router')
         update(replyId, { status: t('assistant.status.routing') })
         const r = await getRouter(routerModel)
-        const route = await routeText(r.ctx, said, {
+        const route = await routeText(r.ctx, ask, {
           research: canResearch(roles.chat.model) && roles.chat.downloaded,
           action: canResearch(roles.chat.model) && roles.chat.downloaded,
           draw: canDraw,
@@ -1128,33 +1182,37 @@ export default function Assistant() {
         ...messagesRef.current.filter(
           (m) => !m.pending && !m.hidden && m.text && !m.spoken,
         ),
-        { role: 'user', text: said },
+        { role: 'user', text: ask },
       ]
         .filter((m) => m.role === 'user' || m.role === 'assistant')
         .slice(-8)
-      if (intent === 'vision') await doVision(replyId, said, img)
+      if (intent === 'vision') await doVision(replyId, ask, img)
       else if (img && IMAGE_INTENTS[intent])
         await doExtract(replyId, img, intent)
-      else if (intent === 'draw') await doDraw(replyId, said)
-      else if (intent === 'action') await doAction(replyId, said)
+      else if (intent === 'draw') await doDraw(replyId, ask)
+      else if (intent === 'action') await doAction(replyId, ask)
       else if (intent === 'research')
-        await doResearch(replyId, said, (await hereFor(replyId, said))?.system)
+        // 地名を挙げた天気なら、現在地は要らない（天気の道具がその場所を調べる）
+        await doResearch(replyId, ask, asksWeatherElsewhere(ask) ? undefined : (await hereFor(replyId, ask))?.system)
       else if (intent === 'speak') {
-        await doSpeak(replyId, textToSpeak(said, lastReplyText()))
+        await doSpeak(replyId, textToSpeak(ask, lastReplyText()))
       } else if (intent === 'translate') {
-        const task = translationTask(said, lastReplyText({ spoken: true }))
+        const task = translationTask(ask, lastReplyText({ spoken: true }))
         // 訳す役のモデルを落としてあればそれで、無ければ「話す」のモデルに頼みの文ごと渡して訳させる
         if (roles.translate.model && roles.translate.downloaded)
           await doTranslate(replyId, task)
         else
           await doChat(
             replyId,
-            [{ role: 'user', text: said }],
+            [{ role: 'user', text: ask }],
             `You are a translator. Translate the text the user gives into ${task.target.name}. If the user names a target language, use that one. Output only the translation.`,
             { styled: false },
           )
       } else
-        await doChat(replyId, history, (await hereFor(replyId, said))?.system)
+        await doChat(replyId, history, (await hereFor(replyId, ask))?.system)
+      if (chain && ['chat', 'vision', 'research'].includes(intent) && !stoppedRef.current) {
+        await runChain(replyId, chain)
+      }
       lastIntentRef.current = intent
       lastExchangeRef.current = { said, replyId }
     } catch (e) {
