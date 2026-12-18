@@ -55,7 +55,8 @@ export function resample(samples, from, to) {
 let current = null
 
 // 波形を一時ファイルに書いて鳴らす。前の音は止める
-export async function playSamples(samples, sampleRate) {
+// onEnd: 鳴り終わったか止められたときに一度だけ呼ぶ
+export async function playSamples(samples, sampleRate, { onEnd } = {}) {
   stopPlayback()
   await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false })
   const uri = `${FileSystem.cacheDirectory}hibana-tts-${Date.now()}.wav`
@@ -67,15 +68,30 @@ export async function playSamples(samples, sampleRate) {
     },
   )
   const player = createAudioPlayer({ uri })
-  current = { player, uri }
+  let ended = false
+  const end = () => {
+    if (ended) return
+    ended = true
+    onEnd?.()
+  }
+  current = { player, uri, end }
+  if (onEnd)
+    player.addListener('playbackStatusUpdate', (st) => {
+      // 呼ばれている最中に自分を外さないよう、ひと呼吸おいて片づける
+      if (st.didJustFinish)
+        setTimeout(() => {
+          if (current?.player === player) stopPlayback()
+        }, 0)
+    })
   player.play()
   return player
 }
 
 export function stopPlayback() {
   if (!current) return
-  const { player, uri } = current
+  const { player, uri, end } = current
   current = null
+  end?.()
   try {
     player.pause()
     player.remove()

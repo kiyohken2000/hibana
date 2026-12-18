@@ -180,7 +180,7 @@ function Trace({ trace, t }) {
   )
 }
 
-function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
+function Bubble({ msg, t, onSpeak, onReplay, onStopPlay, playing, busy, report }) {
   const mine = msg.role === 'user'
   if (msg.hidden) {
     return (
@@ -290,7 +290,19 @@ function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
         <View style={styles.replyActions}>
           {!!msg.text && <CopyButton testID="assistant-copy" text={msg.text} />}
           {!!report && <ReportButton testID="assistant-report" {...report} />}
-          {!!msg.spoken && !!onReplay && (
+          {playing ? (
+            <Pressable
+              testID="assistant-stop-voice"
+              onPress={onStopPlay}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('speak.stopVoice')}
+            >
+              <Ionicons name="stop-circle-outline" size={20} color={colors.purple} />
+            </Pressable>
+          ) : msg.making ? (
+            <ActivityIndicator size="small" color={colors.purple} testID="assistant-making-voice" />
+          ) : !!onReplay ? (
             <Pressable
               testID="assistant-replay"
               onPress={onReplay}
@@ -300,11 +312,10 @@ function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
             >
               <Ionicons name="play-outline" size={18} color={colors.purple} />
             </Pressable>
-          )}
-          {!!msg.text && !msg.spoken && (
+          ) : !!msg.text && !msg.spoken ? (
             <Pressable
               testID="assistant-speak"
-              onPress={() => onSpeak(msg.text)}
+              onPress={() => onSpeak(msg.id, msg.text)}
               disabled={busy}
               hitSlop={8}
             >
@@ -314,7 +325,7 @@ function Bubble({ msg, t, onSpeak, onReplay, busy, report }) {
                 color={busy ? colors.grayThird : colors.purple}
               />
             </Pressable>
-          )}
+          ) : null}
         </View>
       )}
     </View>
@@ -469,6 +480,16 @@ export default function Assistant() {
   }, [busy, suggestions.length])
   // 読み上げた声（メッセージの id ごと）。もう一度聞くために取っておく
   const spokenAudioRef = useRef({})
+  // いま鳴っている声のメッセージ。その吹き出しには止めるボタンを出す
+  const [playingId, setPlayingId] = useState(null)
+  const playVoice = (id) => {
+    const a = spokenAudioRef.current[id]
+    if (!a) return Promise.resolve()
+    setPlayingId(id)
+    return playSamples(a.audio, a.sampleRate, {
+      onEnd: () => setPlayingId((p) => (p === id ? null : p)),
+    }).catch(() => setPlayingId(null))
+  }
   const messagesRef = useRef([])
   messagesRef.current = messages
 
@@ -824,13 +845,15 @@ export default function Assistant() {
     })
   }
 
-  const doSpeak = async (id, text) => {
+  // inPlace: 今ある返事に声を足す（文は書き換えず、吹き出しも増やさない）
+  const doSpeak = async (id, text, { inPlace = false } = {}) => {
     const model = need('speak')
-    update(id, {
-      status: t('assistant.status.loading', { name: model.displayName }),
-    })
+    if (!inPlace)
+      update(id, {
+        status: t('assistant.status.loading', { name: model.displayName }),
+      })
     const w = await getWorker('tts', model)
-    update(id, { status: t('assistant.status.speaking') })
+    if (!inPlace) update(id, { status: t('assistant.status.speaking') })
     const langs = ttsLangsOf(model)
     const lang =
       hasKana(text) && langs.includes('ja')
@@ -844,7 +867,7 @@ export default function Assistant() {
       lang,
     })
     spokenAudioRef.current[id] = { audio: r.audio, sampleRate: r.sampleRate }
-    update(id, { text, spoken: true, model })
+    if (!inPlace) update(id, { text, spoken: true, model })
     addStep(id, {
       step: 'speak',
       name: model.displayName,
@@ -852,7 +875,8 @@ export default function Assistant() {
       ms: r.ms,
       seconds: r.seconds.toFixed(1),
     })
-    await playSamples(r.audio, r.sampleRate)
+    if (stoppedRef.current) return
+    await playVoice(id)
   }
 
   // 天気や近くのことを聞かれたときだけ、現在地（と天気）を調べる。取れなくても会話は続ける
@@ -1077,21 +1101,18 @@ export default function Assistant() {
     handle({ text: ex.text, img: { uri: asset.localUri ?? asset.uri } })
   }
 
-  // 返事の 🔊: 振り分けずに、その文を読み上げる
-  const speakReply = async (text) => {
+  // 返事の 🔊: 振り分けずに、その返事の中で声を作って読み上げる（吹き出しは増やさない）
+  const speakReply = async (id, text) => {
     if (busy) return
     setBusy(true)
-    const id = `a${Date.now()}`
-    setMessages((prev) => [
-      ...prev,
-      { id, role: 'assistant', pending: true, trace: [] },
-    ])
+    stoppedRef.current = false
+    update(id, { making: true })
     try {
-      await doSpeak(id, text)
+      await doSpeak(id, text, { inPlace: true })
     } catch (e) {
-      update(id, { error: e?.message ?? String(e) })
+      if (!stoppedRef.current) update(id, { error: e?.message ?? String(e) })
     } finally {
-      update(id, { pending: false, status: null })
+      update(id, { making: false })
       setBusy(false)
     }
   }
@@ -1185,12 +1206,11 @@ export default function Assistant() {
                 onSpeak={speakReply}
                 onReplay={
                   spokenAudioRef.current[item.id]
-                    ? () => {
-                        const a = spokenAudioRef.current[item.id]
-                        playSamples(a.audio, a.sampleRate).catch(() => {})
-                      }
+                    ? () => playVoice(item.id)
                     : null
                 }
+                playing={playingId === item.id}
+                onStopPlay={stopPlayback}
                 busy={busy}
                 report={
                   item.role === 'assistant' && !item.pending

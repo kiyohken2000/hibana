@@ -492,6 +492,7 @@ const en = {
     captionPlaceholder: 'e.g. 少しかすれた声のおじいさんが、昔話をするように話す。',
     captionNote: 'irodori builds the voice from a description. Write it in Japanese for the best result. The voice may not always match.',
     replay: 'Play again',
+    stopVoice: 'Stop reading aloud',
     saveVideo: 'Save as video',
     savingVideo: 'Making the video…',
     videoSaved: 'Saved the video to Photos',

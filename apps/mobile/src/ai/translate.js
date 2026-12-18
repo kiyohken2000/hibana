@@ -39,7 +39,7 @@ export function translationRequest(model, text, target) {
 const hasKana = (s) => /[\u3040-\u30ff]/.test(s)
 const LANG_JA = TARGETS.flatMap((x) => x.ja).join('|')
 const ASK_JA_END = new RegExp(
-  `(を|は)?\\s*(?:(?:${LANG_JA})\\s*(?:に|へ|で)\\s*(?:訳して|翻訳して|直して|して|変えて|言うと|言って)|(?:訳して|翻訳して))(?:ください|下さい|くれる|もらえる|くれ)?[？?。.!！]*\\s*$`,
+  `(を|は)?\\s*(?:(?:${LANG_JA})\\s*(?:に|へ|で)\\s*(?:(?:訳し|翻訳し|直し|し|変え|言っ|話し|書い|書き直し|教え)て|言うと|(?:なんて|何て)言う(?:の)?|だと|は)|(?:${LANG_JA})\\s*(?:だと|では)|(?:訳して|翻訳して))(?:みて|みる|ください|下さい|くれる|もらえる|くれない|もらえない|くれ|ちょうだい|ほしい|欲しい)*(?:か|かな|の)?[？?。.!！]*\\s*$`,
 )
 const ASK_JA_START = new RegExp(
   `^(?:${LANG_JA})\\s*(?:に|へ|で)\\s*(?:訳して|翻訳して|して)(?:ください|下さい)?[、,。\\s]*`,
@@ -63,8 +63,9 @@ export function translationTask(message, lastReply) {
     ask = msg
   }
   text = text.trim()
+  const bare = text.replace(/[、,。]+$/, '').trim()
   const pointsBack =
-    /^(これ|それ|今の|いまの|さっきの|その|この)?(答え|返事|回答|文|説明)?$|^(it|that|this|the)?\s*(answer|reply|response)?$/i.test(text)
+    /^(これ|それ|今の|いまの|さっきの|その|この)?(答え|返事|回答|文|説明)?$|^(it|that|this|the)?\s*(answer|reply|response)?$/i.test(bare)
   if ((text.length < 1 || pointsBack) && lastReply) text = lastReply
   if (!text) text = msg
   const lower = ask.toLowerCase()
