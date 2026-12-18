@@ -8,7 +8,7 @@
 // base が今の version と違えば Y は無視する（X を上げたときに Y を戻し忘れても、古い Y が付かない）。
 import Constants from 'expo-constants'
 
-export const OTA_REVISION = { base: '1.0.3', y: 0 }
+export const OTA_REVISION = { base: '1.0.4', y: 0 }
 
 export function displayVersion(version, revision = OTA_REVISION) {
   if (!version) return '?'
