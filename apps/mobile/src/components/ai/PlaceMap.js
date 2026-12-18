@@ -52,7 +52,8 @@ function Pins({ places, t, callout }) {
             )}
           </View>
           {callout && (
-            <Callout onPress={() => p.url && Linking.openURL(p.url)}>
+            // tooltip: 吹き出しを自分で描く（iOS の既定の吹き出しはダークでも白く、幅も縮んで文字が縦に並んだ）
+            <Callout tooltip onPress={() => p.url && Linking.openURL(p.url)}>
               <View style={styles.callout}>
                 <Text style={styles.calloutTitle} numberOfLines={2}>{p.title}</Text>
                 {p.meters != null && <Text style={styles.calloutSub}>{t('placeMap.meters', { m: p.meters })}</Text>}
@@ -122,7 +123,7 @@ export default function PlaceMap({ places, t }) {
             hitSlop={12}
             style={[styles.round, { top: insets.top + 12, left: 16 }]}
           >
-            <Ionicons name="close" size={24} color="#000000" />
+            <Ionicons name="close" size={24} color={colors.black} />
           </Pressable>
           <Pressable
             testID="place-map-full-open"
@@ -130,7 +131,7 @@ export default function PlaceMap({ places, t }) {
             onPress={openInMaps}
             style={({ pressed }) => [styles.fullOpen, { bottom: insets.bottom + 24 }, pressed && styles.pressed]}
           >
-            <Ionicons name="map-outline" size={16} color="#007aff" />
+            <Ionicons name="map-outline" size={16} color={colors.iosBlue} />
             <Text style={styles.fullOpenText}>{t('placeMap.openInMaps')}</Text>
           </Pressable>
         </View>
@@ -153,7 +154,7 @@ const styles = themed((colors) => StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.45)',
   },
-  full: { flex: 1, backgroundColor: '#000000' },
+  full: { flex: 1, backgroundColor: colors.background },
   round: {
     position: 'absolute',
     width: 40,
@@ -161,7 +162,7 @@ const styles = themed((colors) => StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.92)',
+    backgroundColor: colors.surface,
     shadowColor: '#000000',
     shadowOpacity: 0.2,
     shadowRadius: 4,
@@ -177,19 +178,19 @@ const styles = themed((colors) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.95)',
+    backgroundColor: colors.surface,
     shadowColor: '#000000',
     shadowOpacity: 0.2,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 1 },
     elevation: 3,
   },
-  fullOpenText: { fontSize: 15, color: '#007aff', fontWeight: '600' },
+  fullOpenText: { fontSize: 15, color: colors.iosBlue, fontWeight: '600' },
   hereDot: {
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: '#007aff',
+    backgroundColor: colors.iosBlue,
     borderWidth: 3,
     borderColor: '#ffffff',
   },
@@ -206,10 +207,22 @@ const styles = themed((colors) => StyleSheet.create({
   },
   pinWeather: { backgroundColor: '#ff9500' },
   pinText: { color: '#ffffff', fontSize: 12, fontWeight: '700' },
-  callout: { maxWidth: 200, padding: 2, gap: 2 },
-  calloutTitle: { fontSize: 14, fontWeight: '600', color: '#000000' },
-  calloutSub: { fontSize: 12, color: '#6c6c72' },
-  calloutLink: { fontSize: 12, color: '#007aff' },
+  callout: {
+    width: 220,
+    padding: 10,
+    gap: 2,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    shadowColor: '#000000',
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
+  },
+  // ピンの吹き出しは iOS がダークモードで暗くするので、文字も組の色に合わせる
+  calloutTitle: { fontSize: 14, fontWeight: '600', color: colors.black },
+  calloutSub: { fontSize: 12, color: colors.grayPrimary },
+  calloutLink: { fontSize: 12, color: colors.iosBlue },
   open: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingVertical: 2 },
   openText: { fontSize: 13, color: colors.accentText },
   pressed: { opacity: 0.6 },
