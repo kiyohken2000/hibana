@@ -5,6 +5,7 @@ import { navigationProps } from './navigationProps'
 
 import Try from '../../../scenes/try/Try'
 import Measure from '../../../scenes/measure/Measure'
+import ToolBench from '../../../scenes/measure/ToolBench'
 import Compare from '../../../scenes/compare/Compare'
 import Models from '../../../scenes/models/Models'
 import Settings from '../../../scenes/settings/Settings'
@@ -69,6 +70,7 @@ export const MeasureStacks = createTabStack(
   'Measure',
   Measure,
   'screens.measure.title',
+  [{ name: 'ToolBench', component: ToolBench, titleKey: 'toolBench.title' }],
 )
 export const CompareStacks = createTabStack(
   'Compare',

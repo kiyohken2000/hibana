@@ -1,0 +1,33 @@
+# 測るタブのツール呼び出しテストを、選んだモデルで 1 回流す（Qwen3.5 2B を先にダウンロードしておく）。
+#   maestro --device <UDID> test apps/mobile/.maestro/toolbench.yaml
+appId: net.votepurchase.hibana
+---
+- runFlow:
+    when:
+      visible:
+        id: preset-skip
+    commands:
+      - tapOn:
+          id: preset-skip
+- tapOn: ".*2 of 5"
+- tapOn:
+    id: open-toolbench
+- tapOn:
+    id: model-picker
+- tapOn: "Qwen3.5 2B.*"
+- tapOn:
+    id: toolbench-start
+- extendedWaitUntil:
+    visible:
+      id: toolbench-summary
+    timeout: 900000
+- takeScreenshot: toolbench-1-summary
+- scrollUntilVisible:
+    element:
+      id: toolbench-case-write-haiku
+    centerElement: true
+- takeScreenshot: toolbench-2-cases
+- scrollUntilVisible:
+    element:
+      id: toolbench-table
+- takeScreenshot: toolbench-3-table

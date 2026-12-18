@@ -12,7 +12,7 @@ import {
   Text,
   View,
 } from 'react-native'
-import { useFocusEffect } from '@react-navigation/native'
+import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { useKeepAwake } from 'expo-keep-awake'
@@ -51,6 +51,7 @@ function KeepAwake() {
 
 export default function Measure() {
   const { t } = useTranslation()
+  const navigation = useNavigation()
   const { models, model, select, status, downloaded } = useGenreModel(
     ['text', 'vlm', 'translate', 'decide', 'classify'],
     SMOKE_TEST_MODEL_ID,
@@ -124,6 +125,23 @@ export default function Measure() {
             <Ionicons name="phone-portrait-outline" size={13} /> {DEVICE_LINE}
           </Text>
         )}
+        {/* ツール呼び出しテスト（scenes/measure/ToolBench.js）への入口 */}
+        <Pressable
+          testID="open-toolbench"
+          accessibilityRole="button"
+          disabled={running}
+          onPress={() => navigation.navigate('ToolBench')}
+          style={({ pressed }) => [styles.linkRow, pressed && styles.pressed]}
+        >
+          <View style={styles.linkTile}>
+            <Ionicons name="construct" size={19} color={colors.white} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.linkTitle}>{t('toolBench.title')}</Text>
+            <Text style={styles.linkDesc}>{t('toolBench.entry')}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={17} color={colors.grayFourth} />
+        </Pressable>
         <View
           style={styles.pickerWrap}
           pointerEvents={running ? 'none' : 'auto'}
@@ -294,6 +312,25 @@ const styles = themed((colors) => StyleSheet.create({
     paddingHorizontal: 4,
   },
   pickerWrap: { marginHorizontal: -16, marginVertical: -8 },
+  linkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 22,
+    backgroundColor: colors.graySixth,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  linkTile: {
+    width: 34,
+    height: 34,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#5856d6',
+  },
+  linkTitle: { fontSize: 17, fontWeight: '600', color: colors.black },
+  linkDesc: { fontSize: 13, color: colors.grayPrimary, marginTop: 2, lineHeight: 18 },
   conditions: {
     borderRadius: 22,
     backgroundColor: colors.graySixth,
