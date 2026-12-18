@@ -501,6 +501,14 @@ const ja = {
     timerDoneTitle: '⏱ タイマー',
     timerDoneBody: '{{time}} のタイマーが終わりました。',
   },
+  placeMap: {
+    here: '現在地',
+    meters: '{{m}} m',
+    openArticle: '押すと記事を開きます',
+    openInMaps: '地図アプリで開く',
+    expand: '地図を大きく開く',
+    close: '閉じる',
+  },
   speak: {
     lead: '押すとすぐに読み上げます。声はこの端末の中で作っています。作った声は合成音声です。',
     voice: '声',

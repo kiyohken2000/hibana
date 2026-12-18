@@ -130,6 +130,15 @@ module.exports = ({ config }) => ({
       },
     ],
     ['expo-localization', { supportedLocales: ['en', 'ja'] }],
+    // 答えの下の地図（src/components/ai/PlaceMap.js）。iOS は Apple の地図でキーは要らない。
+    // Android は Google の地図で、キーは .env.local と EAS の環境変数（GOOGLE_MAPS_ANDROID_API_KEY）から読む。
+    // キーはパッケージ名と署名の SHA-1、Maps SDK for Android だけに制限してある
+    [
+      'react-native-maps',
+      process.env.GOOGLE_MAPS_ANDROID_API_KEY
+        ? { androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY }
+        : {},
+    ],
     [
       'expo-calendar',
       {

@@ -370,6 +370,9 @@ export async function nearbyPlaces(
   return (json?.query?.geosearch ?? []).map((p) => ({
     title: p.title,
     meters: Math.round(p.dist),
+    // 地図に出すときに使う（モデルには渡さない）
+    lat: p.lat,
+    lon: p.lon,
     url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(p.title)}`,
   }))
 }

@@ -207,8 +207,21 @@ async function weather({ place }, { lang }) {
   return {
     text: weatherText(w, where.area),
     sources: [{ title: `MET Norway (${where.area ?? place ?? ''})`, url: 'https://www.met.no/en' }],
+    // 地図に出す地点（どこの天気を調べたか）。モデルには渡さない
+    places: {
+      center: { lat: where.latitude, lon: where.longitude },
+      here: !place,
+      pins: [{ lat: where.latitude, lon: where.longitude, title: where.area ?? String(place ?? ''), weather: true }],
+    },
   }
 }
+
+// 近くの名所を地図に出す形に（番号は答えの中の順番と同じ）
+export const nearbyPins = (here, list) => ({
+  center: { lat: here.latitude, lon: here.longitude },
+  here: true,
+  pins: list.filter((p) => p.lat != null && p.lon != null).map((p, i) => ({ ...p, n: i + 1 })),
+})
 
 async function nearby(_, { lang }) {
   const here = await hereOrNull(lang)
@@ -221,6 +234,7 @@ async function nearby(_, { lang }) {
       ...list.map((p, i) => `${i + 1}. ${p.title} (${p.meters} m)`),
     ].join('\n'),
     sources: [],
+    places: nearbyPins(here, list),
   }
 }
 

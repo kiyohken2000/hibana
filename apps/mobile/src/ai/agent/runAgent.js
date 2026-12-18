@@ -36,6 +36,14 @@ import {
 import { researchAnswerLine, researchSteps } from '../answerSettings'
 
 export const MAX_STEPS = 6
+
+// 地図の地点をまとめる。同じ名前の地点は 1 つにする
+export function mergePlaces(a, b) {
+  if (!a) return b
+  const pins = [...a.pins]
+  for (const p of b.pins) if (!pins.some((x) => x.title === p.title)) pins.push(p)
+  return { center: a.center, here: a.here || b.here, pins }
+}
 // 切れた答えの続きに使う長さ
 const CONTINUE_TOKENS = 256
 
@@ -172,6 +180,7 @@ async function runLoop({
   const { skill, tools, messages } = agentStart({ question, context, lang, answerLine, offline })
   const steps = []
   const sources = []
+  let places = null
   const stats = {
     rounds: 0,
     calls: 0,
@@ -291,6 +300,7 @@ async function runLoop({
     // 答えに書いてある式を計算し直して、合わなかったもの
     wrongSums: answer ? wrongSums(answer) : [],
     sources,
+    places,
     steps,
     stats: { ...stats, ms: Date.now() - startedAt },
     ...extra,
@@ -446,6 +456,8 @@ async function runLoop({
         const perChar = meter.tokens('あ'.repeat(100)) / 100
         result = result.shorter(Math.max(150, Math.floor(EXCERPT_CHARS - over / perChar) - 20))
       }
+      // 地図に出す地点（天気を調べた場所、近くの名所）。いくつか調べたらまとめる
+      if (result.places) places = mergePlaces(places, result.places)
       for (const s of result.sources ?? []) {
         if (!sources.some((x) => x.url === s.url)) {
           sources.push(s)

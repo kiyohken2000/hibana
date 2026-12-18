@@ -501,6 +501,14 @@ const en = {
     timerDoneTitle: '⏱ Timer',
     timerDoneBody: 'Your {{time}} timer is done.',
   },
+  placeMap: {
+    here: 'You are here',
+    meters: '{{m}} m away',
+    openArticle: 'Tap to open the article',
+    openInMaps: 'Open in Maps',
+    expand: 'Open the map full screen',
+    close: 'Close',
+  },
   speak: {
     lead: 'Tap to hear it read aloud. The voice is made on this phone and is synthetic.',
     voice: 'Voice',

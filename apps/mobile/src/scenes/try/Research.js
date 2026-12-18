@@ -39,6 +39,7 @@ import { MARKDOWN_STYLE } from './Chat'
 import { useOffline } from '../../utils/network'
 import { agentModelIds } from '../../ai/agent/models'
 import { placeNeeds, useLocationPermission } from '../../ai/place'
+import PlaceMap from '../../components/ai/PlaceMap'
 
 const DEFAULT_MODEL_ID = 'qwen3.5-2b-q4km'
 
@@ -429,6 +430,7 @@ export default function Research() {
                     <Text style={styles.source}><Ionicons name="link" size={15} /> {s.title}</Text>
                   </Pressable>
                 ))}
+                {!!result.places && <PlaceMap places={result.places} t={t} />}
                 {!!result.answer && (
                   <View style={styles.actions}>
                     <CopyButton testID="research-copy" text={result.answer} />

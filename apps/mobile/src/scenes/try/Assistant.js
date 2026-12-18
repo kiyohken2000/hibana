@@ -92,8 +92,9 @@ import {
 } from '../../ai/answerSettings'
 import ThinkingBlock from '../../components/ai/ThinkingBlock'
 import { followUpMessages, parseFollowUps } from '../../ai/assistant/followUps'
-import { runAgent, stripToolCalls } from '../../ai/agent/runAgent'
-import { findUrl } from '../../ai/agent/tools'
+import { mergePlaces, runAgent, stripToolCalls } from '../../ai/agent/runAgent'
+import { findUrl, nearbyPins } from '../../ai/agent/tools'
+import PlaceMap from '../../components/ai/PlaceMap'
 import { asksWeatherElsewhere, needsResearch } from '../../ai/agent/skills'
 import { useWebSearchSettings } from '../../ai/agent/webSearch'
 import { liveTopic } from '../../ai/agent/offline'
@@ -298,6 +299,7 @@ function Bubble({ msg, t, onSpeak, onReplay, onStopPlay, playing, busy, report, 
           ))}
         </View>
       )}
+      {!!msg.places && !msg.pending && <PlaceMap places={msg.places} t={t} />}
       {!!msg.prompt && (
         <Text style={styles.prompt}>
           {t('assistant.prompt', { prompt: msg.prompt })}
@@ -853,6 +855,8 @@ export default function Assistant() {
       text: answer,
       offline: !!res.offline,
       unsupported: res.unsupported,
+      // 地図（天気を調べた地点、近くの名所）。先に現在地の名所を入れていれば、まとめる
+      places: res.places ? mergePlaces(m.places, res.places) : m.places,
       wrongSums: res.wrongSums,
       sources: [
         ...(m.sources ?? []),
@@ -1056,6 +1060,7 @@ export default function Assistant() {
         sources: c.nearby
           .slice(0, 5)
           .map((p) => ({ title: p.title, url: p.url })),
+        places: nearbyPins(c.here, c.nearby),
       })
     return c
   }
