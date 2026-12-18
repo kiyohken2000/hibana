@@ -1,6 +1,6 @@
 # apps/landing
 
-Hibana のランディングページ（仮）。Vite（React）で作り、Cloudflare Pages（プロジェクト `hibana`）に置く。
+Hibana のサイト（https://hibana.pages.dev ）。トップ、モデル一覧、ダウンロードの案内、ランキングと結果のページ、プライバシーポリシー、利用規約と、アプリが使う API がある。Vite（React）で作り、Cloudflare Pages（プロジェクト `hibana`）に置く。
 
 - `functions/`: Pages Functions。`/api/health` は D1 につながるかを返す。
 - `public/models.json`: アプリがダウンロードできるモデルの一覧。`apps/mobile` で `node scripts/build-model-catalog.mjs` を実行すると作り直される。手で直さない。

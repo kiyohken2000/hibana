@@ -3,7 +3,7 @@
 App Store Connect と Google Play Console に貼り付けるためのテキスト集。コードブロックの中身をそのままコピーして使う。
 アプリは日本語と英語に対応しているので、両方の言語で載せる（日本語を主、英語をローカライズとして追加）。
 
-最終更新: 2026-12-11
+最終更新: 2026-12-19（1.0.4 に合わせた）
 
 ---
 
@@ -14,7 +14,7 @@ App Store Connect と Google Play Console に貼り付けるためのテキス�
 | アプリ名 | Hibana |
 | バンドル ID（iOS） | `net.votepurchase.hibana` |
 | パッケージ名（Android） | `net.votepurchase.hibana` |
-| バージョン | 1.0.0 |
+| バージョン | 1.0.4（ストアで公開中なのは 1.0.3。2026-12-19 時点、App Store で確認） |
 | プライバシーポリシー URL | https://hibana.pages.dev/privacy |
 | 利用規約 URL | https://hibana.pages.dev/terms |
 | マーケティング URL | https://hibana.pages.dev/ |
@@ -93,8 +93,8 @@ Hibana は、オープンな AI モデルを自分のスマホの中で動かし
 ■ ワンタップで試せる
 用意した例を押すだけで、それぞれの得意分野をすぐ試せます。自分の文や写真でも試せます。
 ・話す: 言語モデルと会話する
-・なんでも: 会話、写真の質問、絵を描く、読み上げ、声での入力を 1 つのチャットで
-・訳す: 文章や海外ニュースの見出しを訳す
+・なんでも: 会話、写真の質問、絵を描く、読み上げ、声での入力を 1 つのチャットで。予定やリマインダーの追加、タイマーも、確かめてから実行します
+・訳す: 文章、写真の中の文字、海外ニュースの見出しを訳す
 ・これ何？: 写真について質問する
 ・読み取り: レシートや名刺の写真から表や項目を取り出す
 ・振り分ける: たくさんの文や写真に、同じ問いでまとめて答える
@@ -102,10 +102,10 @@ Hibana は、オープンな AI モデルを自分のスマホの中で動かし
 ・絵を描く: 文から絵を描く
 
 ■ 調べものをするエージェント
-モデルが Wikipedia や Wikidata、辞書、為替、本と論文の検索を使い、渡した URL のページも読み、計算して、答えが出るまで何周も考えます。どの道具をどう使ったかもすべて見えます。設定で自分の API キーを入れれば、ウェブ検索も使えます。
+モデルが Wikipedia や Wikidata、辞書、為替、本と論文の検索を使い、渡した URL のページも読み、計算して、答えが出るまで何周も考えます。どの道具をどう使ったかもすべて見え、天気や近くの場所は地図にも出ます。設定で自分の API キーを入れれば、ウェブ検索も使えます。
 
 ■ 速さを測って、比べる
-読む速さ、書く速さ、最初の出力までの時間、5 分続けたときの落ち込み、メモリの使い方を同じ条件で測れます。結果は内容を確かめてから登録でき、ほかの端末やモデルとランキングで比べられます。登録はいつでも取り下げられます。
+読む速さ、書く速さ、最初の出力までの時間、5 分続けたときの落ち込み、メモリの使い方を同じ条件で測れます。モデルが道具を正しく呼べるかを採点するテストもあります。速さの結果は内容を確かめてから登録でき、ほかの端末やモデルとランキングで比べられます。登録はいつでも取り下げられます。
 
 ■ モデルを選んで入れる
 Gemma、Qwen、LFM などのオープンなモデルから、端末のメモリに合うものを選んでダウンロードします。最初はおすすめのセットから始められます。いらなくなったモデルは消して空きを戻せます。
@@ -134,19 +134,19 @@ Hibana lets you run open AI models on your own phone and see what they can reall
 - Try it in one tap
 Tap a ready-made example to try each skill right away, or use your own text and photos.
 ・Chat: talk with a language model
-・Anything: chat, ask about photos, draw, listen and speak in one conversation
-・Translate: text and foreign news headlines
+・Everything: chat, ask about photos, draw, listen and speak in one conversation. It can also add events and reminders or start a timer, after you confirm
+・Translate: text, words in photos and foreign news headlines
 ・What is this?: ask questions about a photo
 ・Extract: pull tables and fields out of receipts and business cards
 ・Decide: answer the same question for many texts or photos at once
-・Speak and Transcribe: text to voice, voice to text
+・Read aloud and Transcribe: text to voice, voice to text
 ・Draw: create images from text
 
 - A research agent
-The model looks things up on Wikipedia, Wikidata, a dictionary, exchange rates, and book and paper search, reads pages you give it, calculates, and keeps going until it has an answer. You can see every tool it used. Add your own API key in Settings to let it search the web too.
+The model looks things up on Wikipedia, Wikidata, a dictionary, exchange rates, and book and paper search, reads pages you give it, calculates, and keeps going until it has an answer. You can see every tool it used, and weather and nearby places also appear on a map. Add your own API key in Settings to let it search the web too.
 
 - Measure and compare
-Measure reading and writing speed, time to first output, the drop after five minutes and memory use, all under the same conditions. Review a result before you submit it, then compare phones and models in the rankings. You can withdraw a submission at any time.
+Measure reading and writing speed, time to first output, the drop after five minutes and memory use, all under the same conditions. A separate test scores how well a model calls tools. Review a speed result before you submit it, then compare phones and models in the rankings. You can withdraw a submission at any time.
 
 - Pick your models
 Choose from open models such as Gemma, Qwen and LFM to fit your phone's memory. Start with a recommended set, and delete models you no longer need.
@@ -167,16 +167,26 @@ Privacy Policy: https://hibana.pages.dev/privacy
 Contact: retwpay@gmail.com
 ```
 
-### 1.6 このバージョンの新機能（1.0.0）
+### 1.6 このバージョンの新機能（1.0.4）
 
 ```
-Hibana の最初のリリースです。オープンな AI モデルを端末の中で動かして、会話、翻訳、写真の読み取り、読み上げ、文字起こし、絵を描く、調べものを試し、速さを測って比べられます。
+・「なんでも」で、カレンダーの予定、リマインダー、タイマーを頼めるようになりました。追加や開始の前に、内容を確かめられます
+・「富士山の高さを英語で教えて、読み上げて」のように、続けて頼めるようになりました
+・天気や近くの場所の答えに、地図が出るようになりました
+・モデルが道具を正しく呼べるかを採点する「ツール呼び出しテスト」を「測る」に加えました
+・読み上げを途中で止められるようになりました
+・翻訳に使うモデルを「なんでも」でも選べるようになりました
 ```
 
 英語:
 
 ```
-The first release of Hibana. Run open AI models on your phone to chat, translate, read photos, speak, transcribe, draw and research, then measure the speed and compare.
+- Everything can now add calendar events and reminders and start timers. You check the details before anything is added or started
+- Ask for several steps at once, such as "Tell me the height of Mt. Fuji in Japanese and read it aloud"
+- Answers about the weather and nearby places now show a map
+- A new tool-call test in Measure scores how well a model calls tools
+- Stop speech partway through
+- Choose the translation model in Everything too
 ```
 
 ### 1.7 カテゴリ
@@ -238,8 +248,12 @@ After a model is downloaded, the app works in airplane mode.
 - At launch: RevenueCat SDK is initialized only to count users (anonymous ID). The app has no in-app purchases.
 - Optional: submitting benchmark results and reporting AI output, to our server (hibana.pages.dev)
 - Only when the user asks: Wikipedia, Wikidata, Wiktionary, Open Library, arXiv, and Frankfurter lookups and pages for Research, weather from MET Norway, and RSS news headlines in Translate
-- Location is used only after the user allows it in Settings, and only for weather and nearby-place questions
+- Location is used only after the user allows it in Settings, and only for weather, nearby-place questions and photo landmarks
+- Maps under answers about the weather or nearby places: Apple Maps on iOS
 - Optional web search: only if the user enters their own API key for Tavily or Exa in Settings, Research sends its search terms to that service. Without a key, everything else works the same. The key is stored only on the device.
+
+[Calendar, reminders and notifications]
+Used only in "Everything", when the user asks for it (for example "Add dentist tomorrow at 10", "What's on my schedule this week?" or "3 minute timer"). Adding and starting show a card first, and nothing happens until the user taps it. Asking for the schedule reads the calendar and lists it right away. Permission is requested when one of these first needs it. Calendar data is not sent off the device by the app.
 
 [AI-generated content]
 Image generation checks every prompt with an on-device safety model (ShieldGemma) before drawing and refuses unsafe requests. Every AI output (text, image, audio) has a report button; reported items are hidden immediately and reviewed by the developer.
@@ -266,6 +280,7 @@ Apple の定義では、リクエストに応えるためだけにその場で�
 | 検索履歴 | 収集しない（ユーザーが自分の API キーを設定したときだけ、検索語をその場で Tavily か Exa に送り、残さない） | — | — | — |
 | ID > ユーザー ID（RevenueCat の匿名 ID） | 収集する | しない | しない | 分析（利用者数を数える） |
 | ID > デバイス ID | 収集しない（RevenueCat に IDFA・IDFV は渡さない。取り下げ用の乱数はアプリ内で作ったもので、人や端末を特定しない） | — | — | — |
+| カレンダーとリマインダー | 収集しない（端末の中だけで読み書きする） | — | — | — |
 | それ以外 | 収集しない | — | — | — |
 
 - 第三者とのデータの共有: しない
@@ -324,7 +339,19 @@ Google Play は、端末から外へ送るデータを、その場で処理す�
 | アプリのアクティビティ > アプリの操作 | する | しない | 必須 | 分析 | RevenueCat に送る起動の記録 |
 | アプリのアクティビティ > アプリ内検索履歴 | する（一時的に処理） | しない※ | 任意 | アプリの機能 | ユーザーが設定で自分の API キーを入れたときだけ、調べものの検索語を Tavily か Exa に送る。※ユーザーが選んだサービスにユーザー自身の操作で送るので共有の例外に当たる |
 | デバイスまたはその他の ID | する | しない | 計測結果の乱数は任意、RevenueCat の ID は必須 | アプリの機能、分析 | 計測結果を取り下げるための乱数と、利用者数を数えるための RevenueCat の匿名 ID |
-| 写真と動画、音声、メッセージ、連絡先、財務情報、健康 | しない | しない | — | — | 端末の中だけで使う |
+| 写真と動画、音声、カレンダー、メッセージ、連絡先、財務情報、健康 | しない | しない | — | — | 端末の中だけで使う |
+
+**1.0.4 で見直すところ（Google の地図）**: Maps SDK for Android は、次のデータを自動で Google に送る（[Google の案内](https://developers.google.com/maps/documentation/android-sdk/play-data-disclosure)、2026-12-19 に確認）。フォームの答えは開発者が決めるので、送る前に案内と見比べる。
+
+| SDK が送るもの | 当てはまりそうな区分 |
+|---|---|
+| 端末の機種、OS、SDK のバージョンなど | アプリの情報とパフォーマンス（診断） |
+| SDK の中で起きたクラッシュの情報 | アプリの情報とパフォーマンス > クラッシュログ |
+| SDK 専用の匿名の ID | デバイスまたはその他の ID |
+| 地図の操作（カメラの API を使ったとき） | アプリのアクティビティ > アプリの操作 |
+| IP アドレス | 案内に区分の指定はない |
+
+暗号化、削除の依頼、第三者との共有については、この案内に書かれていない。下の「転送中のデータは暗号化されるか」などの答えも、地図の分を確かめてから出す。
 
 | 質問 | 回答 |
 |---|---|
@@ -405,6 +432,16 @@ cd docs/store && for l in ja en; do "/Applications/Google Chrome.app/Contents/Ma
 ---
 
 ## 4. 提出前チェックリスト
+
+### 4.1 1.0.4 の更新
+
+- [ ] プライバシーポリシー（地図、カレンダーの項を足したもの）をサイトに出してから、審査に出す
+- [ ] 「このバージョンの新機能」（1.6）と概要（1.5）を貼り替える
+- [ ] Notes for Review（1.9）を貼り替える
+- [ ] Google Play のデータ セーフティを見直す（2.6 の「1.0.4 で見直すところ」）
+- [ ] 地図、予定、リマインダー、タイマーを iPhone と Android の実機で確かめる
+
+### 4.2 最初の公開（済み）
 
 - [ ] 配信地域を「中国本土以外のすべて」にする
 - [ ] App Store Connect と Play Console にアプリを作る（バンドル ID とパッケージ名が `net.votepurchase.hibana`）

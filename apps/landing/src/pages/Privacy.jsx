@@ -1,10 +1,10 @@
 // プライバシーポリシー。アプリが外と通信するところを変えたら、ここも直す
-// （モデルの取得、計測結果の登録、通報、位置情報、調べもの、ウェブ検索、ニュース、アプリの更新）
+// （モデルの取得、計測結果の登録、通報、位置情報、調べもの、地図、ウェブ検索、ニュース、アプリの更新）
 import { lang } from '../i18n'
 import { LINKS } from '../site'
 import { SiteFooter } from './Home'
 
-const UPDATED = { ja: '2026 年 12 月 13 日', en: 'December 13, 2026' }
+const UPDATED = { ja: '2026 年 12 月 19 日', en: 'December 19, 2026' }
 
 function Ja() {
   return (
@@ -52,6 +52,10 @@ function Ja() {
       </p>
       <h3>調べもの</h3>
       <p>「調べもの」では、質問に応じて、検索する言葉や調べる名前を Wikipedia、Wikidata、Wiktionary、Open Library（本）、arXiv（論文）に、通貨と金額を Frankfurter（為替）に送ります。URL を渡した場合は、そのページを取得します。</p>
+      <h3>地図</h3>
+      <p>
+        天気や近くの場所を調べた答えの下に、その場所の地図を出すことがあります。地図は、iPhone では Apple、Android では Google のサービスから取得し、表示する範囲と IP アドレスなどが届きます。Android では、Google の地図の部品が、端末の機種と OS、この部品のための匿名の ID、地図の操作、部品の中で起きた不具合の情報を Google に送ります。
+      </p>
       <h3>ウェブ検索（設定した場合のみ）</h3>
       <p>
         設定で検索サービス（Tavily または Exa）の API キーを入力した場合に限り、「調べもの」で検索する言葉を、そのキーとともに選んだ検索サービスへ送ります。保存するときにも、キーが使えるかを確かめるため 1 回検索します。検索サービスとの契約や利用料金は、利用者と各サービスとのあいだのものです。キーは設定からいつでも消せます。
@@ -65,9 +69,14 @@ function Ja() {
       <h3>アプリの更新</h3>
       <p>起動時に、本アプリの更新があるかを Expo のアップデートサーバに問い合わせます。</p>
 
+      <h3>カレンダー、リマインダー、タイマー（外部には送りません）</h3>
+      <p>
+        「なんでも」で頼んだときに限り、許可を得て、端末のカレンダーの予定を読んだり、予定やリマインダーを追加したりします。追加する前に、毎回内容を確かめてもらいます。タイマーは端末の通知で知らせます。本アプリがこれらの内容を外部に送ることはありません。カレンダーを iCloud や Google などと同期している場合は、その設定に従って同期されます。
+      </p>
+
       <h2>4. サーバと第三者への提供</h2>
       <p>
-        計測結果と通報は、Cloudflare のサービス上にある本アプリのサーバに保存します。法令に基づく場合を除き、これらを第三者に提供・販売することはありません。上記の通信先（Hugging Face、MET Norway、Wikipedia、Wikidata、Wiktionary、Open Library、arXiv、Frankfurter、Tavily、Exa、各報道機関、RevenueCat、Expo）での情報の扱いは、それぞれのプライバシーポリシーに従います。
+        計測結果と通報は、Cloudflare のサービス上にある本アプリのサーバに保存します。法令に基づく場合を除き、これらを第三者に提供・販売することはありません。上記の通信先（Hugging Face、MET Norway、Wikipedia、Wikidata、Wiktionary、Open Library、arXiv、Frankfurter、Tavily、Exa、Apple、Google、各報道機関、RevenueCat、Expo）での情報の扱いは、それぞれのプライバシーポリシーに従います。
       </p>
 
       <h2>5. 子供のプライバシー</h2>
@@ -130,6 +139,10 @@ function En() {
       </p>
       <h3>Research</h3>
       <p>Depending on the question, Research sends search terms or names to Wikipedia, Wikidata, Wiktionary, Open Library (books) and arXiv (papers), and currencies and amounts to Frankfurter (exchange rates). If you give it a URL, it fetches that page.</p>
+      <h3>Maps</h3>
+      <p>
+        Answers about the weather or nearby places may show a map of the place. The map comes from Apple on iPhone and from Google on Android, which receive the area shown and your IP address. On Android, Google’s map component also sends Google the device model and OS, a pseudonymous ID for that component, how the map is used, and information about crashes inside it.
+      </p>
       <h3>Web search (only if you set it up)</h3>
       <p>
         Only if you enter an API key for a search service (Tavily or Exa) in Settings, Research sends its search terms, together with that key, to the service you chose. When you save the key, the app also runs one search to check that it works. Any account or charges with the search service are between you and that service. You can remove the key in Settings at any time.
@@ -143,9 +156,14 @@ function En() {
       <h3>App updates</h3>
       <p>At launch, the app asks Expo’s update server whether an update is available.</p>
 
+      <h3>Calendar, reminders and timers (not sent anywhere)</h3>
+      <p>
+        Only when you ask in Everything, and with your permission, the app reads events from your device’s calendar or adds events and reminders. You confirm each one before it is added. Timers use notifications on your device. The app does not send any of this off the device. If your calendar syncs with a service such as iCloud or Google, it syncs according to your own settings.
+      </p>
+
       <h2>4. Our server and third parties</h2>
       <p>
-        Submitted results and reports are stored on the app’s server, which runs on Cloudflare. We do not share or sell them to third parties except where required by law. Hugging Face, MET Norway, Wikipedia, Wikidata, Wiktionary, Open Library, arXiv, Frankfurter, Tavily, Exa, the news publishers, RevenueCat and Expo handle information under their own privacy policies.
+        Submitted results and reports are stored on the app’s server, which runs on Cloudflare. We do not share or sell them to third parties except where required by law. Hugging Face, MET Norway, Wikipedia, Wikidata, Wiktionary, Open Library, arXiv, Frankfurter, Tavily, Exa, Apple, Google, the news publishers, RevenueCat and Expo handle information under their own privacy policies.
       </p>
 
       <h2>5. Children</h2>
