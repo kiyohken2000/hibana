@@ -1,0 +1,51 @@
+# なんでも画面でスマホ操作を 1 つ頼み、確かめカードを撮って「入れる／開始」を押す（調べもの対応の「話す」モデルが要る）。
+#   maestro --device <UDID> test -e Q="明日10時に歯医者って予定を入れて" -e NAME=event apps/mobile/.maestro/assistant-action.yaml
+# 初回はカレンダーなどの許可を聞かれるので、許可して続ける。
+appId: net.votepurchase.hibana
+---
+- runFlow:
+    when:
+      visible:
+        id: preset-skip
+    commands:
+      - tapOn:
+          id: preset-skip
+- tapOn: ".*1 of 5"
+- tapOn:
+    id: task-assistant
+- runFlow:
+    when:
+      visible:
+        id: assistant-copy
+    commands:
+      - extendedWaitUntil:
+          notVisible:
+            id: assistant-stop
+          timeout: 120000
+      - tapOn:
+          id: chat-clear
+      - tapOn: "消す"
+- tapOn:
+    id: assistant-input
+- inputText: ${Q}
+- tapOn:
+    id: assistant-send
+- extendedWaitUntil:
+    visible:
+      id: assistant-copy
+    timeout: 600000
+- takeScreenshot: ${NAME}-1-card
+- runFlow:
+    when:
+      visible:
+        id: action-confirm
+    commands:
+      - tapOn:
+          id: action-confirm
+      - runFlow:
+          when:
+            visible: ".*(フルアクセスを許可|Allow Full Access|許可|Allow).*"
+          commands:
+            - tapOn: "(フルアクセスを許可|Allow Full Access|許可|Allow)"
+      - waitForAnimationToEnd
+      - takeScreenshot: ${NAME}-2-done

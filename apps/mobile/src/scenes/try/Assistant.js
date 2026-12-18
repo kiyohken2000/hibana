@@ -100,6 +100,9 @@ import { liveTopic } from '../../ai/agent/offline'
 import { isOffline } from '../../utils/network'
 import { canResearch } from '../../ai/agent/models'
 import { translationRequest, translationTask } from '../../ai/translate'
+import ActionCard, { whenLine } from '../../components/ai/ActionCard'
+import { ACTION_TOOLS, actionSystem, buildAction, needsAction } from '../../ai/actions/actions'
+import { PermissionError, addEvent, addReminder, cancelTimer, listEvents, startTimer } from '../../ai/actions/device'
 
 // 役割ごとのジャンルと既定のモデル（シミュレーターでも動く小さいもの）
 const ROLES = {
@@ -180,7 +183,7 @@ function Trace({ trace, t }) {
   )
 }
 
-function Bubble({ msg, t, onSpeak, onReplay, onStopPlay, playing, busy, report }) {
+function Bubble({ msg, t, onSpeak, onReplay, onStopPlay, playing, busy, report, action }) {
   const mine = msg.role === 'user'
   if (msg.hidden) {
     return (
@@ -251,6 +254,21 @@ function Bubble({ msg, t, onSpeak, onReplay, onStopPlay, playing, busy, report }
             flavor={msg.extracted ? 'github' : undefined}
           />
         ))}
+      {!!msg.action && action && (
+        <ActionCard
+          action={msg.action}
+          state={msg.actionState}
+          error={msg.actionError}
+          endsAt={msg.endsAt}
+          t={t}
+          lang={action.lang}
+          busy={busy}
+          onConfirm={() => action.confirm(msg)}
+          onCancel={() => action.cancel(msg)}
+          onStop={() => action.stop(msg)}
+          onTimerEnd={() => action.end(msg)}
+        />
+      )}
       {msg.offline && (
         <Text style={styles.unsupported} testID="assistant-offline">
           <Ionicons name="cloud-offline-outline" size={13} /> {t('research.offlineAnswer')}
@@ -441,7 +459,7 @@ function RolePanel({ roles, t, open, onToggle }) {
 
 export default function Assistant() {
   const locationOk = useLocationPermission().status === 'granted'
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const headerHeight = useHeaderHeight()
   // 役割ごとのモデル（フックの数を固定するため 1 つずつ呼ぶ）
   const roles = {
@@ -633,6 +651,107 @@ export default function Assistant() {
   }
 
   // 調べもの: 会話のモデルに Wikipedia と計算の道具を持たせて、答えが出るまで回す
+  // スマホ操作。モデルには操作の種類と件名だけを選ばせ、日時はアプリが文から読む（src/ai/actions）。
+  // 予定・リマインダー・タイマーは確かめカードを出し、押されてから実行する。予定を見るのは読むだけなので、そのまま出す
+  const doAction = async (id, said) => {
+    const model = need('chat')
+    update(id, {
+      status: t('assistant.status.loading', { name: model.displayName }),
+    })
+    const w = await getWorker('llm', model)
+    update(id, { status: t('assistant.status.thinking'), network: false })
+    const now = new Date()
+    const r = await complete(
+      w.ctx,
+      model,
+      [
+        { role: 'system', content: actionSystem(now) },
+        { role: 'user', content: said },
+      ],
+      { tools: ACTION_TOOLS, maxNewTokens: 160, generation: { enableThinking: false, temperature: 0 } },
+    )
+    const action = buildAction(r, said, now)
+    addStep(id, {
+      step: 'action',
+      name: model.displayName,
+      what: t(`action.kinds.${action?.kind ?? 'none'}`),
+      ms: r.ms,
+    })
+    if (!action) {
+      update(id, { text: t('action.notUnderstood') })
+      return
+    }
+    if (action.kind === 'agenda') {
+      try {
+        const events = await listEvents(action.from, action.to)
+        update(id, { text: agendaText(action, events) })
+      } catch (e) {
+        update(id, { text: permissionText(e) })
+      }
+      return
+    }
+    update(id, {
+      text: t(`action.ask.${action.kind}`),
+      action,
+      actionState: 'ask',
+    })
+  }
+
+  const actionLang = i18n.language?.startsWith('ja') ? 'ja' : 'en'
+  const permissionText = (e) =>
+    e instanceof PermissionError ? t(`action.denied.${e.what}`) : t('action.failed', { error: e?.message ?? String(e) })
+
+  // 予定の一覧の文（Markdown）
+  const agendaText = (action, events) => {
+    const days = Math.round((action.to - action.from) / 86400000)
+    const range =
+      days <= 1
+        ? whenLine({ kind: 'reminder', due: action.from }, t, actionLang).split(' ')[0]
+        : `${whenLine({ kind: 'reminder', due: action.from }, t, actionLang).split(' ')[0]}〜${whenLine({ kind: 'reminder', due: new Date(action.to - 1) }, t, actionLang).split(' ')[0]}`
+    if (!events.length) return t('action.agendaEmpty', { range })
+    const lines = events.slice(0, 30).map((e) => {
+      const [day, time] = whenLine({ kind: 'reminder', due: e.start }, t, actionLang).split(' ')
+      return `- ${days > 1 ? `${day} ` : ''}${e.allDay ? t('action.allDay') : time} ${e.title}`
+    })
+    return `${t('action.agendaTitle', { range, count: events.length })}\n\n${lines.join('\n')}`
+  }
+
+  const timerIdsRef = useRef({})
+  const actionHandlers = {
+    lang: actionLang,
+    confirm: async (msg) => {
+      const a = msg.action
+      update(msg.id, { actionState: 'working' })
+      try {
+        if (a.kind === 'event') await addEvent(a)
+        else if (a.kind === 'reminder') await addReminder(a)
+        else if (a.kind === 'timer') {
+          const endsAt = Date.now() + a.seconds * 1000
+          update(msg.id, { actionState: 'running', endsAt })
+          timerIdsRef.current[msg.id] = await startTimer({
+            seconds: a.seconds,
+            title: t('action.timerDoneTitle'),
+            body: t('action.timerDoneBody', { time: whenLine(a, t, actionLang) }),
+          })
+          return
+        }
+        update(msg.id, { actionState: 'done' })
+      } catch (e) {
+        update(msg.id, { actionState: 'failed', actionError: permissionText(e) })
+      }
+    },
+    cancel: (msg) => update(msg.id, { actionState: 'cancelled' }),
+    stop: (msg) => {
+      cancelTimer(timerIdsRef.current[msg.id])
+      delete timerIdsRef.current[msg.id]
+      update(msg.id, { actionState: 'cancelled' })
+    },
+    end: (msg) => {
+      delete timerIdsRef.current[msg.id]
+      update(msg.id, { actionState: 'done' })
+    },
+  }
+
   const doResearch = async (id, question, context) => {
     const model = need('chat')
     update(id, {
@@ -974,6 +1093,9 @@ export default function Assistant() {
           loadMs: r.loadMs,
           ms: route.ms,
         })
+      } else if (needsAction(said) && canResearch(roles.chat.model) && roles.chat.downloaded) {
+        // 予定、リマインダー、タイマーの言い方なら、振り分けずにスマホ操作へ
+        intent = 'action'
       } else if (
         (findUrl(said) || needsResearch(said)) &&
         canResearch(roles.chat.model) &&
@@ -988,6 +1110,7 @@ export default function Assistant() {
         const r = await getRouter(routerModel)
         const route = await routeText(r.ctx, said, {
           research: canResearch(roles.chat.model) && roles.chat.downloaded,
+          action: canResearch(roles.chat.model) && roles.chat.downloaded,
           draw: canDraw,
         })
         intent = route.intent
@@ -1013,6 +1136,7 @@ export default function Assistant() {
       else if (img && IMAGE_INTENTS[intent])
         await doExtract(replyId, img, intent)
       else if (intent === 'draw') await doDraw(replyId, said)
+      else if (intent === 'action') await doAction(replyId, said)
       else if (intent === 'research')
         await doResearch(replyId, said, (await hereFor(replyId, said))?.system)
       else if (intent === 'speak') {
@@ -1211,6 +1335,7 @@ export default function Assistant() {
                 }
                 playing={playingId === item.id}
                 onStopPlay={stopPlayback}
+                action={actionHandlers}
                 busy={busy}
                 report={
                   item.role === 'assistant' && !item.pending

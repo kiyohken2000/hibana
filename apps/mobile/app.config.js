@@ -79,6 +79,11 @@ module.exports = ({ config }) => ({
         en.ios.NSPhotoLibraryAddUsageDescription,
       NSLocationWhenInUseUsageDescription:
         en.ios.NSLocationWhenInUseUsageDescription,
+      // なんでもの「スマホ操作」（src/ai/actions）。予定とリマインダーは、確かめてから入れる
+      NSCalendarsFullAccessUsageDescription: en.ios.NSCalendarsFullAccessUsageDescription,
+      NSCalendarsUsageDescription: en.ios.NSCalendarsUsageDescription,
+      NSRemindersFullAccessUsageDescription: en.ios.NSRemindersFullAccessUsageDescription,
+      NSRemindersUsageDescription: en.ios.NSRemindersUsageDescription,
     },
     // 大きいモデル（Gemma 4 E4B、irodori-TTS、振り分け役と同時に載せる Gemma 4 E2B）は、
     // 既定のメモリ上限だと iOS に止められる / 読み込みに失敗する。
@@ -98,7 +103,7 @@ module.exports = ({ config }) => ({
       monochromeImage:
         './assets/images/icon/hibana-adaptive-monochrome-1024.png',
     },
-    permissions: ['VIBRATE', 'CAMERA', 'RECORD_AUDIO', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'],
+    permissions: ['VIBRATE', 'CAMERA', 'RECORD_AUDIO', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'READ_CALENDAR', 'WRITE_CALENDAR'],
     // background-downloader が足す権限。Android 14 以上では UIDT ジョブ（RUN_USER_INITIATED_JOBS）で
     // ダウンロードし、フォアグラウンド サービスは UIDT が使えないときの予備でしかない。
     // Android 13 以下にはこの権限自体がないので、外しても動きは変わらない。
@@ -125,6 +130,13 @@ module.exports = ({ config }) => ({
       },
     ],
     ['expo-localization', { supportedLocales: ['en', 'ja'] }],
+    [
+      'expo-calendar',
+      {
+        calendarPermission: en.ios.NSCalendarsFullAccessUsageDescription,
+        remindersPermission: en.ios.NSRemindersFullAccessUsageDescription,
+      },
+    ],
     [
       'expo-camera',
       {

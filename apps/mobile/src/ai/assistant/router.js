@@ -13,9 +13,13 @@ export const INTENTS = {
 export const RESEARCH_INTENT =
   'Look up facts, numbers or dates about real places, people, things or events, calculate with them, convert currencies, look up word meanings, books or papers, or read a web page at a URL.'
 
+// スマホ操作（src/ai/actions）。これも会話のモデルが道具を使えるときだけ
+export const ACTION_INTENT =
+  "Add an event to the user's calendar, set a reminder or a timer, or show the user's schedule."
+
 const question = (research, draw) =>
   `The user typed this message to an assistant that can talk, ${
-    research ? 'look things up on Wikipedia, read web pages, ' : ''
+    research ? 'look things up on Wikipedia, read web pages, use the calendar, reminders and timer, ' : ''
   }${draw ? 'draw pictures, ' : ''}read text aloud and translate. What does the user want it to do?`
 
 export const CONFIDENT = 0.5
@@ -65,13 +69,14 @@ export async function routeImageText(ctx, text) {
 export async function routeText(
   ctx,
   text,
-  { research = false, draw = true } = {},
+  { research = false, action = false, draw = true } = {},
 ) {
   const t0 = Date.now()
   const { draw: _drawIntent, ...rest } = INTENTS // eslint-disable-line no-unused-vars
   const criteria = {
     ...(draw ? INTENTS : rest),
     ...(research ? { research: RESEARCH_INTENT } : {}),
+    ...(action ? { action: ACTION_INTENT } : {}),
   }
   const res = await ctx.decide({
     state: text,

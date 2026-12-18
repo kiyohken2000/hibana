@@ -4204,6 +4204,11 @@ expo-build-properties@~58.0.12:
     resolve-from "^5.0.0"
     semver "^7.7.4"
 
+expo-calendar@~58.0.8:
+  version "58.0.8"
+  resolved "https://registry.yarnpkg.com/expo-calendar/-/expo-calendar-58.0.8.tgz#631b23852e90e0a94b3319a51cb654b397bec37c"
+  integrity sha512-Ook/xp9V1m82pmOVNBnszpqoAigtCdRd5LER5isiYkRQxHqKOvXrqGS39Jw+sB3KJdC24FqPU6taJpYGC0qVKg==
+
 expo-camera@~58.0.14:
   version "58.0.14"
   resolved "https://registry.yarnpkg.com/expo-camera/-/expo-camera-58.0.14.tgz#823968f2b38a5c4467e6df74d6a000099b8192ad"

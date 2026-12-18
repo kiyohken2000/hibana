@@ -5,6 +5,10 @@
     "NSMicrophoneUsageDescription": "端末の中の AI モデルに文字起こしや返答をさせる音声を録るために、マイクを使います。音声は端末の外に出ません。",
     "NSPhotoLibraryUsageDescription": "端末の中の AI モデルに説明させる画像を選ぶために、写真ライブラリを使います。画像は端末の外に出ません。",
     "NSPhotoLibraryAddUsageDescription": "結果のカードや生成した画像を、写真ライブラリに保存します。",
-    "NSLocationWhenInUseUsageDescription": "天気や近くの場所について聞いたときと、「これ何？」で 📍 をオンにしたときに位置を使います。住所、天気、近くの Wikipedia の記事を調べるため、座標を送ります。AI モデル自体は端末の中で動きます。"
+    "NSLocationWhenInUseUsageDescription": "天気や近くの場所について聞いたときと、「これ何？」で 📍 をオンにしたときに位置を使います。住所、天気、近くの Wikipedia の記事を調べるため、座標を送ります。AI モデル自体は端末の中で動きます。",
+    "NSCalendarsFullAccessUsageDescription": "「なんでも」で頼んだときに、カレンダーに予定を入れたり、予定を読んだりします。予定を入れる前に、毎回内容を確かめてもらいます。内容は端末の外に出ません。",
+    "NSCalendarsUsageDescription": "「なんでも」で頼んだときに、カレンダーに予定を入れたり、予定を読んだりします。予定を入れる前に、毎回内容を確かめてもらいます。内容は端末の外に出ません。",
+    "NSRemindersFullAccessUsageDescription": "「なんでも」で頼んだときに、リマインダーを登録します。登録する前に、毎回内容を確かめてもらいます。内容は端末の外に出ません。",
+    "NSRemindersUsageDescription": "「なんでも」で頼んだときに、リマインダーを登録します。登録する前に、毎回内容を確かめてもらいます。内容は端末の外に出ません。"
   }
 }
