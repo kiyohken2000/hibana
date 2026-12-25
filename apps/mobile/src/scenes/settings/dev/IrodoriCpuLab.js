@@ -1,4 +1,4 @@
-// __DEV__ のときだけ開ける、irodori-cpu（modules/irodori-cpu）の検証用の画面。
+// __DEV__ のときだけ開ける、irodori-cpu（expo-irodori-cpu）の検証用の画面。
 // モデルを取得 → 開く → 見本の文を読み上げる → 速さとメモリを見る。開発者向けなので文言は英語。
 import React, { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
@@ -10,12 +10,12 @@ import ScreenTemplate from '../../../components/ScreenTemplate'
 import { themed } from '../../../theme'
 import { getDeviceStats } from '../../../../modules/device-stats'
 import {
-  cancelIrodori,
-  closeIrodori,
-  isIrodoriCpuAvailable,
-  openIrodori,
-  sayIrodori,
-} from '../../../../modules/irodori-cpu'
+  cancel as cancelIrodori,
+  closeModel as closeIrodori,
+  isAvailable as isIrodoriCpuAvailable,
+  openModel as openIrodori,
+  say as sayIrodori,
+} from 'expo-irodori-cpu'
 
 // irodori-cpu の tools/models.cpp と同じリビジョンとファイル
 const MODEL = {

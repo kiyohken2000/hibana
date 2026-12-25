@@ -9,7 +9,7 @@
     "eject": "expo eject",
     "lint": "node_modules/.bin/eslint src/ --fix src/ --fix",
     "test": "node_modules/.bin/jest --passWithNoTests",
-    "postinstall": "patch-package && node node_modules/llama.rn/install/download-native-artifacts.js && node node_modules/react-native-executorch/scripts/download-libs.js && node scripts/fetch-onnxruntime-ios.js && node scripts/build-irodori-ios.js"
+    "postinstall": "patch-package && node node_modules/llama.rn/install/download-native-artifacts.js && node node_modules/react-native-executorch/scripts/download-libs.js && node scripts/fetch-onnxruntime-ios.js"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
@@ -43,6 +43,7 @@
     "expo-image": "~58.0.19",
     "expo-image-manipulator": "~58.0.16",
     "expo-image-picker": "~58.0.10",
+    "expo-irodori-cpu": "0.1.0",
     "expo-keep-awake": "~58.0.4",
     "expo-linear-gradient": "~58.0.4",
     "expo-linking": "~58.0.17",
@@ -66,7 +67,7 @@
     "global": "^4.4.0",
     "i18next": "^27.2.11",
     "jsonrepair": "^3.12.0",
-    "llama.rn": "0.13.0",
+    "llama.rn": "0.13.1",
     "lottie-react-native": "~7.5.0",
     "moment": "^2.24.0",
     "onnxruntime-react-native": "1.24.3",
@@ -141,5 +142,5 @@
     ]
   },
   "name": "mobile",
-  "version": "1.0.4"
+  "version": "1.0.5"
 }

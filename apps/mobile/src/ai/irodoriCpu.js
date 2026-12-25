@@ -1,15 +1,15 @@
-// irodori-TTS v5 を irodori-cpu（modules/irodori-cpu、C++ の CPU ランタイム）で読み上げる。
+// irodori-TTS v5 を irodori-cpu（npm の expo-irodori-cpu、C++ の CPU ランタイム）で読み上げる。
 // onnx/irodori.js の loadIrodori と同じ形 { loadMs, synthesize, synthesizeStop, release } で返すので、
 // 読み上げる画面となんでも画面はどちらのエンジンでも同じように使える。
 // ネイティブ側はモデルを 1 つしか開けないので、開いている数を数えて、最後の 1 つが手放したら閉じる。
 import * as FileSystem from 'expo-file-system/legacy'
 import {
-  cancelIrodori,
-  closeIrodori,
-  isIrodoriCpuAvailable,
-  openIrodori,
-  sayIrodori,
-} from '../../modules/irodori-cpu'
+  cancel as cancelIrodori,
+  closeModel as closeIrodori,
+  isAvailable as isIrodoriCpuAvailable,
+  openModel as openIrodori,
+  say as sayIrodori,
+} from 'expo-irodori-cpu'
 import { filePathFor, toNativePath } from './llama/download'
 import { splitSentences } from './onnx/irodori'
 

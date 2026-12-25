@@ -1,6 +1,6 @@
 // アプリに入るオープンソースのライセンス一覧（src/licenses.json）を作る。設定 → オープンソースのライセンスで見せる。
 // - package.json の dependencies から node_modules をたどった、アプリに入るパッケージ全部
-// - npm にないもの（modules/irodori-cpu/vendor の irodori-cpu）
+// - npm のパッケージの中に取り込まれているもの（expo-irodori-cpu/vendor の irodori-cpu など）
 // 依存を足したり上げたりしたら、もう一度実行する:
 //   node scripts/build-licenses.mjs
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -49,7 +49,7 @@ for (const dep of Object.keys(app.dependencies)) visit(dep, root)
 
 const entries = [...seen.values()]
 // npm のパッケージの中や modules/ に取り込まれている、ネイティブのライブラリ。一覧の先頭に出す
-const irodori = join(root, 'modules', 'irodori-cpu', 'vendor', 'irodori-cpu')
+const irodori = join(root, 'node_modules', 'expo-irodori-cpu', 'vendor', 'irodori-cpu')
 const nm = (...p) => join(root, 'node_modules', ...p)
 const bundled = [
   {

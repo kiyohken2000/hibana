@@ -4329,6 +4329,11 @@ expo-image@~58.0.19:
   dependencies:
     sf-symbols-typescript "^2.2.0"
 
+expo-irodori-cpu@0.1.0:
+  version "0.1.0"
+  resolved "https://registry.yarnpkg.com/expo-irodori-cpu/-/expo-irodori-cpu-0.1.0.tgz#40f336526f7f4e8222f16f683aed7bf4a6c6320b"
+  integrity sha512-kBrvdITPXhgB7GHnlO50qkhRA9DlXt2F10nUjWFY6ng2kVDWbuBDXgR/k8juKe2fwXzyQxjyyLqjohtUOjnt0w==
+
 expo-json-utils@~58.0.1:
   version "58.0.1"
   resolved "https://registry.yarnpkg.com/expo-json-utils/-/expo-json-utils-58.0.1.tgz#8ed0287cb8c398cf185dbec9242865107119f972"
@@ -6202,10 +6207,10 @@ listr2@^3.2.2:
     through "^2.3.8"
     wrap-ansi "^7.0.0"
 
-llama.rn@0.13.0:
-  version "0.13.0"
-  resolved "https://registry.yarnpkg.com/llama.rn/-/llama.rn-0.13.0.tgz#09de44282c29308b9431385249024644ec43cfc7"
-  integrity sha512-OQftXzAQiiKucpc0HyS5IJT6PJ7qb97NDetrcPIF579npk0kHa7Ycnp37bHo0IAPYbjFO6QALwQavcdlSkYNXQ==
+llama.rn@0.13.1:
+  version "0.13.1"
+  resolved "https://registry.yarnpkg.com/llama.rn/-/llama.rn-0.13.1.tgz#de4fbb737555e4ee6e9a1aa5d7c713c28291392d"
+  integrity sha512-nMljWshKvfmZWYALPfVEMfqo+IeQupNlhXVAnFqq6Asms+S1kcFRBybgm7ZcHvirl2sgcbC59tmTjO8ai8N36A==
 
 locate-path@^3.0.0:
   version "3.0.0"

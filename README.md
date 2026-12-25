@@ -38,7 +38,7 @@ How the app was built, what worked on a phone and what did not:
 | [onnxruntime-react-native](https://onnxruntime.ai/) | irodori-TTS v4.1 (Japanese speech) |
 | [irodori-cpu](https://github.com/nyosegawa/irodori-cpu) | irodori-TTS v5 (Japanese speech) |
 
-The irodori-cpu binding is also available as a separate package for other Expo apps: [expo-irodori-cpu](https://github.com/kiyohken2000/expo-irodori-cpu). Hibana itself still uses the copy in `apps/mobile/modules/irodori-cpu`.
+Hibana runs irodori-cpu through [expo-irodori-cpu](https://github.com/kiyohken2000/expo-irodori-cpu), an Expo module that other apps can use too.
 
 ## Repository layout
 
@@ -48,7 +48,7 @@ The irodori-cpu binding is also available as a separate package for other Expo a
 
 ## Development
 
-The app runs in a development build, not in Expo Go. It needs iOS 17 or later. On a Mac, `yarn install` also builds the irodori-cpu framework for iOS, so install Xcode and cmake first.
+The app runs in a development build, not in Expo Go. It needs iOS 17 or later. On a Mac, install Xcode first.
 
 ```sh
 cd apps/mobile
