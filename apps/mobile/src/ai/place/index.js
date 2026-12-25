@@ -349,9 +349,10 @@ export function weatherText(w, area) {
 }
 
 // ---- 近くの名所（Wikipedia の位置検索） ----
+// Android はおおよその位置（誤差 2〜3 km）しか取らないので、半径は 3 km
 export async function nearbyPlaces(
   { latitude, longitude },
-  { lang = 'ja', radius = 1000, limit = 8 } = {},
+  { lang = 'ja', radius = 3000, limit = 8 } = {},
 ) {
   const q = new URLSearchParams({
     action: 'query',
@@ -427,7 +428,7 @@ export async function getContext({
         'For questions about places nearby, pick only from this list. Never name places that are not in it.',
       ].join('\n')
     : nearby
-    ? 'Wikipedia lists no places within 1 km of the user. Say so if asked about places nearby.'
+    ? 'Wikipedia lists no places within 3 km of the user. Say so if asked about places nearby.'
     : null
   const system = [
     'Facts about the user right now (use them only when the question needs them):',

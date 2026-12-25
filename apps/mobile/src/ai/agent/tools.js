@@ -227,7 +227,7 @@ async function nearby(_, { lang }) {
   const here = await hereOrNull(lang)
   if (!here) return { text: NO_LOCATION, sources: [] }
   const list = await nearbyPlaces(here, { lang })
-  if (!list.length) return { text: 'No Wikipedia articles within 1 km.', sources: [] }
+  if (!list.length) return { text: 'No Wikipedia articles within 3 km.', sources: [] }
   return {
     text: [
       here.area ? `Around ${here.area}:` : 'Nearby:',
@@ -674,7 +674,7 @@ export const TOOL_DEFS = {
     required: [],
     run: nearby,
     spec: {
-      description: 'List Wikipedia articles about places within 1 km of the user, with distances.',
+      description: 'List Wikipedia articles about places within 3 km of the user, with distances.',
       parameters: { type: 'object', properties: {} },
     },
   },
