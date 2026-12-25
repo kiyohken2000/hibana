@@ -1,6 +1,7 @@
-// 「なんでも」画面のエンジン置き場。振り分け役（d1）は読み込んだままにし、
-// 仕事をするモデル（文章、画像を読む、描く、読み上げ、文字起こし）は 1 つだけ載せて入れ替える。
-// スマホのメモリに全部を同時に載せることはできないため。
+// 「なんでも」画面のエンジン置き場。仕事をするモデル（文章、画像を読む、描く、読み上げ、文字起こし）は
+// 1 つだけ載せて入れ替える。スマホのメモリに全部を同時に載せることはできないため。
+// 振り分け役（d1、d3）は、仕事をするモデルが動くあいだは外し（parked）、返事が終わってから
+// 裏で読み込み直す（preloadRouter）。d3 と Gemma 4 E4B を並べたまま答えさせると落ちたため。
 import { initLlama } from 'llama.rn'
 import {
   createQwen3AsrSpeechToText,
@@ -104,7 +105,14 @@ const LOADERS = {
   },
 }
 
+// 振り分けのあいだは、前の返事を書いた仕事のモデルと並んで載る。
+// n_ubatch 4096 のままだと、語彙の大きい Qwen3.5 系（d3）は計算用に 600MB ほど取る。
+// 振り分けの文は短いので 512 ずつ読めば足りる（76MB ほど）。
+// n_batch は 4096 のまま（decide は状態が n_batch に収まるかだけを見る）
+const ROUTER_LOAD_OPTIONS = { ...DECIDE_LOAD_OPTIONS, n_ubatch: 512 }
+
 let router = null // { model, ctx }
+let parked = null // 外してある振り分け役の model。preloadRouter で戻す
 let worker = null // { kind, model, ...loaded }
 let queue = Promise.resolve()
 
@@ -121,9 +129,10 @@ export const getRouter = (model) =>
     if (router?.model.id === model.id) return { ctx: router.ctx, loadMs: null }
     if (router) await router.release().catch(() => {})
     router = null
+    parked = null
     const t0 = Date.now()
     const loaded = tracked(
-      await initLlama(toInitParams(model, DECIDE_LOAD_OPTIONS)),
+      await initLlama(toInitParams(model, ROUTER_LOAD_OPTIONS)),
     )
     router = { model, ...loaded }
     return { ctx: loaded.ctx, loadMs: Date.now() - t0 }
@@ -132,6 +141,13 @@ export const getRouter = (model) =>
 // 仕事をするモデル。違うものが載っていれば先に外す
 export const getWorker = (kind, model) =>
   serial(async () => {
+    if (router) {
+      parked = router.model
+      await router
+        .release()
+        .catch((e) => console.warn('[assistant] router release failed:', e?.message ?? e))
+      router = null
+    }
     if (worker?.kind === kind && worker.model.id === model.id)
       return { ...worker, loadMs: null }
     if (worker) {
@@ -150,6 +166,21 @@ export const getWorker = (kind, model) =>
     return { ...worker, loadMs: Date.now() - t0 }
   })
 
+// 返事が終わったら呼ぶ。外してあった振り分け役を、次のメッセージの前に読み込んでおく
+export const preloadRouter = () =>
+  serial(async () => {
+    if (!parked || router) return
+    const model = parked
+    parked = null
+    try {
+      const loaded = tracked(await initLlama(toInitParams(model, ROUTER_LOAD_OPTIONS)))
+      router = { model, ...loaded }
+    } catch (e) {
+      // 読み込めなくても、次のメッセージで getRouter がもう一度読み込む
+      console.warn('[assistant] router preload failed:', e?.message ?? e)
+    }
+  }).catch(() => {})
+
 export const loadedWorker = () =>
   worker ? { kind: worker.kind, id: worker.model.id } : null
 
@@ -159,6 +190,7 @@ export const releaseAll = () =>
     if (router) await router.release().catch(() => {})
     worker = null
     router = null
+    parked = null
   })
 
 // llama.rn の 1 回の生成。onToken に積み上がった文を渡す

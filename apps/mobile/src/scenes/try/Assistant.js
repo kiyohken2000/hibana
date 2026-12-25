@@ -48,6 +48,7 @@ import {
   complete,
   getRouter,
   getWorker,
+  preloadRouter,
   releaseAll,
   stopWorker,
 } from '../../ai/assistant/engines'
@@ -1227,7 +1228,8 @@ export default function Assistant() {
       update(replyId, { pending: false, status: null })
       setBusy(false)
     }
-    makeSuggestions()
+    // 候補を書き終えてから、外してあった振り分け役を読み込み直す（生成と重ねない）
+    makeSuggestions().finally(preloadRouter)
   }
 
   // 候補を作る。文章のモデルが載っていれば、続きのメッセージを 3 つ書かせる。ほかの機能を試す候補も混ぜる
@@ -1301,6 +1303,7 @@ export default function Assistant() {
     } finally {
       update(id, { making: false })
       setBusy(false)
+      preloadRouter()
     }
   }
 
