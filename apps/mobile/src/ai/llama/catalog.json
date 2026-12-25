@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-17T11:56:46.740Z",
+  "generatedAt": "2026-12-25T02:41:17.816Z",
   "presets": [
     {
       "key": "ume",
@@ -697,6 +697,56 @@
           "url": "https://huggingface.co/LiquidAI/d1-2B-GGUF/resolve/4a181094d1b6addfaa3a0956f78e7ab2aa406a0c/d1-2B-Q4_K_M.gguf",
           "bytes": 1099629888,
           "sha256": "adca5789ad30ae6027e8e936749bb9f19673097492ab26fa1c5b69643ca50b4b"
+        }
+      ]
+    },
+    {
+      "id": "d3-nano-q4km",
+      "displayName": "vLLM d3-nano",
+      "repo": "vllm-sr/d3-nano-GGUF",
+      "genre": "decide",
+      "runtime": "decide",
+      "minRamGB": 6,
+      "note": {
+        "en": "vLLM Semantic Router's 2B decision model. Answers typed questions about text in one pass.",
+        "ja": "vLLM Semantic Router の 2B の判断モデル。文章についての問いに 1 回で答える。"
+      },
+      "priority": "early",
+      "engine": "llama.rn",
+      "license": "apache-2.0",
+      "revision": "56a4b83f62b792430b36cfb3a02d47fe328068de",
+      "files": [
+        {
+          "role": "model",
+          "name": "d3-nano-Q4_K_M.gguf",
+          "url": "https://huggingface.co/vllm-sr/d3-nano-GGUF/resolve/56a4b83f62b792430b36cfb3a02d47fe328068de/d3-nano-Q4_K_M.gguf",
+          "bytes": 1571279808,
+          "sha256": "165f110ef26848093d8744b8c45c373744bb4cfe295168e400309a2fc7e9d39f"
+        }
+      ]
+    },
+    {
+      "id": "d3-lite-q4km",
+      "displayName": "vLLM d3-lite",
+      "repo": "votepurchase/d3-lite-GGUF",
+      "genre": "decide",
+      "runtime": "decide",
+      "minRamGB": 4,
+      "note": {
+        "en": "The 0.8B version of d3-nano. Lighter, a little less accurate.",
+        "ja": "d3-nano の 0.8B 版。軽いが、精度は少し落ちる。"
+      },
+      "priority": "early",
+      "engine": "llama.rn",
+      "license": "apache-2.0",
+      "revision": "5089f681e0f4bd53327e3267e08e802a40852861",
+      "files": [
+        {
+          "role": "model",
+          "name": "d3-lite-Q4_K_M.gguf",
+          "url": "https://huggingface.co/votepurchase/d3-lite-GGUF/resolve/5089f681e0f4bd53327e3267e08e802a40852861/d3-lite-Q4_K_M.gguf",
+          "bytes": 677741504,
+          "sha256": "f8a3d8803337f3b0a9feffd1dbc21a77c65b8b563371ec488d1d5dc832e66d7b"
         }
       ]
     },

@@ -566,6 +566,44 @@
       "priority": "first"
     },
     {
+      "id": "d3-nano-q4km",
+      "displayName": "vLLM d3-nano",
+      "repo": "vllm-sr/d3-nano-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "d3-nano-Q4_K_M.gguf"
+        }
+      ],
+      "genre": "decide",
+      "runtime": "decide",
+      "minRamGB": 6,
+      "note": {
+        "en": "vLLM Semantic Router's 2B decision model. Answers typed questions about text in one pass.",
+        "ja": "vLLM Semantic Router の 2B の判断モデル。文章についての問いに 1 回で答える。"
+      },
+      "priority": "early"
+    },
+    {
+      "id": "d3-lite-q4km",
+      "displayName": "vLLM d3-lite",
+      "repo": "votepurchase/d3-lite-GGUF",
+      "files": [
+        {
+          "role": "model",
+          "path": "d3-lite-Q4_K_M.gguf"
+        }
+      ],
+      "genre": "decide",
+      "runtime": "decide",
+      "minRamGB": 4,
+      "note": {
+        "en": "The 0.8B version of d3-nano. Lighter, a little less accurate.",
+        "ja": "d3-nano の 0.8B 版。軽いが、精度は少し落ちる。"
+      },
+      "priority": "early"
+    },
+    {
       "id": "bge-m3-zeroshot-v2-q4km",
       "displayName": "bge-m3 zero-shot",
       "repo": "votepurchase/bge-m3-zeroshot-v2.0-GGUF",
